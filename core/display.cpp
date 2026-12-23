@@ -102,11 +102,6 @@ void Display::setCursor(const uint16_t x, const uint16_t y) {
     this->setWindow(x, y, x+1, y+1);
 }
 
-void Display::sendData(const uint8_t cmd, const uint8_t data[]) {    
-    this->write_cmd(cmd);
-    this->write_data(data);
-}
-
 void Display::sendData(const uint8_t cmd, const uint8_t data) {
     this->write_cmd(cmd);
     this->write_data(data);
@@ -128,10 +123,9 @@ void Display::write_data(const uint8_t data) {
     spi_write_blocking(spi0, buf, 1);
 }
 
-void Display::write_data(const uint8_t data[]) {
-    int n = sizeof(data) / sizeof(data[0]);
+void Display::write_data(const uint8_t *data, size_t length) {
     gpio_put(DC_PIN, 1);
-    spi_write_blocking(spi0, data, n);
+    spi_write_blocking(spi0, data, length);
 }
 
 void Display::setBrightness(uint8_t brightness) {

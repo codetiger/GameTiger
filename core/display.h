@@ -98,8 +98,12 @@ private:
 
     void write_cmd(const uint8_t cmd);
     void write_data(const uint8_t data);
-    void write_data(const uint8_t data[]);
-    void sendData(const uint8_t cmd, const uint8_t data[]);
+    void write_data(const uint8_t *data, size_t length);
+    template <size_t N>
+    void sendData(const uint8_t cmd, const uint8_t (&data)[N]) {
+        this->write_cmd(cmd);
+        this->write_data(data, N);
+    }
     void sendData(const uint8_t cmd, const uint8_t data);
     void sendData(const uint8_t cmd);
     void setWindow(const uint16_t x, const uint16_t y, const uint16_t width, const uint16_t height);
