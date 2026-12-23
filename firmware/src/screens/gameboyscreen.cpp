@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "drivers/keyboard.h"
+#include "engine/assets.h"
 
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
@@ -200,22 +201,39 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
 
     this->gb_ptr = new gb_s();
     this->display = NULL;
+    this->cart_ram = NULL;
+    this->palette = NULL;
+    this->errorText = NULL;
 
     enum gb_init_error_e ret = gb_init((gb_s*)this->gb_ptr, &gb_rom_read, &gb_cart_ram_read, &gb_cart_ram_write, &gb_error, this);
 	if(ret != GB_INIT_NO_ERROR) {
 		printf("Error: %d\n", ret);
-		exit(EXIT_FAILURE);
+		this->fail("This game is not supported");
+		return;
 	}
 
-    this->cart_ram = NULL;
-    uint8_t cart_ram_size = gb_get_save_size((gb_s*)this->gb_ptr);
-    printf("[GameBoyScreen] cart_ram_size: %d\n", cart_ram_size);
-    if(cart_ram_size > 0)
-        this->cart_ram = (uint8_t*)malloc(cart_ram_size);
+    uint32_t cart_ram_size = gb_get_save_size((gb_s*)this->gb_ptr);
+    printf("[GameBoyScreen] cart_ram_size: %lu\n", (unsigned long)cart_ram_size);
+    if(cart_ram_size > 0) {
+        // Leave some memory for the emulator's own small allocations
+        if(cart_ram_size + 8 * 1024 > getFreeMemory()) {
+            this->fail("Not enough memory for this game");
+            return;
+        }
+        this->cart_ram = (uint8_t*)calloc(cart_ram_size, 1);
+    }
 
     gb_init_lcd((gb_s*)this->gb_ptr, &lcd_draw_line);
     gb_load_palette((gb_s*)this->gb_ptr);
     printf("[GameBoyScreen] Done\n");
+}
+
+// Shows the text instead of running the game
+void GameBoyScreen::fail(const char *text) {
+    printf("[GameBoyScreen] %s\n", text);
+    this->errorText = text;
+    delete (gb_s*)this->gb_ptr;
+    this->gb_ptr = NULL;
 }
 
 GameBoyScreen::~GameBoyScreen() {
@@ -248,6 +266,12 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
 }
 
 void GameBoyScreen::draw(Display *display) {
+    if(this->errorText != NULL) {
+        display->clear(BLACKCOLOR);
+        uint16_t width = alphanumfont.getTextWidth(this->errorText);
+        alphanumfont.drawText(display, this->errorText, Vec2((DISPLAY_WIDTH - width)/2, 112));
+        return;
+    }
     if(this->display == NULL) {
         display->clear(BLACKCOLOR);
         this->display = display;
@@ -255,6 +279,12 @@ void GameBoyScreen::draw(Display *display) {
 }
 
 void GameBoyScreen::keyPressed(uint8_t key) {
+    if(this->gb_ptr == NULL) {
+        if(key == KEY_SELECT)
+            this->returnCallBack(this->screenId, this->option);
+        return;
+    }
+
     if(key == KEY_START)
         ((gb_s*)this->gb_ptr)->direct.joypad_bits.start = 0;
     else if(key == KEY_SELECT)
@@ -274,6 +304,9 @@ void GameBoyScreen::keyPressed(uint8_t key) {
 }
 
 void GameBoyScreen::keyReleased(uint8_t key) {
+    if(this->gb_ptr == NULL)
+        return;
+
     if(key == KEY_START)
         ((gb_s*)this->gb_ptr)->direct.joypad_bits.start = 1;
     else if(key == KEY_SELECT)

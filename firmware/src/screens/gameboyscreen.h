@@ -9,6 +9,9 @@ private:
     timetype lastUpdate;
 
     void* gb_ptr;
+    const char *errorText;
+
+    void fail(const char *text);
 
 public:
     GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);

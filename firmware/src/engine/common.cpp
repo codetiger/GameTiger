@@ -1,6 +1,11 @@
 #include "engine/common.h"
 
+#include <malloc.h>
+#include <unistd.h>
+
 #include "pico/time.h"
+
+extern char __StackLimit; // End of the heap, set by the linker
 
 Color BLACKCOLOR = Color((uint16_t)0x0);
 Color WHITECOLOR = Color((uint16_t)0xffff);
@@ -20,4 +25,8 @@ uint16_t getTimeDiffMS(timetype start) {
     timeDiffMS = (end - start);
     // printf("Time diff: %d\n", timeDiffMS);
     return timeDiffMS;
+}
+
+size_t getFreeMemory() {
+    return (&__StackLimit - (char*)sbrk(0)) + mallinfo().keepcost;
 }
