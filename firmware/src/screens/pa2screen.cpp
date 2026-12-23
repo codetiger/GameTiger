@@ -10,12 +10,9 @@
 #include "generated/allGameSprite.h"
 #include "generated/pa2levels.h"
 
-PixelAdventureScreen::PixelAdventureScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+PixelAdventureScreen::PixelAdventureScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::PA2SCREEN, rcb, hscb, option) {
     printf("[PixelAdventureScreen] loading...\n");
-    this->screenId = ScreenEnum::PA2SCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
-    this->option = option;
     this->gameState = PLAYING;
     this->loadLevel(this->option-1);
 

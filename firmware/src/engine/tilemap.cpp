@@ -63,3 +63,24 @@ void TileMap::draw(Display *display, uint16_t screenx, uint16_t screeny) {
         }
     }
 }
+
+TileMap *createCheckerboard(uint8_t xCount, uint8_t yCount, uint8_t tileWidth, uint8_t tileHeight, Color first, Color second) {
+    uint16_t *tiles = new uint16_t[xCount*yCount];
+    bool colorFlip = true;
+    for (int y = 0; y < yCount; y++) {
+        for (int x = 0; x < xCount; x++) {
+            colorFlip = !colorFlip;
+            tiles[y*xCount+x] = colorFlip ? 1 : 2;
+        }
+        colorFlip = !colorFlip;
+    }
+    TileMap *map = new TileMap(xCount, yCount, tileWidth, tileHeight, tiles);
+
+    TileInfo tinfo;
+    tinfo.type = COLORFILL;
+    tinfo.color = first;
+    map->addTileInfo(1, tinfo);
+    tinfo.color = second;
+    map->addTileInfo(2, tinfo);
+    return map;
+}

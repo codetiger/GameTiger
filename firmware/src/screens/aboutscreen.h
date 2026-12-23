@@ -9,7 +9,6 @@
 class AboutScreen : public Screen
 {
 private:
-    uint8_t option;
     uint16_t scroll;
     timetype lastUpdate;    
     TileMap *bgLayer;
@@ -24,12 +23,10 @@ private:
     };
 
 public:
-    AboutScreen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
+    AboutScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~AboutScreen();
 
     void update(uint16_t deltaTimeMS);
     void draw(Display *display);
     void keyPressed(uint8_t key);
-    void keyReleased(uint8_t key);
-    void keyDown(uint8_t key);
 };

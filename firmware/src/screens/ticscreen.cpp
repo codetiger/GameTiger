@@ -10,17 +10,14 @@
 #include "engine/common.h"
 #include "generated/allGameSprite.h"
 
-TicScreen::TicScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+TicScreen::TicScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::TICSCREEN, rcb, hscb, option) {
     printf("[TicScreen] loading...\n");
-    this->screenId = ScreenEnum::TICSCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
     this->gameState = PLAYING;
     this->turn = ((rand() % 100) % 2) == 0 ? O_TIC : X_TIC;
     this->won = E_TIC;
     this->moveCount = 0;
     this->sx = this->sy = 0;
-    this->option = option;
     if(this->option == 3)
         this->maxDepth = 9;
     else if(this->option == 2)
@@ -168,12 +165,4 @@ void TicScreen::keyPressed(uint8_t key) {
         this->returnCallBack(this->screenId, this->option);
     }
     // printBoard();
-}
-
-void TicScreen::keyReleased(uint8_t key) {
-
-}
-
-void TicScreen::keyDown(uint8_t key) {
-
 }

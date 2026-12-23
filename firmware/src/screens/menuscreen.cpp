@@ -8,38 +8,19 @@
 #include "engine/common.h"
 #include "generated/menuSprite.h"
 
-MenuScreen::MenuScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+MenuScreen::MenuScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::MENUSCREEN, rcb, hscb, option) {
     printf("[MenuScreen] loading...\n");
-    this->screenId = ScreenEnum::MENUSCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
     this->currentMenuItem = highscore;
     this->selectedMenuItem = highscore;
     this->isAnimating = false;
     this->animationCounter = 0;
     this->currentOptionItem = 1;
-    this->option = option;
 
     uint16_t tileWidth = 40, tileHeight = 40;
     uint8_t xCount = (DISPLAY_WIDTH / tileWidth);
     uint8_t yCount = (DISPLAY_HEIGHT / tileHeight);
-    uint16_t *ts = new uint16_t[xCount*yCount];
-    bool colorFlip = true;
-    for (int y = 0; y < yCount; y++) {
-        for (int x = 0; x < xCount; x++) {
-            colorFlip = !colorFlip;
-            ts[y*xCount+x] = colorFlip ? 1 : 2;
-        }
-        colorFlip = !colorFlip;
-    }
-    this->bgLayer = new TileMap(xCount, yCount, tileWidth, tileHeight, ts);
-
-    TileInfo tinfo; 
-    tinfo.color = Color(253, 201, 48);
-    tinfo.type = COLORFILL;
-    this->bgLayer->addTileInfo(1, tinfo);
-    tinfo.color = Color(252, 183, 35);
-    this->bgLayer->addTileInfo(2, tinfo);
+    this->bgLayer = createCheckerboard(xCount, yCount, tileWidth, tileHeight, Color(253, 201, 48), Color(252, 183, 35));
     printf("[MenuScreen] Done\n");
 }
 
@@ -107,10 +88,4 @@ void MenuScreen::keyPressed(uint8_t key) {
     } else if(key == KEY_A) {
         this->returnCallBack(this->currentMenuItem+2, this->currentOptionItem);
     }
-}
-
-void MenuScreen::keyReleased(uint8_t key) {
-}
-
-void MenuScreen::keyDown(uint8_t key){
 }

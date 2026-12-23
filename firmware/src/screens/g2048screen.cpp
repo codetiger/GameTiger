@@ -11,16 +11,13 @@
 
 /* Board move/combine code is copied from https://github.com/yerzhan7/2048/blob/master/2048/game.cpp */
 
-G2048Screen::G2048Screen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+G2048Screen::G2048Screen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::G2048SCREEN, rcb, hscb, option) {
     printf("[G2048Screen] loading...\n");
-    this->screenId = ScreenEnum::G2048SCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
     this->highestValue = 2;
     this->score = 0;
     this->direction = -1;
     this->gameState = PLAYING;
-    this->option = option;
 
     for (uint8_t i = 0; i < BOARDSIZE*BOARDSIZE; i++)
         board[i] = 0;
@@ -250,10 +247,4 @@ void G2048Screen::keyPressed(uint8_t key) {
         this->direction = key;
     else if(key == KEY_SELECT)
         this->returnCallBack(this->screenId, this->option);
-}
-
-void G2048Screen::keyReleased(uint8_t key) {
-}
-
-void G2048Screen::keyDown(uint8_t key) {
 }

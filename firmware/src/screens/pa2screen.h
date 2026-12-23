@@ -8,12 +8,11 @@ class PixelAdventureScreen : public Screen
 {
 private:
     GameState gameState;
-    uint8_t option;
     Level *level;
 
     void loadLevel(uint8_t level);
 public:
-    PixelAdventureScreen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
+    PixelAdventureScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~PixelAdventureScreen();
 
     void update(uint16_t deltaTimeMS);

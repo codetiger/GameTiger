@@ -13,7 +13,6 @@ private:
     uint32_t score;
     int8_t direction;
     GameState gameState;
-    uint8_t option;
 
     Color colors[12] = {
         Color(180, 165, 147),
@@ -39,12 +38,10 @@ private:
     bool checkGameOver();
     void printBoard();
 public:
-    G2048Screen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
+    G2048Screen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~G2048Screen();
 
     void update(uint16_t deltaTimeMS);
     void draw(Display *display);
     void keyPressed(uint8_t key);
-    void keyReleased(uint8_t key);
-    void keyDown(uint8_t key);
 };

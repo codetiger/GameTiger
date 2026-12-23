@@ -8,13 +8,10 @@
 #include "engine/assets.h"
 #include "engine/common.h"
 
-TetrisScreen::TetrisScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t hs, uint8_t option) {
+TetrisScreen::TetrisScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t hs, uint8_t option)
+    : Screen(ScreenEnum::TETRISSCREEN, rcb, hscb, option) {
     printf("[TetrisScreen] loading...\n");
-    this->screenId = ScreenEnum::TETRISSCREEN;
     this->highScore = hs;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
-    this->option = option;
     this->gameSpeed = this->option*4;
 
     for (int i = 0; i < BOARD_HEIGHT; i++)
@@ -195,9 +192,6 @@ void TetrisScreen::keyPressed(uint8_t key) {
         else if(key == KEY_A && canMove(currentBlockX, currentBlockY, true))
             currentBlock.rotate();
     }
-}
-
-void TetrisScreen::keyReleased(uint8_t key) {
 }
 
 void TetrisScreen::keyDown(uint8_t key) {

@@ -11,14 +11,11 @@ private:
     uint8_t imageAlpha = 0;
     uint16_t totalDuration, accDeltaTimeMS;
     TileMap *bgLayer;
-    uint8_t option;
 public:
-    SplashScreen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
+    SplashScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~SplashScreen();
 
     void update(uint16_t deltaTimeMS);
     void draw(Display *display);
     void keyPressed(uint8_t key);
-    void keyReleased(uint8_t key);
-    void keyDown(uint8_t key);
 };

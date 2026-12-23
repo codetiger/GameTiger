@@ -9,16 +9,13 @@
 #include "engine/common.h"
 #include "generated/allGameSprite.h"
 
-MineScreen::MineScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+MineScreen::MineScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::MINESCREEN, rcb, hscb, option) {
     printf("[MineScreen] loading...\n");
-    this->screenId = ScreenEnum::MINESCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
 
     this->selectedX = 0;
     this->selectedY = 0;
     this->gameState = PLAYING;
-    this->option = option;
     this->TOTAL_MINES = 15 * this->option;
 
     resetBoard();
@@ -154,12 +151,4 @@ void MineScreen::keyPressed(uint8_t key) {
         this->returnCallBack(this->screenId, this->option);
     }
     // printBoard();
-}
-
-void MineScreen::keyReleased(uint8_t key) {
-
-}
-
-void MineScreen::keyDown(uint8_t key) {
-
 }

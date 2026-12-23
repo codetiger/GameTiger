@@ -8,36 +8,17 @@
 #include "engine/common.h"
 #include "generated/logoSprite.h"
 
-SplashScreen::SplashScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+SplashScreen::SplashScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::SPLASHSCREEN, rcb, hscb, option) {
     printf("[SplashScreen] loading...\n");
-    this->screenId = ScreenEnum::SPLASHSCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
     this->imageAlpha = 0;
     this->accDeltaTimeMS = 0;
     this->totalDuration = 0;
-    this->option = option;
 
     uint16_t tileWidth = 20, tileHeight = 20;
     uint8_t xCount = 4 + (DISPLAY_WIDTH / tileWidth);
     uint8_t yCount = 4 + (DISPLAY_HEIGHT / tileHeight);
-    uint16_t *ts = new uint16_t[xCount*yCount];
-    bool colorFlip = true;
-    for (int y = 0; y < yCount; y++) {
-        for (int x = 0; x < xCount; x++) {
-            colorFlip = !colorFlip;
-            ts[y*xCount+x] = colorFlip ? 1 : 2;
-        }
-        colorFlip = !colorFlip;
-    }
-    this->bgLayer = new TileMap(xCount, yCount, tileWidth, tileHeight, ts);
-
-    TileInfo tinfo; 
-    tinfo.color = Color(158, 228, 254);
-    tinfo.type = COLORFILL;
-    this->bgLayer->addTileInfo(1, tinfo);
-    tinfo.color = Color(135, 220, 255);
-    this->bgLayer->addTileInfo(2, tinfo);
+    this->bgLayer = createCheckerboard(xCount, yCount, tileWidth, tileHeight, Color(158, 228, 254), Color(135, 220, 255));
     printf("[SplashScreen] Done\n");
 }
 
@@ -76,10 +57,4 @@ void SplashScreen::draw(Display *display) {
 
 void SplashScreen::keyPressed(uint8_t key) {
     printf("[SplashScreen] Key: %c\n", KEY_NAMES[key]);
-}
-
-void SplashScreen::keyReleased(uint8_t key) {
-}
-
-void SplashScreen::keyDown(uint8_t key){
 }

@@ -191,12 +191,9 @@ void lcd_draw_line(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_
     }
 }
 
-GameBoyScreen::GameBoyScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
+GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option) {
     printf("[GameBoyScreen] loading...\n");
-    this->screenId = ScreenEnum::GAMEBOYSCREEN;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
-    this->option = option;
 
     if(option == 1)
         this->rom = (uint8_t*)matrixrain_gb;
@@ -293,7 +290,4 @@ void GameBoyScreen::keyReleased(uint8_t key) {
         ((gb_s*)this->gb_ptr)->direct.joypad_bits.a = 1;
     else if(key == KEY_B)
         ((gb_s*)this->gb_ptr)->direct.joypad_bits.b = 1;
-}
-
-void GameBoyScreen::keyDown(uint8_t key) {
 }

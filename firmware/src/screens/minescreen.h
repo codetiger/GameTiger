@@ -20,19 +20,16 @@ private:
     STATETYPE state[MINE_BOARD_WIDTH*MINE_BOARD_HEIGHT];
     uint8_t selectedX, selectedY;
     GameState gameState;
-    uint8_t option;
     uint8_t TOTAL_MINES = 38;
 
     void resetBoard();
     void printBoard();
     void chainOpen(uint8_t x, uint8_t y);
 public:
-    MineScreen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
+    MineScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~MineScreen();
 
     void update(uint16_t deltaTimeMS);
     void draw(Display *display);
     void keyPressed(uint8_t key);
-    void keyReleased(uint8_t key);
-    void keyDown(uint8_t key);
 };

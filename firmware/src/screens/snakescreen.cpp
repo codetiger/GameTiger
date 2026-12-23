@@ -8,13 +8,10 @@
 #include "engine/assets.h"
 #include "engine/common.h"
 
-SnakeScreen::SnakeScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t hs, uint8_t option) {
+SnakeScreen::SnakeScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t hs, uint8_t option)
+    : Screen(ScreenEnum::SNAKESCREEN, rcb, hscb, option) {
     printf("[SnakeScreen] loading...");
-    this->screenId = ScreenEnum::SNAKESCREEN;
     this->highScore = hs;
-    this->returnCallBack = rcb;
-    this->highScoreCallBack = hscb;
-    this->option = option;
 
     this->snakeBlocks[0][0] = 15, this->snakeBlocks[0][1] = 12;
     this->snakeBlocks[1][0] = 14, this->snakeBlocks[1][1] = 12;
@@ -134,10 +131,4 @@ void SnakeScreen::keyPressed(uint8_t key) {
         if(this->gameState == PLAYING)
             this->gameState = PAUSED;
     }
-}
-
-void SnakeScreen::keyReleased(uint8_t key) {
-}
-
-void SnakeScreen::keyDown(uint8_t key) {
 }

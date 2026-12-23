@@ -41,4 +41,7 @@ public:
     void update(uint16_t deltaTimeMS);
 };
 
+// Creates a map alternating between two colors. The caller owns the result.
+TileMap *createCheckerboard(uint8_t xCount, uint8_t yCount, uint8_t tileWidth, uint8_t tileHeight, Color first, Color second);
+
 #endif
