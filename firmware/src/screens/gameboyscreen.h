@@ -10,6 +10,7 @@ private:
 
     void* gb_ptr;
     const char *errorText;
+    uint16_t exitHoldTime;
 
     void fail(const char *text);
 

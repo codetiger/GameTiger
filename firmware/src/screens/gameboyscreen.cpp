@@ -6,6 +6,9 @@
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 
+// Hold Start and Select this long to return to the menu
+#define EXIT_HOLD_MS 1000
+
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
 #include "peanut-gb/peanut_gb.h"
@@ -204,6 +207,7 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
     this->cart_ram = NULL;
     this->palette = NULL;
     this->errorText = NULL;
+    this->exitHoldTime = 0;
 
     enum gb_init_error_e ret = gb_init((gb_s*)this->gb_ptr, &gb_rom_read, &gb_cart_ram_read, &gb_cart_ram_write, &gb_error, this);
 	if(ret != GB_INIT_NO_ERROR) {
@@ -254,6 +258,17 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
     // }
     if(this->gb_ptr == NULL)
         return;
+
+    // The emulator clears the bit of a pressed button
+    auto &joypad = ((gb_s*)this->gb_ptr)->direct.joypad_bits;
+    if(joypad.start == 0 && joypad.select == 0) {
+        this->exitHoldTime += deltaTimeMS;
+        if(this->exitHoldTime >= EXIT_HOLD_MS) {
+            this->returnCallBack(this->screenId, this->option);
+            return;
+        }
+    } else
+        this->exitHoldTime = 0;
 
     gb_run_frame((gb_s*)this->gb_ptr);
 
