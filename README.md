@@ -69,7 +69,7 @@ If you're looking to contribute to the project by developing your own games for 
 * Design Case in CAD software for 3d printing
 
 ## License
-The entire project is open-sourced software licensed under the MIT license.
+The project is open-sourced software licensed under the [MIT license](LICENSE). Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## References
 * [Hardware Design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)
