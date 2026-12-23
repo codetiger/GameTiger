@@ -1,5 +1,12 @@
-#include "menuscreen.h"
+#include "screens/menuscreen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
 #include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
+#include "generated/menuSprite.h"
 
 MenuScreen::MenuScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[MenuScreen] loading...\n");

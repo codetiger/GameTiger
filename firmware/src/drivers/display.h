@@ -1,9 +1,14 @@
-#include "engine/common.h"
-#include "engine/framebuffer.h"
-#include "engine/color.h"
-
 #ifndef _GAME_TIGER_DISPLAY_H
 #define _GAME_TIGER_DISPLAY_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#include "hardware/dma.h"
+
+#include "engine/color.h"
+#include "engine/framebuffer.h"
+#include "engine/intmath.h"
 
 // ST7789 specific commands used in init
 #define ST7789_NOP			0x00

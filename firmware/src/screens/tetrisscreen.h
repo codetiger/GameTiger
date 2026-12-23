@@ -1,6 +1,9 @@
+#pragma once
+
+#include <string.h>
+
 #include "engine/common.h"
 #include "engine/screen.h"
-#include "drivers/keyboard.h"
 
 enum BLOCKTYPE {
     T_BLOCK = 1, 

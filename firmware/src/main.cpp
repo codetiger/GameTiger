@@ -1,8 +1,17 @@
-#include "engine/common.h"
-#include "drivers/display.h"
-#include "drivers/battery.h"
-#include "drivers/keyboard.h"
+#include <stdio.h>
+#include <stdlib.h>
+#include <time.h>
 
+#include "hardware/clocks.h"
+#include "hardware/flash.h"
+#include "hardware/sync.h"
+#include "hardware/vreg.h"
+#include "pico/stdlib.h"
+
+#include "drivers/battery.h"
+#include "drivers/display.h"
+#include "drivers/keyboard.h"
+#include "engine/common.h"
 #include "screens/splashscreen.h"
 #include "screens/menuscreen.h"
 #include "screens/snakescreen.h"

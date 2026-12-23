@@ -1,5 +1,9 @@
-#include "engine/common.h"
+#pragma once
+
+#include <string>
+
 #include "engine/screen.h"
+#include "engine/tilemap.h"
 
 class MenuScreen : public Screen
 {

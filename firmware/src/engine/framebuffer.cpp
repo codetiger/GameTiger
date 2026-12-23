@@ -1,5 +1,11 @@
 #include "engine/framebuffer.h"
 
+#include <stdio.h>
+#include <stdlib.h>
+#include <algorithm>
+
+#include "engine/common.h"
+
 FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
     printf("[FrameBuffer] loading...\n");
     this->buffer = new Color[width * height];

@@ -1,6 +1,11 @@
 #include "engine/image.h"
-#include <iostream>
-#include <fstream>
+
+#include <stdlib.h>
+
+#include "engine/common.h"
+
+// Characters in the order of the font sprite sheet
+static const std::string ref = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ";
 
 Image::Image(Size2 s, uint16_t cc, Color *plt, uint8_t *alphas, uint8_t *pd) {
     this->hasIndexedColors = true;

@@ -1,4 +1,13 @@
-#include "pa2screen.h"
+#include "screens/pa2screen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
+#include "generated/allGameAlphaSprite.h"
+#include "generated/allGameSprite.h"
 #include "generated/pa2levels.h"
 
 PixelAdventureScreen::PixelAdventureScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {

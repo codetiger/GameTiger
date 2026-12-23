@@ -1,5 +1,10 @@
 #include "engine/level.h"
 
+#include <stdlib.h>
+#include <algorithm>
+
+#include "drivers/keyboard.h"
+
 Level::Level() {
     this->bgScroll = 0;
     this->gameScrollX = 0;

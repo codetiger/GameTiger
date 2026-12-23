@@ -1,10 +1,12 @@
-#include "engine/common.h"
-#include "drivers/display.h"
-
 #ifndef _GAME_TIGER_IMAGE_H
 #define _GAME_TIGER_IMAGE_H
 
-const std::string ref = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ";
+#include <stdint.h>
+#include <string>
+
+#include "drivers/display.h"
+#include "engine/color.h"
+#include "engine/intmath.h"
 
 typedef struct Image
 {

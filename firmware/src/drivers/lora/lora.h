@@ -5,7 +5,10 @@
 #include "sx126x_hal.h"
 
 #ifdef RP2040
-#include "engine/common.h"
+#include <stdio.h>
+#include "hardware/gpio.h"
+#include "hardware/spi.h"
+#include "pico/stdlib.h"
 #endif
 
 class Lora

@@ -1,4 +1,13 @@
-#include "g2048screen.h"
+#include "screens/g2048screen.h"
+
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
 
 /* Board move/combine code is copied from https://github.com/yerzhan7/2048/blob/master/2048/game.cpp */
 

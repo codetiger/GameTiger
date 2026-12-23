@@ -1,4 +1,5 @@
 #include "sx126x_hal.h"
+#include <string.h>
 #ifndef RP2040
 #include <Arduino.h>
 #include <SPI.h>
@@ -6,7 +7,10 @@
 #define sleep_ms delay
 #define sleep_us delayMicroseconds
 #else
-#include "engine/common.h"
+#include <stdio.h>
+#include "hardware/gpio.h"
+#include "hardware/spi.h"
+#include "pico/stdlib.h"
 #endif
 
 void hal_gpio_init(uint8_t pin, uint8_t dir, bool value) {

@@ -1,4 +1,10 @@
-#include "aboutscreen.h"
+#include "screens/aboutscreen.h"
+
+#include <stdio.h>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
 
 AboutScreen::AboutScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[AboutScreen] loading...\n");

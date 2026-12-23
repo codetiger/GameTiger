@@ -1,8 +1,10 @@
-#include "engine/common.h"
-#include <map>
-
 #ifndef _GAME_TIGER_TILEMAP_H
 #define _GAME_TIGER_TILEMAP_H
+
+#include <stdint.h>
+#include <map>
+
+#include "engine/image.h"
 
 enum TileType {EMPTY, COLORFILL, SPRITE, ANIMATEDSPRITE};
 enum TileCollisionType {HALLOW, NOPASS, ONEWAY};

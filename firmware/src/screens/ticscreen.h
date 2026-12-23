@@ -1,6 +1,7 @@
+#pragma once
+
 #include "engine/common.h"
 #include "engine/screen.h"
-#include "drivers/keyboard.h"
 
 #define TIC_BOARDSIZE 3
 enum TICTYPE {

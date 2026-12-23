@@ -1,8 +1,13 @@
 #include "drivers/display.h"
-#include "board_config.h"
+
 #include <stdio.h>
-#include <algorithm>
-#include <memory>
+
+#include "hardware/gpio.h"
+#include "hardware/spi.h"
+#include "pico/time.h"
+
+#include "board_config.h"
+#include "engine/common.h"
 
 Display::Display() {
     printf("[Display] driver loading...\n");

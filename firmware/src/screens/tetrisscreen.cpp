@@ -1,4 +1,12 @@
-#include "tetrisscreen.h"
+#include "screens/tetrisscreen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
 
 TetrisScreen::TetrisScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t hs, uint8_t option) {
     printf("[TetrisScreen] loading...\n");

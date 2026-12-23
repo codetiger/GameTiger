@@ -1,4 +1,13 @@
-#include "minescreen.h"
+#include "screens/minescreen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
+#include "generated/allGameSprite.h"
 
 MineScreen::MineScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[MineScreen] loading...\n");

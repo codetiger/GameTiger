@@ -1,6 +1,7 @@
+#pragma once
+
 #include "engine/common.h"
 #include "engine/screen.h"
-#include "drivers/keyboard.h"
 
 #define MINE_BOARD_WIDTH 20
 #define MINE_BOARD_HEIGHT 15

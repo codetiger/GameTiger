@@ -1,11 +1,11 @@
-#include "engine/common.h"
-#include <map>
-#include <vector>
-#include <algorithm>
-#include "drivers/keyboard.h"
-
 #ifndef _GAME_TIGER_LEVEL_H
 #define _GAME_TIGER_LEVEL_H
+
+#include <stdint.h>
+#include <vector>
+
+#include "engine/common.h"
+#include "engine/tilemap.h"
 
 enum GameItemState {IDLE, MOVING, HIT, DISAPPEAR};
 enum GameItemMoveType {STATIC_MT, HORIZONTAL_MT, VERTICAL_MT};

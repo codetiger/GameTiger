@@ -1,4 +1,10 @@
-#include "settingsscreen.h"
+#include "screens/settingsscreen.h"
+
+#include <stdio.h>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
 
 SettingsScreen::SettingsScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[SettingsScreen] loading...\n");

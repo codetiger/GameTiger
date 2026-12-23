@@ -1,10 +1,10 @@
-#include "board_config.h"
-#include "engine/common.h"
-#include "drivers/display.h"
-#include "engine/screen.h"
-
 #ifndef _GAME_TIGER_KEYBOARD_H
 #define _GAME_TIGER_KEYBOARD_H
+
+#include <stdint.h>
+
+#include "board_config.h"
+#include "engine/screen.h"
 
 #define KEY_UP 0
 #define KEY_DOWN 1

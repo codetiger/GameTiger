@@ -1,9 +1,15 @@
-#include "gameboyscreen.h"
+#include "screens/gameboyscreen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+
+#include "drivers/keyboard.h"
+
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
 #include "peanut-gb/peanut_gb.h"
 
-#include "gbgames/demo.h"
+#include "screens/gbgames/demo.h"
 
 void gb_load_palette(struct gb_s *gb) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;

@@ -1,5 +1,12 @@
-#include "splashscreen.h"
+#include "screens/splashscreen.h"
+
+#include <math.h>
+#include <stdio.h>
+
 #include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
+#include "generated/logoSprite.h"
 
 SplashScreen::SplashScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[SplashScreen] loading...\n");

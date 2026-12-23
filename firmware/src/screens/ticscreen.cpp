@@ -1,5 +1,14 @@
-#include "ticscreen.h"
-#include <algorithm> 
+#include "screens/ticscreen.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <algorithm>
+#include <string>
+
+#include "drivers/keyboard.h"
+#include "engine/assets.h"
+#include "engine/common.h"
+#include "generated/allGameSprite.h"
 
 TicScreen::TicScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[TicScreen] loading...\n");

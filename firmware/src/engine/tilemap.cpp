@@ -1,5 +1,7 @@
 #include "engine/tilemap.h"
 
+#include "engine/common.h"
+
 TileMap::TileMap(uint8_t xc, uint8_t yc, uint8_t tw, uint8_t th, uint16_t* ts) {
     this->xCount = xc;
     this->yCount = yc;

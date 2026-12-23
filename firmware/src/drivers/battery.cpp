@@ -1,8 +1,15 @@
 #include "drivers/battery.h"
-#include "board_config.h"
+
 #include <stdio.h>
-#include <math.h>
+#include <time.h>
 #include <algorithm>
+
+#include "hardware/adc.h"
+#include "hardware/gpio.h"
+#include "pico/time.h"
+
+#include "board_config.h"
+#include "engine/common.h"
 
 Battery::Battery() {
     printf("[Battery] driver loading...\n");

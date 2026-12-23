@@ -14,6 +14,7 @@ project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
 option(GAMETIGER_ENABLE_LORA "Build the SX126x LoRa driver" OFF)
 
 add_executable(${PROJECT_NAME} 
+    src/engine/assets.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
     src/drivers/display.cpp

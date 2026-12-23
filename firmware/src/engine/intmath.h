@@ -1,7 +1,8 @@
-#include "engine/common.h"
-
 #ifndef _GAME_TIGER_INTMATH_H
 #define _GAME_TIGER_INTMATH_H
+
+#include <stdint.h>
+#include <stdio.h>
 
 #define Unit int16_t
 #define Index uint16_t

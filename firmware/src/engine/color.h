@@ -1,7 +1,7 @@
-#include "engine/common.h"
-
 #ifndef _GAME_TIGER_COLOR_H
 #define _GAME_TIGER_COLOR_H
+
+#include <stdint.h>
 
 #define div_255_fast(x) (((x) + (((x) + 257) >> 8)) >> 8)
 

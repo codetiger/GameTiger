@@ -1,8 +1,11 @@
+#pragma once
+
+#include <array>
+#include <map>
+
+#include "drivers/keyboard.h"
 #include "engine/common.h"
 #include "engine/screen.h"
-#include "drivers/keyboard.h"
-#include <map>
-#include <vector>
 
 class SnakeScreen : public Screen
 {

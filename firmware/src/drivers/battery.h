@@ -1,4 +1,7 @@
-#include "engine/common.h"
+#pragma once
+
+#include <stdint.h>
+
 #include "drivers/display.h"
 
 class Battery {
@@ -16,4 +19,3 @@ public:
     bool isCharging();
     void drawLevel(Display* display);
 };
-

@@ -1,8 +1,10 @@
-#include "engine/common.h"
-#include "engine/color.h"
-
 #ifndef _GAME_TIGER_FRAMEBUFFER_H
 #define _GAME_TIGER_FRAMEBUFFER_H
+
+#include "hardware/dma.h"
+
+#include "engine/color.h"
+#include "engine/intmath.h"
 
 class FrameBuffer {
 private:

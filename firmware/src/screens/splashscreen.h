@@ -1,5 +1,7 @@
-#include "engine/common.h"
+#pragma once
+
 #include "engine/screen.h"
+#include "engine/tilemap.h"
 
 class SplashScreen : public Screen
 {

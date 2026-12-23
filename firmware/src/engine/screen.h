@@ -1,8 +1,9 @@
-#include "engine/common.h"
-#include "drivers/display.h"
-
 #ifndef _GAME_TIGER_SCREEN_H
 #define _GAME_TIGER_SCREEN_H
+
+#include <stdint.h>
+
+#include "drivers/display.h"
 
 enum ScreenEnum { SPLASHSCREEN, MENUSCREEN, SNAKESCREEN, GAMEBOYSCREEN, G2048SCREEN, TETRISSCREEN, MINESCREEN, TICSCREEN, PA2SCREEN, SETTINGSSCREEN, ABOUTSCREEN };
 

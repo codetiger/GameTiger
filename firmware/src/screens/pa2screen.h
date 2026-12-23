@@ -1,6 +1,8 @@
+#pragma once
+
 #include "engine/common.h"
+#include "engine/level.h"
 #include "engine/screen.h"
-#include "drivers/keyboard.h"
 
 class PixelAdventureScreen : public Screen
 {

@@ -1,5 +1,9 @@
 #include "drivers/keyboard.h"
 
+#include <stdio.h>
+
+#include "hardware/gpio.h"
+
 KeyBoard::KeyBoard() {
     printf("[Keyboard] driver loading...\n");
     for (uint8_t i = 0; i < KEY_COUNT; i++)
