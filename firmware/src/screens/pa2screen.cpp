@@ -10,6 +10,9 @@
 #include "generated/allGameSprite.h"
 #include "generated/pa2levels.h"
 
+// Sprite that marks a tile as empty
+#define EMPTY_TILE 24
+
 PixelAdventureScreen::PixelAdventureScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::PA2SCREEN, rcb, hscb, option) {
     printf("[PixelAdventureScreen] loading...\n");
@@ -38,8 +41,9 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
     }
     
     for (int i = terrainStartIndex; i < terrainStartIndex + xCount*yCount; i++)
-        levelMap[i-terrainStartIndex] = terrainFrames[terrainIndex[i]-1];
-    this->level->setGameLayer(&allGameSprite, xCount, yCount, levelMap, 24);
+        // Cells without a tile are 0 in the map
+        levelMap[i-terrainStartIndex] = terrainIndex[i] > 0 ? terrainFrames[terrainIndex[i]-1] : EMPTY_TILE;
+    this->level->setGameLayer(&allGameSprite, xCount, yCount, levelMap, EMPTY_TILE);
 
     for (int i = fruitStartIndex; i < fruitStartIndex+fruitCounts[level]; i++) {
         uint16_t *anim = 0;
