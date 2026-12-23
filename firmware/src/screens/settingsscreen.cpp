@@ -6,7 +6,7 @@
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
-#include "engine/highscores.h"
+#include "engine/savedata.h"
 
 SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::SETTINGSSCREEN, rcb, hscb, option) {

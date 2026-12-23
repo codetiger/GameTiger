@@ -6,6 +6,12 @@ set(CMAKE_CXX_STANDARD 17)
 set(PICO_BOARD gametiger_rp2040)
 list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
 
+# The end of the flash is reserved for saved data, so the firmware must not grow
+# into it. The flash size must match the board header.
+set(FLASH_SIZE 8388608)
+set(SAVE_AREA_SIZE 65536)
+math(EXPR PICO_FLASH_SIZE_BYTES "${FLASH_SIZE} - ${SAVE_AREA_SIZE}")
+
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
@@ -29,11 +35,12 @@ add_executable(${PROJECT_NAME}
     src/engine/assets.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
-    src/engine/highscores.cpp
+    src/engine/savedata.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
     src/drivers/battery.cpp
     src/drivers/keyboard.cpp
+    src/drivers/saveflash.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
     src/screens/registry.cpp
@@ -72,11 +79,14 @@ target_link_libraries(${PROJECT_NAME}
     hardware_adc 
     hardware_dma 
     hardware_flash 
+    pico_flash
     hardware_sync
     hardware_pll
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1
+    SAVE_AREA_SIZE=${SAVE_AREA_SIZE}
+    LINKER_FLASH_SIZE=${PICO_FLASH_SIZE_BYTES}
     GAMETIGER_VERSION="${GAMETIGER_VERSION}"
     PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1
 )

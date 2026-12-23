@@ -52,6 +52,7 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 | `firmware/src` | Drivers, engine and screens |
 | `firmware/assets/generated` | Sprite and level headers, written by the scripts in `tools` |
 | `firmware/third_party` | External code |
+| `firmware/tests` | Tests that run on a computer |
 | `assets` | Source images and Tiled maps |
 | `hardware` | PCB and case designs |
 
@@ -73,3 +74,13 @@ python tools/genlevels.py
 ```
 
 *alphanumfont.h* has no generator script and is maintained by hand.
+
+## Saved data
+
+Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
+
+Run the save tests after changing this code:
+
+```
+c++ -std=c++17 -DSAVE_AREA_SIZE=65536 -Ifirmware/src firmware/tests/savedata_test.cpp firmware/src/engine/savedata.cpp -o savedata_test && ./savedata_test
+```

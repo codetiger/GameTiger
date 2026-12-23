@@ -10,7 +10,7 @@
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
 #include "engine/common.h"
-#include "engine/highscores.h"
+#include "engine/savedata.h"
 #include "screens/menuscreen.h"
 #include "screens/registry.h"
 #include "screens/splashscreen.h"
@@ -64,7 +64,7 @@ int main(int argc, char *argv[]) {
 
     printf("[Main] Starting\n");
     srand(get_rand_32());
-    loadHighScores();
+    loadSaveData();
     Display *display = new Display();
     display->initDMAChannel();
     display->initSequence();

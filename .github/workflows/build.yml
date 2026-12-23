@@ -21,6 +21,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+      - name: Test save storage
+        run: |
+          g++ -std=c++17 -Wall -fsanitize=address,undefined -DSAVE_AREA_SIZE=65536 -Ifirmware/src firmware/tests/savedata_test.cpp firmware/src/engine/savedata.cpp -o savedata_test
+          ./savedata_test
       - name: Fetch Pico SDK
         run: |
           git clone --depth 1 -b "$PICO_SDK_VERSION" https://github.com/raspberrypi/pico-sdk "$RUNNER_TEMP/pico-sdk"
