@@ -63,7 +63,7 @@ uint8_t Battery::getLevel() {
     return std::max(std::min(percentage, 100.0f), 0.0f);
 }
 
-bool Battery::isCharging() {
+bool Battery::isUsbConnected() {
 #if defined(ENABLE_BATTERY_MONITOR)
     return gpio_get(BATTERY_POWER_PIN);
 #else
@@ -72,7 +72,32 @@ bool Battery::isCharging() {
 }
 
 bool Battery::isAttached() {
-    return !this->isCharging() || this->swing < NO_BATTERY_SWING;
+    return !this->isUsbConnected() || this->swing < NO_BATTERY_SWING;
+}
+
+// The charger's status is not wired to the processor, so this stays true when
+// the battery is full
+bool Battery::isCharging() {
+    return this->isUsbConnected() && this->isAttached();
+}
+
+// White lightning bolt with a black outline
+void Battery::drawBolt(Display* display, Vec2 pos) {
+    static const char *rows[] = {
+        "....###.",
+        "...#oo#.",
+        "..#oo#..",
+        ".#oo###.",
+        "#oooooo#",
+        ".###oo#.",
+        "..#oo#..",
+        ".#oo#...",
+        ".###....",
+    };
+    for (uint8_t y = 0; y < 9; y++)
+        for (uint8_t x = 0; x < 8; x++)
+            if(rows[y][x] != '.')
+                display->setPixel(Vec2(pos.x + x, pos.y + y), rows[y][x] == 'o' ? WHITECOLOR : BLACKCOLOR, 255);
 }
 
 void Battery::drawLevel(Display* display) {
@@ -87,14 +112,16 @@ void Battery::drawLevel(Display* display) {
     display->fillRect(Rect2(310, 11, 4, 6), c);
     display->rect(Rect2(280, 8, 30, 12), c);
     uint8_t level = this->getLevel();
-    if(level < 20)
+    if(this->isCharging())
+        c = Color(30, 195, 6);
+    else if(level < 20)
         c = Color(180, 0, 8);
     else if(level < 50)
         c = Color(220, 116, 8);
-    else if(level > 80 && this->isCharging())
-        c = Color(30, 195, 6);
 
     display->fillRect(Rect2(282, 10, 27 * level / 100, 9), c);
+    if(this->isCharging())
+        this->drawBolt(display, Vec2(291, 10));
 #endif
 }
 

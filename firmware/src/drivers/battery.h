@@ -20,6 +20,7 @@ private:
 
     Battery();
     void sample();
+    void drawBolt(Display* display, Vec2 pos);
 public:
     // The driver is started on first use
     static Battery &instance();
@@ -27,7 +28,8 @@ public:
     
     float getVoltage();
     uint8_t getLevel();
-    bool isCharging();
+    bool isUsbConnected();
     bool isAttached();
+    bool isCharging();
     void drawLevel(Display* display);
 };

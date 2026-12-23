@@ -47,7 +47,7 @@ void SettingsScreen::draw(Display *display) {
     char text[32];
     snprintf(text, sizeof(text), "%.2f V", battery.getVoltage());
     this->drawRow(display, 84, "Battery", battery.isAttached() ? text : "Not attached");
-    this->drawRow(display, 108, "Power", battery.isCharging() ? "USB" : "Battery");
+    this->drawRow(display, 108, "Power", battery.isCharging() ? "USB charging" : battery.isUsbConnected() ? "USB" : "Battery");
     this->drawRow(display, 132, "Version", GAMETIGER_VERSION);
 
     const char *resetText[] = {"Press A to reset high scores", "Press A again to erase all scores", "High scores erased"};
