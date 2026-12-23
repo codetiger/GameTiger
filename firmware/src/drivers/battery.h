@@ -14,9 +14,11 @@ private:
     uint8_t samples = 0;
     float voltage = 0;
 
+    Battery();
     void sample();
 public:
-    Battery();
+    // The driver is started on first use
+    static Battery &instance();
     ~Battery();
     
     float getVoltage();

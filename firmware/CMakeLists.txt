@@ -13,10 +13,23 @@ project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
 # The Lora driver is not used yet, and its pins overlap the display and keypad pins
 option(GAMETIGER_ENABLE_LORA "Build the SX126x LoRa driver" OFF)
 
+# Version shown on the settings screen, taken from the git tag
+set(GAMETIGER_VERSION ${PROJECT_VERSION})
+find_package(Git QUIET)
+if(GIT_FOUND)
+    execute_process(COMMAND ${GIT_EXECUTABLE} describe --tags --always --dirty
+        WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR}
+        OUTPUT_VARIABLE GIT_VERSION OUTPUT_STRIP_TRAILING_WHITESPACE ERROR_QUIET)
+    if(GIT_VERSION)
+        set(GAMETIGER_VERSION ${GIT_VERSION})
+    endif()
+endif()
+
 add_executable(${PROJECT_NAME} 
     src/engine/assets.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
+    src/engine/highscores.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
     src/drivers/battery.cpp
@@ -64,6 +77,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1
+    GAMETIGER_VERSION="${GAMETIGER_VERSION}"
     PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1
 )
 

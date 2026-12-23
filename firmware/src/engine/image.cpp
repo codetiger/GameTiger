@@ -121,19 +121,36 @@ void Image::drawText(Display *display, std::string text, Vec2 destPos, uint8_t a
 
 void Image::drawText(Display *display, std::string text, Vec2 destPos, uint8_t alpha, uint8_t scaleRatio) {
     for(char& c : text) {
-        uint16_t i = ref.find(c);
-        Size2 spriteSize = Size2(this->getSpriteWidth(i), this->getSpriteHeight(i));
-        if(c != ' ')
+        size_t i = ref.find(c);
+        if(c == '.' || c == '-') {
+            // White with a black outline, like the font
+            uint8_t w = c == '.' ? 2 : 4;
+            uint8_t y = c == '.' ? 9 : 6;
+            display->fillRect(Rect2(destPos.x, destPos.y + (y - 1) * scaleRatio, (w + 2) * scaleRatio, 4 * scaleRatio), BLACKCOLOR, alpha);
+            display->fillRect(Rect2(destPos.x + scaleRatio, destPos.y + y * scaleRatio, w * scaleRatio, 2 * scaleRatio), WHITECOLOR, alpha);
+        } else if(c != ' ' && i != std::string::npos) {
+            Size2 spriteSize = Size2(this->getSpriteWidth(i), this->getSpriteHeight(i));
             this->drawSprite(display, i, Rect2(destPos, spriteSize*scaleRatio), alpha);
-        destPos.x += (spriteSize.w - 1) * scaleRatio;
+        }
+        destPos.x += this->getCharWidth(c) * scaleRatio;
     }
+}
+
+// The font has only letters and digits. A dot and a dash are drawn as
+// rectangles, and any other character leaves a space.
+uint16_t Image::getCharWidth(char c) {
+    if(c == '.')
+        return 3;
+    if(c == '-')
+        return 5;
+    size_t i = ref.find(c);
+    return this->getSpriteWidth(i != std::string::npos ? i : ref.find(' ')) - 1;
 }
 
 uint16_t Image::getTextWidth(std::string text) {
     uint16_t width = 0;
     for(char& c : text) {
-        uint16_t i = ref.find(c);
-        width += this->getSpriteWidth(i) - 1;
+        width += this->getCharWidth(c);
     }
     return width;
 }
@@ -141,8 +158,7 @@ uint16_t Image::getTextWidth(std::string text) {
 uint16_t Image::getTextWidth(std::string text, uint8_t scaleRatio) {
     uint16_t width = 0;
     for(char& c : text) {
-        uint16_t i = ref.find(c);
-        width += (this->getSpriteWidth(i) - 1)*scaleRatio;
+        width += this->getCharWidth(c) * scaleRatio;
     }
     return width;
 }

@@ -19,6 +19,7 @@ private:
     uint16_t *spriteData;
     Size2 size;
 
+    uint16_t getCharWidth(char c);
     uint16_t getSpriteX(uint16_t index);
     uint16_t getSpriteY(uint16_t index);
     void draw(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV);

@@ -28,6 +28,11 @@ Battery::Battery() {
     printf("[Battery] Done\n");
 }
 
+Battery &Battery::instance() {
+    static Battery battery;
+    return battery;
+}
+
 // Display activity makes single readings swing by about 10%, so take one sample
 // per frame and average them
 void Battery::sample() {
