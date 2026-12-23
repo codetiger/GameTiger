@@ -11,7 +11,16 @@
 
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
+
+// Run the busiest parts of the emulator from RAM, as the flash is slow
+#include "pico/platform.h"
+struct gb_s;
+void __not_in_flash("gb") __gb_step_cpu(struct gb_s *gb);
+void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
 #include "peanut-gb/peanut_gb.h"
+
+#define PICTURE_X 16
+#define PICTURE_WIDTH 267
 
 #include "screens/gbgames/demo.h"
 
@@ -20,7 +29,8 @@ void gb_load_palette(struct gb_s *gb) {
 
     uint8_t checksum = gb_colour_hash(gb);
     printf("Game Hash: %X\n", checksum);
-    p->palette = new Color[3 * 4];
+    // Indexed by the pixel value of the emulator: layer in bits 4 and 5, shade in bits 0 and 1
+    p->palette = new Color[0x34];
 
     switch(checksum) {
     	/* Balloon Kid (USA, Europe) */
@@ -34,7 +44,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -53,7 +63,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -70,7 +80,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -85,7 +95,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -98,7 +108,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -111,7 +121,7 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
 
@@ -123,18 +133,18 @@ void gb_load_palette(struct gb_s *gb) {
             };
             for(uint8_t obj = 0; obj < 3; obj++)
                 for(uint8_t layer = 0; layer < 4; layer++)
-                    p->palette[(obj * 4) + layer] = Color(palette[obj][layer]);
+                    p->palette[(obj << 4) + layer] = Color(palette[obj][layer]);
             break;
         }
     }
 }
 
-uint8_t gb_rom_read(struct gb_s *gb, const uint_fast32_t addr) {
+uint8_t __not_in_flash_func(gb_rom_read)(struct gb_s *gb, const uint_fast32_t addr) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     return p->rom[addr];
 }
 
-uint8_t gb_cart_ram_read(struct gb_s *gb, const uint_fast32_t addr) {
+uint8_t __not_in_flash_func(gb_cart_ram_read)(struct gb_s *gb, const uint_fast32_t addr) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     return p->cart_ram[addr];
 }
@@ -160,39 +170,30 @@ void gb_error(struct gb_s *gb, const enum gb_error_e gb_err, const uint16_t addr
 	exit(EXIT_FAILURE);
 }
 
-void lcd_draw_line(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_t line) {
+// The 160x144 picture is scaled by 5/3 to fill the height of the display
+void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_t line) {
 	GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
-    if(!p || !p->display) {
-        // printf("Display Null\n");
+    if(!p || !p->display)
         return;
+
+    // The line is drawn to one or two rows
+    uint8_t row = line * 5 / 3;
+    uint8_t nextRow = (line + 1) * 5 / 3;
+
+    // Every three pixels become five
+    Color *start = p->display->getRow(row) + PICTURE_X;
+    Color *dest = start;
+    const Color *palette = p->palette;
+    const uint8_t *end = pixels + 159;
+    for(const uint8_t *src = pixels; src < end; src += 3, dest += 5) {
+        dest[0] = dest[1] = palette[src[0] & 0x33];
+        dest[2] = dest[3] = palette[src[1] & 0x33];
+        dest[4] = palette[src[2] & 0x33];
     }
+    dest[0] = dest[1] = palette[*end & 0x33];
 
-    const uint16_t pixel_width = 268;
-    const uint8_t minLine = line * 5 / 3;
-    const uint8_t maxLine = (line + 1) * 5 / 3;
-
-    if(minLine == maxLine || maxLine >= 239) {
-        for(uint16_t x = 0; x < pixel_width; x++) {
-            uint16_t px = (x * 3) / 5;
-            uint8_t obj = (pixels[px] & 0x30) >> 4;
-            uint8_t layer = pixels[px] & 3;
-            Color c = p->palette[(obj * 4) + layer];
-            p->display->setPixel(Vec2(16 + x, minLine), c, 255);
-        }
-    } else {
-        Color *lineColor = new Color[pixel_width];
-        for(uint16_t x = 0; x < pixel_width; x++) {
-            uint16_t px = (x * 3) / 5;
-            uint8_t obj = (pixels[px] & 0x30) >> 4;
-            uint8_t layer = pixels[px] & 3;
-            lineColor[x] = p->palette[(obj * 4) + layer];
-        }
-
-        for(uint8_t y = minLine; y <= maxLine; y++)
-            p->display->drawBitmapRow(Vec2(16, y), pixel_width, lineColor);
-
-        delete[] lineColor;
-    }
+    if(nextRow > row + 1)
+        p->display->drawBitmapRow(Vec2(PICTURE_X, row + 1), PICTURE_WIDTH, start);
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
@@ -241,7 +242,8 @@ void GameBoyScreen::fail(const char *text) {
 }
 
 GameBoyScreen::~GameBoyScreen() {
-    this->display = NULL;
+    if(this->display != NULL)
+        this->display->setActiveColumns(0, DISPLAY_WIDTH);
     if(this->gb_ptr) {
         delete (gb_s*)this->gb_ptr;
         this->gb_ptr = NULL;
@@ -289,6 +291,7 @@ void GameBoyScreen::draw(Display *display) {
     }
     if(this->display == NULL) {
         display->clear(BLACKCOLOR);
+        display->setActiveColumns(PICTURE_X, PICTURE_WIDTH);
         this->display = display;
     }
 }
