@@ -6,15 +6,20 @@
 
 class Battery {
 private:
-    const float FULL_BATTERY = 4.25;
-    const float EMPTY_BATTERY = 2.54;
+    static constexpr float FULL_BATTERY = 4.2f;
+    static constexpr float EMPTY_BATTERY = 3.3f;
+    static constexpr uint8_t SAMPLE_COUNT = 64;
 
-    uint8_t levelCached = 0;
-    uint32_t lastCachedTime = 0;
+    uint32_t sampleSum = 0;
+    uint8_t samples = 0;
+    float voltage = 0;
+
+    void sample();
 public:
     Battery();
     ~Battery();
     
+    float getVoltage();
     uint8_t getLevel();
     bool isCharging();
     void drawLevel(Display* display);

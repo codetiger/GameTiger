@@ -25,5 +25,7 @@ constexpr uint8_t KEY_SELECT_PIN = 9;
 // Battery
 constexpr uint8_t BATTERY_VSYS_PIN = 26;
 constexpr uint8_t BATTERY_POWER_PIN = 16;
+// The battery voltage is halved by two 100K resistors before it reaches the ADC
+constexpr float BATTERY_DIVIDER = 2.0f;
 
 #endif
