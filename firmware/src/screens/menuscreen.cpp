@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <algorithm>
 
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
@@ -32,7 +33,8 @@ MenuScreen::~MenuScreen() {
 
 void MenuScreen::update(uint16_t deltaTimeMS) {
     if(this->isAnimating) {
-        this->animationCounter += 16;
+        // Limit the step, so that a slow frame does not overflow the counter
+        this->animationCounter += std::min(deltaTimeMS, (uint16_t)100) * this->menuItemGap / 300;
         if(this->animationCounter > this->menuItemGap) {
             this->animationCounter = 0;
             this->isAnimating = false;
