@@ -5,14 +5,6 @@
 
 #define Unit int16_t
 #define Index uint16_t
-#define UNIT_MAX 32767
-#define UNIT_MIN -32768
-
-#define HALF_RESOLUTION_X (DISPLAY_WIDTH >> 1)
-#define HALF_RESOLUTION_Y (DISPLAY_HEIGHT >> 1)
-
-Unit wrap(Unit value, Unit mod);
-Unit clamp(Unit v, Unit min, Unit max);
 
 typedef struct Vec2 {
     Unit x, y;

@@ -46,9 +46,6 @@
 #include "engine/tilemap.h"
 #include "engine/level.h"
 
-#define AUDIO_PIN 5
-
-enum ImageType {INDEXEDCOLORS, PIXELCOLOR};
 enum GameState {WAITING, PLAYING, PAUSED, LOST};
 
 timetype getTime();

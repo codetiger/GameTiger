@@ -4,12 +4,6 @@
 #ifndef _GAME_TIGER_FRAMEBUFFER_H
 #define _GAME_TIGER_FRAMEBUFFER_H
 
-enum ColorFormat {
-    RGB444 = 12, 
-    RGB565 = 16, 
-    RGB666 = 18
-};
-
 class FrameBuffer {
 private:
     uint dmaCopyChannel;

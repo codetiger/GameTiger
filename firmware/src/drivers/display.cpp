@@ -20,10 +20,6 @@ void Display::initHardware() {
     gpio_init(DC_PIN);
     gpio_set_dir(DC_PIN, GPIO_OUT);
 
-    // gpio_init(BL_PIN);
-    // gpio_set_dir(BL_PIN, GPIO_OUT);
-    // gpio_put(BL_PIN, 1);
-
     spi_init(spi0, 110 * 1000 * 1000); //62.5
     uint br = spi_get_baudrate(spi0);
     printf("[Display] baudrate: %d\n", br);
@@ -126,10 +122,6 @@ void Display::write_data(const uint8_t data) {
 void Display::write_data(const uint8_t *data, size_t length) {
     gpio_put(DC_PIN, 1);
     spi_write_blocking(spi0, data, length);
-}
-
-void Display::setBrightness(uint8_t brightness) {
-    // pwm_set_gpio_level(BL_PIN, int(65535 * brightness / 100));
 }
 
 void Display::update() {

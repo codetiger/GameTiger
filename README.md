@@ -41,9 +41,6 @@ The software is constructed using the Pico C++ SDK, incorporating essential hard
 * Font system based on Sprite sheet
 * Menu system
     * Games
-    * Hardware config
-        * Display brightness
-        * Display sleep time after inactivity
 
 The software is well optimised to achieve a target of 30 frames per second. The Snake game achieves more than 44 FPS on a default settings without overclocking. 
 
@@ -66,7 +63,7 @@ If you're looking to contribute to the project by developing your own games for 
 
 ## To Do
 * Add more games
-* Design Case in CAD software for 3d printing
+* Settings screen for display brightness and sleep time
 
 ## License
 The project is open-sourced software licensed under the [MIT license](LICENSE). Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).

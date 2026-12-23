@@ -22,7 +22,6 @@ void KeyBoard::checkKeyState(Screen *screen) {
         if (this->prevKeyState[i] != keyState) {
             if (keyState) {
                 screen->keyPressed(i);
-                // audio_play_once(snd_drum, sizeof(snd_drum));
             } else
                 screen->keyReleased(i);
         } else if(keyState)

@@ -94,7 +94,6 @@ private:
     const uint8_t SCK_PIN = 2;
     const uint8_t MOSI_PIN = 3;
     const uint8_t RST_PIN = 4;
-    // const uint8_t BL_PIN = 12;
 
     void write_cmd(const uint8_t cmd);
     void write_data(const uint8_t data);
@@ -124,7 +123,6 @@ public:
     void initSequence();
 
     void update();
-    void setBrightness(uint8_t brightness);
 
     void clear(Color c);
     void setPixel(Vec2 pos, Color &c, uint8_t alpha);
@@ -133,9 +131,6 @@ public:
     void hLine(Vec2 pos, int width, Color &c, uint8_t alpha = 255);
     void vLine(Vec2 pos, int height, Color &c, uint8_t alpha = 255);
     void rect(Rect2 rect, Color &c, uint8_t alpha = 255);
-    void line(Vec2 p0, Vec2 p1, Color &c, uint8_t alpha = 255);
-    void triangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha = 255);
-    void fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha = 255);
 };
 
 #endif
