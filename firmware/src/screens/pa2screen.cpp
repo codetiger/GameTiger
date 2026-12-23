@@ -137,14 +137,24 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
 }
 
 void PixelAdventureScreen::update(uint16_t deltaTimeMS) {
-    if(this->gameState == PLAYING)
+    if(this->gameState == PLAYING) {
         this->level->update(deltaTimeMS);
+        if(this->level->isHeroLost())
+            this->gameState = LOST;
+    }
 }
 
 void PixelAdventureScreen::draw(Display *display) {
     this->level->draw(display);
 
-    if(this->gameState == PAUSED) {
+    if(this->gameState == LOST) {
+        std::string str = "Game Over";
+        uint16_t width = alphanumfont.getTextWidth(str, 2);
+        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 108), 255, 2);
+        str = "Press A to try again";
+        width = alphanumfont.getTextWidth(str, 1);
+        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 140), 255, 1);
+    } else if(this->gameState == PAUSED) {
         std::string str = "Game Paused";
         uint16_t width = alphanumfont.getTextWidth(str, 2);
         alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 108), 255, 2);
@@ -165,6 +175,10 @@ void PixelAdventureScreen::keyPressed(uint8_t key) {
             this->gameState = PLAYING;
         else if(this->gameState == PLAYING)
             this->gameState = PAUSED;
+    } else if(key == KEY_A && this->gameState == LOST) {
+        delete this->level;
+        this->loadLevel(this->option-1);
+        this->gameState = PLAYING;
     } else if(this->gameState == PLAYING) {
         this->level->keyPressed(key);
     }

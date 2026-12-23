@@ -167,7 +167,7 @@ void Level::updateHero() {
             int8_t delta = -8;
             hero.y += delta;
             hero.x += hero.direction ? 2: -2;
-        } else if(hero.y < this->gameLayer->height + 50) {
+        } else if(!this->isHeroLost()) {
             int8_t delta = 8;
             hero.y += delta;
             hero.x += hero.direction ? 2: -2;
@@ -180,6 +180,11 @@ void Level::updateScreenScroll(Vec2 heroPos) {
     int maxY = this->gameLayer->height - DISPLAY_HEIGHT;
     this->gameScrollX = std::max(std::min(heroPos.x - DISPLAY_WIDTH/2, maxX), 0);
     this->gameScrollY = std::max(std::min(heroPos.y - DISPLAY_HEIGHT/2, maxY), 0);
+}
+
+bool Level::isHeroLost() {
+    // The hero can be above the level, where y is negative
+    return hero.state == HURT && hero.inertia == 0 && (int16_t)hero.y >= this->gameLayer->height + 50;
 }
 
 void Level::savePositions() {

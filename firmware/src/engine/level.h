@@ -81,6 +81,8 @@ public:
     void addGameItem(GameItem &gi);
 
     void update(uint16_t deltaTimeMS);
+    // True once the hero was hit and has fallen off the level
+    bool isHeroLost();
     void draw(Display *display);
     void keyPressed(uint8_t key);
     void keyReleased(uint8_t key);
