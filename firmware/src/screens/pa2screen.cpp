@@ -133,7 +133,8 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
 }
 
 void PixelAdventureScreen::update(uint16_t deltaTimeMS) {
-    this->level->update(deltaTimeMS);
+    if(this->gameState == PLAYING)
+        this->level->update(deltaTimeMS);
 }
 
 void PixelAdventureScreen::draw(Display *display) {
@@ -170,5 +171,6 @@ void PixelAdventureScreen::keyReleased(uint8_t key) {
 }
 
 void PixelAdventureScreen::keyDown(uint8_t key) {
-    this->level->keyDown(key);
+    if(this->gameState == PLAYING)
+        this->level->keyDown(key);
 }

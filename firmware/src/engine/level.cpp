@@ -278,8 +278,7 @@ void Level::setGameLayer(Image *sprite, uint8_t xCount, uint8_t yCount, uint16_t
 }
 
 void Level::addGameItem(GameItem &gi) {
-    if(gi.movementType != STATIC_MT)
-        gi.direction = ((rand() % 10) % 2 == 0);
+    gi.direction = gi.movementType != STATIC_MT && ((rand() % 10) % 2 == 0);
     gameItems.push_back(gi);
 }
 
