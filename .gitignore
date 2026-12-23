@@ -52,4 +52,4 @@ fp-info-cache
 *.dsn
 *.ses
 *.000
-PCB/GameTiger/production/
+hardware/pcb/gametiger/production/

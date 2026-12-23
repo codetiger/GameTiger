@@ -32,7 +32,7 @@ Now let us compile the software for GameTiger console
 
 ```bash
 cd GameTiger
-cmake -B build
+cmake -S firmware -B build
 cmake --build build -j4
 ```
 
@@ -46,9 +46,9 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 The headers with sprite and level data are generated from the source images and [Tiled](https://www.mapeditor.org) maps. After changing those, run:
 
 ```bash
-pip install -r content/requirements.txt
-python content/image_util/sprite.py             # all sheets, or name the ones you need
-python content/leveldata/genlevels.py
+pip install -r tools/requirements.txt
+python tools/sprite.py             # all sheets, or name the ones you need
+python tools/genlevels.py
 ```
 
 *alphanumfont.h* has no generator script and is maintained by hand.

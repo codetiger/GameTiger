@@ -1,0 +1,62 @@
+cmake_minimum_required(VERSION 3.12)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_CXX_STANDARD 17)
+
+# The board must be set before the SDK is imported, otherwise it falls back to "pico"
+set(PICO_BOARD gametiger_rp2040)
+list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
+
+include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
+
+project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
+
+add_executable(${PROJECT_NAME} 
+    src/engine/common.cpp
+    src/drivers/lora/sx126x_hal.cpp
+    src/drivers/lora/sx126x.cpp
+    src/engine/framebuffer.cpp
+    src/drivers/display.cpp
+    src/engine/image.cpp
+    src/drivers/battery.cpp
+    src/drivers/keyboard.cpp
+    src/engine/tilemap.cpp
+    src/engine/level.cpp
+    src/drivers/lora/lora.cpp
+    src/screens/splashscreen.cpp
+    src/screens/menuscreen.cpp
+    src/screens/snakescreen.cpp
+    src/screens/gameboyscreen.cpp
+    src/screens/g2048screen.cpp
+    src/screens/tetrisscreen.cpp
+    src/screens/minescreen.cpp
+    src/screens/ticscreen.cpp
+    src/screens/aboutscreen.cpp
+    src/screens/settingsscreen.cpp
+    src/screens/pa2screen.cpp
+    src/main.cpp
+)
+
+pico_sdk_init()
+
+target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
+target_link_libraries(${PROJECT_NAME} 
+    pico_stdlib 
+    pico_multicore 
+    hardware_spi 
+    hardware_i2c 
+    hardware_pwm 
+    hardware_adc 
+    hardware_dma 
+    hardware_flash 
+    hardware_sync
+    hardware_pll
+)
+target_compile_definitions(${PROJECT_NAME} PRIVATE
+    RP2040=1
+    PICO_CLOCK_AJDUST_PERI_CLOCK_WITH_SYS_CLOCK=1
+)
+
+pico_enable_stdio_usb(${PROJECT_NAME} 1)
+pico_enable_stdio_uart(${PROJECT_NAME} 0)
+
+pico_add_extra_outputs(${PROJECT_NAME})

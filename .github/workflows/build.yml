@@ -28,7 +28,7 @@ jobs:
       - name: Build
         run: |
           export PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"
-          cmake -S . -B build
+          cmake -S firmware -B build
           cmake --build build -j"$(nproc)"
       - uses: actions/upload-artifact@v4
         with:
