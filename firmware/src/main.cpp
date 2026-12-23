@@ -2,7 +2,6 @@
 #include "drivers/display.h"
 #include "drivers/battery.h"
 #include "drivers/keyboard.h"
-#include "drivers/lora/lora.h"
 
 #include "screens/splashscreen.h"
 #include "screens/menuscreen.h"
@@ -20,7 +19,6 @@
 #define FLASH_TARGET_OFFSET (1536 * 1024)
 
 Screen *screen;
-Lora *lora;
 uint32_t highscores[64];
 bool shouldSwitchScreen;
 uint8_t newScreenId, newOption;

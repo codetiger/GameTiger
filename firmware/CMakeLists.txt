@@ -10,10 +10,11 @@ include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
 
+# The Lora driver is not used yet, and its pins overlap the display and keypad pins
+option(GAMETIGER_ENABLE_LORA "Build the SX126x LoRa driver" OFF)
+
 add_executable(${PROJECT_NAME} 
     src/engine/common.cpp
-    src/drivers/lora/sx126x_hal.cpp
-    src/drivers/lora/sx126x.cpp
     src/engine/framebuffer.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
@@ -21,7 +22,6 @@ add_executable(${PROJECT_NAME}
     src/drivers/keyboard.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
-    src/drivers/lora/lora.cpp
     src/screens/splashscreen.cpp
     src/screens/menuscreen.cpp
     src/screens/snakescreen.cpp
@@ -35,6 +35,14 @@ add_executable(${PROJECT_NAME}
     src/screens/pa2screen.cpp
     src/main.cpp
 )
+
+if(GAMETIGER_ENABLE_LORA)
+    target_sources(${PROJECT_NAME} PRIVATE
+        src/drivers/lora/sx126x_hal.cpp
+        src/drivers/lora/sx126x.cpp
+        src/drivers/lora/lora.cpp
+    )
+endif()
 
 pico_sdk_init()
 
