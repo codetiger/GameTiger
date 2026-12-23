@@ -147,7 +147,6 @@ void gb_error(struct gb_s *gb, const enum gb_error_e gb_err, const uint16_t addr
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
 	/* Free memory and then exit. */
 	free(p->cart_ram);
-	free(p->rom);
 	exit(EXIT_FAILURE);
 }
 
@@ -182,7 +181,7 @@ void lcd_draw_line(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_
         for(uint8_t y = minLine; y <= maxLine; y++)
             p->display->drawBitmapRow(Vec2(16, y), pixel_width, lineColor);
 
-        free(lineColor);
+        delete[] lineColor;
     }
 }
 
@@ -219,11 +218,12 @@ GameBoyScreen::GameBoyScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hs
 GameBoyScreen::~GameBoyScreen() {
     this->display = NULL;
     if(this->gb_ptr) {
-        free(this->gb_ptr);
+        delete (gb_s*)this->gb_ptr;
         this->gb_ptr = NULL;
     }
-	free(this->cart_ram);
-	free(this->rom);
+    free(this->cart_ram);
+    delete[] this->palette;
+    // rom points at a static array, so it is not freed
 }
 
 void GameBoyScreen::update(uint16_t deltaTimeMS) {

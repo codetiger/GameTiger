@@ -14,7 +14,7 @@ public:
     GameBoyScreen(void (*returnCallBack)(int8_t menu, uint8_t option), void (*highScoreCallBack)(uint32_t highscore), uint32_t highscore, uint8_t option);
     ~GameBoyScreen();
 
-	/* Pointer to allocated memory holding GB file. */
+	/* Pointer to the GB ROM image. Not owned by this class. */
     uint8_t *rom;
 	/* Pointer to allocated memory holding save file. */
 	uint8_t *cart_ram;
