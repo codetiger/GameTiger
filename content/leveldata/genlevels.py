@@ -1,5 +1,9 @@
+"""Convert the Tiled maps of Ninja Frog into a C++ header."""
+from pathlib import Path
 from xml.dom import minidom
-import json
+
+LEVEL_DIR = Path(__file__).resolve().parent
+OUTPUT_FILE = LEVEL_DIR.parent / "pa2levels.h"
 
 heroPos = []
 enemyCounts = []
@@ -14,7 +18,7 @@ terrainIndex = []
 
 levelList = ["level01.tmx", "level02.tmx"]
 for levelFile in levelList:
-    dom = minidom.parse(levelFile)
+    dom = minidom.parse(str(LEVEL_DIR / levelFile))
     layer = dom.getElementsByTagName('layer')[0]
 
     terrainSizes.append(int(layer.attributes['width'].value))
@@ -55,7 +59,7 @@ for levelFile in levelList:
     fruitCounts.append(fruitCount)
 
 
-file = open("../pa2levels.h", "w")
+file = open(OUTPUT_FILE, "w")
 file.write("const uint8_t terrainSizes[] = {" + ','.join(str(x) for x in terrainSizes) + "};\n")
 file.write("const uint16_t heroPos[] = {" + ','.join(str(x) for x in heroPos) + "};\n")
 file.write("const uint8_t enemyCounts[] = {" + ','.join(str(x) for x in enemyCounts) + "};\n")

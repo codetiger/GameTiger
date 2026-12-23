@@ -1,5 +1,16 @@
+"""Pack source images into sprite sheets and write them as C++ headers.
+
+Usage: sprite.py [sheet ...]    (default: all sheets)
+"""
+import argparse
+import sys
+from pathlib import Path
+
 from PIL import Image, ImageChops
 from rectpack import newPacker
+
+SPRITE_DIR = Path(__file__).resolve().parent
+OUTPUT_DIR = SPRITE_DIR.parent
 
 class Sprite:
     tiles = []
@@ -48,7 +59,6 @@ class Sprite:
             if name not in self.animSeq:
                 self.animSeq[name] = []
             self.animSeq[name].append(index)
-            # img.save("temp/" + name + str(index) + ".png")
 
     def save(self, width, height, filename):
         self.packer.add_bin(width, height)
@@ -65,10 +75,9 @@ class Sprite:
                 x, y, w, h = rects[rid]
                 spriteData += "\t" + str(x) + ", " + str(y) + ", " + str(w) + ", " + str(h) + ",\n"
                 spriteImg.paste(self.tiles[rid], (x, y))
-            spriteImg.save(filename + ".png")
+            spriteImg.save(SPRITE_DIR / (filename + ".png"))
         else:
-            print("Unable to fit")
-            exit(0)
+            sys.exit("Unable to fit " + filename + " in " + str(width) + "x" + str(height))
 
         spriteImg = spriteImg.convert('RGBA')
 
@@ -108,7 +117,7 @@ class Sprite:
         color_count = len(palette)
 
         print ("Image Width:%d Height:%d Color Count:%d" % (width, height, color_count))
-        file = open("../" + filename + '.h', "w")
+        file = open(OUTPUT_DIR / (filename + ".h"), "w")
         file.write("const bool " + filename + "hasIndexedColors = " + ("true" if self.hasIndexedColor else "false") + ";\n")
         file.write("const uint16_t " + filename + "Width = " + str(width) + ";\n")
         file.write("const uint16_t " + filename + "Height = " + str(height) + ";\n")
@@ -133,7 +142,7 @@ def processSprite(imageList, image_name, image_width, image_height, hasIndexedCo
     sprite = Sprite(hasIndexedColor)
     for props in imageList:
         filename, name, origTileWidth, origTileHeight, colorCount, cropLeft, cropRight, cropTop, cropBottom = props
-        img = Image.open(filename).convert('RGBA')
+        img = Image.open(SPRITE_DIR / filename).convert('RGBA')
         width, height = img.size
         origColorCount = 0 if img.getcolors() == None else len(img.getcolors())
         if(origColorCount != colorCount):
@@ -180,7 +189,6 @@ allGameAlphaSpriteList = [
     ("ninjafrog/hero/idle.png", "heroIdleAnimSeq", 32, 32, 12, 0, 0, 0, 0),
     ("ninjafrog/hero/run.png", "heroRunAnimSeq", 32, 32, 12, 0, 0, 0, 0),
 ]
-# processSprite(allGameAlphaSpriteList, "allGameAlphaSprite", 380, 380, True)
 
 allGameSpriteList = [
     ("ninjafrog/background/Blue.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
@@ -194,26 +202,10 @@ allGameSpriteList = [
     ("sweeper.png", "sweeperFrames", 16, 16, 32, 0, 0, 0, 0),
     ("tttblocks.png", "tttBlockFrames", 60, 60, 32, 0, 0, 0, 0),
 ]
-# processSprite(allGameSpriteList, "allGameSprite", 330, 256, False)
-
-# 2MB limit
-# menuSpriteList = [
-#     ("menu/snake.png", "menuItemFrames", 96, 96, 16, 0, 0, 0, 0),
-#     ("menu/g2048.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/tetris.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/mine.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/ttt.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/ninjafrog.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/settings.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/about.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-#     ("menu/tiger.png", "tigerFrame", 128, 128, 64, 0, 0, 0, 0),
-# ]
-# processSprite(menuSpriteList, "menuSprite", 320, 320, True)
 
 logoSpriteList = [
     ("menu/tiger.png", "tigerFrame", 128, 128, 96, 0, 0, 0, 0),
 ]
-processSprite(logoSpriteList, "logoSprite", 128, 128, True)
 
 menuSpriteList = [
     ("menu/snake.png", "menuItemFrames", 96, 96, 16, 0, 0, 0, 0),
@@ -226,5 +218,28 @@ menuSpriteList = [
     ("menu/settings.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
     ("menu/about.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
 ]
-processSprite(menuSpriteList, "menuSprite", 288, 288, True)
 
+# name: (images, sheet width, sheet height, has indexed colors)
+SHEETS = {
+    "allGameAlphaSprite": (allGameAlphaSpriteList, 380, 380, True),
+    "allGameSprite": (allGameSpriteList, 330, 256, False),
+    "logoSprite": (logoSpriteList, 128, 128, True),
+    "menuSprite": (menuSpriteList, 288, 288, True),
+}
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Generate sprite sheet headers")
+    parser.add_argument("sheets", nargs="*", metavar="sheet",
+                        help="sheets to generate: " + ", ".join(SHEETS) + " (default: all)")
+    names = parser.parse_args().sheets or list(SHEETS)
+    for name in names:
+        if name not in SHEETS:
+            parser.error("unknown sheet: " + name)
+    for name in names:
+        images, width, height, indexed = SHEETS[name]
+        processSprite(images, name, width, height, indexed)
+
+
+if __name__ == "__main__":
+    main()

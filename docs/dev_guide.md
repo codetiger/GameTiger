@@ -40,3 +40,15 @@ Once the compilation is successful, a firmware file called *GameTiger.uf2* is ge
 Power on the console by holding the *boot* button and copy *GameTiger.uf2* to the device.
 
 Prebuilt firmware is available on the [releases page](https://github.com/codetiger/GameTiger/releases).
+
+## Regenerating sprites and levels
+
+The headers with sprite and level data are generated from the source images and [Tiled](https://www.mapeditor.org) maps. After changing those, run:
+
+```bash
+pip install -r content/requirements.txt
+python content/image_util/sprite.py             # all sheets, or name the ones you need
+python content/leveldata/genlevels.py
+```
+
+*alphanumfont.h* has no generator script and is maintained by hand.
