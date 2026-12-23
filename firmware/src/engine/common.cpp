@@ -28,5 +28,10 @@ uint16_t getTimeDiffMS(timetype start) {
 }
 
 size_t getFreeMemory() {
-    return (&__StackLimit - (char*)sbrk(0)) + mallinfo().keepcost;
+    // malloc does not join the free block at the end of its heap with memory it
+    // has not claimed yet, so hand that block back first. It claims memory in
+    // steps of up to 4 KB.
+    malloc_trim(0);
+    int32_t free = (&__StackLimit - (char*)sbrk(0)) - 4096 - 32;
+    return free > 0 ? free : 0;
 }

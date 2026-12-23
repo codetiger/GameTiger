@@ -220,7 +220,7 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
     printf("[GameBoyScreen] cart_ram_size: %lu\n", (unsigned long)cart_ram_size);
     if(cart_ram_size > 0) {
         // Leave some memory for the emulator's own small allocations
-        if(cart_ram_size + 8 * 1024 > getFreeMemory()) {
+        if(cart_ram_size + 2 * 1024 > getFreeMemory()) {
             this->fail("Not enough memory for this game");
             return;
         }
