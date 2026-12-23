@@ -7,6 +7,7 @@
 #include "hardware/dma.h"
 
 #include "engine/color.h"
+#include "engine/common.h"
 #include "engine/framebuffer.h"
 #include "engine/intmath.h"
 
@@ -112,8 +113,17 @@ private:
 
     FrameBuffer *frameBuffer;
 
-    int dmaSPIChannel = 0;
-    dma_channel_config dmaSPIConfig;
+    // One DMA channel sends a row to the display, and a second one then gives it
+    // the address of the next row. A null at the end of the list stops them.
+    uint dmaSPIChannel = 0, dmaListChannel = 0;
+    const Color *rowList[DISPLAY_HEIGHT + 1];
+
+    uint16_t activeX = 0, activeWidth = DISPLAY_WIDTH;
+    uint16_t sentX = 0, sentWidth = DISPLAY_WIDTH;
+    uint8_t framesToFull = 0;
+
+    void selectColumns(uint16_t x, uint16_t width);
+    void waitForFlush();
 public:
     Display();
     ~Display();
@@ -121,7 +131,13 @@ public:
     void initDMAChannel();
     void initSequence();
 
+    // Starts sending the frame and returns. Drawing the next one can start at
+    // once, as it waits for the rows that are still being sent.
     void update();
+    // Sends only these columns, which is faster. All columns are still sent
+    // about once a second.
+    void setActiveColumns(uint16_t x, uint16_t width);
+    Color *getRow(int y) { return this->frameBuffer->getRow(y); }
 
     void clear(Color c);
     void setPixel(Vec2 pos, Color &c, uint8_t alpha);

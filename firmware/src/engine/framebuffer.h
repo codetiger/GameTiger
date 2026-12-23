@@ -4,17 +4,40 @@
 #include "hardware/dma.h"
 
 #include "engine/color.h"
+#include "engine/common.h"
 #include "engine/intmath.h"
 
 class FrameBuffer {
 private:
     uint dmaCopyChannel;
-    dma_channel_config dmaCopyConfig;
     uint dmaFillChannel;
-    dma_channel_config dmaFillConfig;
+    Color fillColor;
+
+    // The display reads the buffer in the background, from top to bottom. Rows
+    // below freeRows may still have to be sent, so they must not be changed yet.
+    int freeRows;
+    uint sendDataChannel, sendListChannel;
+    const Color **sendList;
+
+    void waitForSend(int y);
+    void waitForRow(int y) {
+        if(y >= this->freeRows)
+            this->waitForSend(y);
+    }
+    void copyRow(Color *dest, const Color *src, uint32_t count);
+    void fillRow(Color *dest, uint32_t count);
 
 public:
     Color *buffer;
+
+    // Tells the frame buffer that the rows in list are being sent. The list
+    // channel gives the data channel one row after the other.
+    void startSend(uint dataChannel, uint listChannel, const Color **list);
+    // Returns a row to draw to, waiting until it has been sent
+    Color *getRow(int y) {
+        this->waitForRow(y);
+        return &this->buffer[y * DISPLAY_WIDTH];
+    }
 
     FrameBuffer(uint16_t width, uint16_t height);
     ~FrameBuffer();

@@ -27,6 +27,8 @@ void Display::initHardware() {
     gpio_set_dir(DISPLAY_DC_PIN, GPIO_OUT);
 
     spi_init(spi0, 110 * 1000 * 1000); //62.5
+    // In mode 3 there is no gap between pixels, unlike in mode 0
+    spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
     uint br = spi_get_baudrate(spi0);
     printf("[Display] baudrate: %d\n", br);
 
@@ -36,12 +38,24 @@ void Display::initHardware() {
 
 void Display::initDMAChannel() { 
     this->dmaSPIChannel = dma_claim_unused_channel(true);
-    this->dmaSPIConfig = dma_channel_get_default_config(this->dmaSPIChannel);
-    channel_config_set_transfer_data_size(&this->dmaSPIConfig, DMA_SIZE_16);
-    channel_config_set_read_increment(&this->dmaSPIConfig, true);
-    channel_config_set_write_increment(&this->dmaSPIConfig, false);
-    channel_config_set_ring(&this->dmaSPIConfig, false, 0);
-    channel_config_set_dreq(&this->dmaSPIConfig, DREQ_SPI0_TX);
+    this->dmaListChannel = dma_claim_unused_channel(true);
+
+    dma_channel_config config = dma_channel_get_default_config(this->dmaSPIChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
+    channel_config_set_read_increment(&config, true);
+    channel_config_set_write_increment(&config, false);
+    channel_config_set_dreq(&config, DREQ_SPI0_TX);
+    channel_config_set_chain_to(&config, this->dmaListChannel);
+    dma_channel_configure(this->dmaSPIChannel, &config, &spi_get_hw(spi0)->dr, NULL, DISPLAY_WIDTH, false);
+
+    config = dma_channel_get_default_config(this->dmaListChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_32);
+    channel_config_set_read_increment(&config, true);
+    channel_config_set_write_increment(&config, false);
+    dma_channel_configure(this->dmaListChannel, &config, &dma_hw->ch[this->dmaSPIChannel].al3_read_addr_trig, this->rowList, 1, false);
+
+    this->rowList[DISPLAY_HEIGHT] = NULL;
+    this->selectColumns(0, DISPLAY_WIDTH);
 }
 
 void Display::initSequence() {
@@ -76,7 +90,6 @@ void Display::initSequence() {
     this->sendData(ST7789_DISPON);
 
     this->setWindow(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
-    spi_set_format(spi0, 16, SPI_CPOL_0, SPI_CPHA_0, SPI_MSB_FIRST);
 }
 
 void Display::reset() {
@@ -130,15 +143,47 @@ void Display::write_data(const uint8_t *data, size_t length) {
     spi_write_blocking(spi0, data, length);
 }
 
+void Display::selectColumns(uint16_t x, uint16_t width) {
+    for (int y = 0; y < DISPLAY_HEIGHT; y++)
+        this->rowList[y] = &this->frameBuffer->buffer[y * DISPLAY_WIDTH + x];
+    dma_channel_set_trans_count(this->dmaSPIChannel, width, false);
+    this->sentX = x;
+    this->sentWidth = width;
+}
+
+void Display::setActiveColumns(uint16_t x, uint16_t width) {
+    this->activeX = x;
+    this->activeWidth = width;
+    this->framesToFull = 0;
+}
+
+void Display::waitForFlush() {
+    this->frameBuffer->getRow(DISPLAY_HEIGHT - 1);
+    while(spi_is_busy(spi0))
+        tight_loop_contents();
+}
+
 void Display::update() {
+    this->waitForFlush();
+
+    bool full = this->framesToFull == 0;
+    this->framesToFull = full ? 60 : this->framesToFull - 1;
+    uint16_t x = full ? 0 : this->activeX;
+    uint16_t width = full ? DISPLAY_WIDTH : this->activeWidth;
+
+    // Every frame starts with the write command, so that a disturbance on the
+    // connection cannot shift the picture for longer than one frame
+    spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
+    if(x != this->sentX || width != this->sentWidth) {
+        this->selectColumns(x, width);
+        this->setWindow(x, 0, x + width, DISPLAY_HEIGHT);
+    } else
+        this->sendData(ST7789_RAMWR);
+    spi_set_format(spi0, 16, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
     gpio_put(DISPLAY_DC_PIN, 1);
 
-    timetype lastUpdate = getTime();    
-    dma_channel_configure(this->dmaSPIChannel, &this->dmaSPIConfig, &spi_get_hw(spi0)->dr, (uint16_t*)this->frameBuffer->buffer, DISPLAY_WIDTH * DISPLAY_HEIGHT, true);
-    dma_channel_wait_for_finish_blocking(this->dmaSPIChannel);
-
-    uint16_t deltaTimeMS = getTimeDiffMS(lastUpdate);
-    // printf("[Display] Display Update: %d\n", deltaTimeMS);
+    this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, this->rowList);
+    dma_channel_set_read_addr(this->dmaListChannel, this->rowList, true);
 }
 
 Display::~Display() {

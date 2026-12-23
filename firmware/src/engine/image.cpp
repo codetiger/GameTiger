@@ -1,6 +1,8 @@
 #include "engine/image.h"
 
-#include <stdlib.h>
+#include <algorithm>
+
+#include "pico/platform.h"
 
 #include "engine/common.h"
 
@@ -33,49 +35,64 @@ Image::Image(Size2 s, Color *pd, uint16_t *sd) {
     this->spriteData = sd;
 }
 
-void Image::draw(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV) {
-    if(alpha == 0 || (int)destRect.x+(int)destRect.w <= 0 || destRect.x >= DISPLAY_WIDTH || (int)destRect.y+(int)destRect.h <= 0 || destRect.y >= DISPLAY_HEIGHT)
+// Runs from RAM, as the flash is slow
+void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV) {
+    int left = std::max((int)destRect.x, 0), right = std::min(destRect.x + destRect.w, DISPLAY_WIDTH);
+    int top = std::max((int)destRect.y, 0), bottom = std::min(destRect.y + destRect.h, DISPLAY_HEIGHT);
+    int width = right - left;
+    if(alpha == 0 || width <= 0 || top >= bottom)
         return;
 
-    uint32_t xRatio = (destRect.w == spriteRect.w) ? 1 : (uint32_t)((spriteRect.w << 16) / destRect.w);
-    uint32_t yRatio = (destRect.h == spriteRect.h) ? 1 : (uint32_t)((spriteRect.h << 16) / destRect.h);
+    // Position in the sprite, in 16.16 fixed point
+    const uint32_t ONE = 1 << 16;
+    uint32_t xStep = (destRect.w == spriteRect.w) ? ONE : (spriteRect.w << 16) / destRect.w;
+    uint32_t yStep = (destRect.h == spriteRect.h) ? ONE : (spriteRect.h << 16) / destRect.h;
+    uint32_t xStart = (left - destRect.x) * xStep;
+    uint32_t yPos = (top - destRect.y) * yStep;
 
-    uint16_t fx = 0, fw = destRect.w;
-    if(destRect.x < 0) {
-        fx = abs(destRect.x) * spriteRect.w / destRect.w;
-        fw += destRect.x;
-        destRect.x = 0;
-    }
+    // Opaque sprites that are not scaled or mirrored can be copied by row
+    bool copy = !this->hasIndexedColors && !flipH && xStep == ONE && alpha > 250;
+    const Color *colors = this->palette;
+    const uint8_t *alphas = this->alphas;
 
-    uint16_t fy = 0, fh = destRect.h;
-    if(destRect.y < 0) {
-        fy = abs(destRect.y) * spriteRect.h / destRect.h;
-        fh += destRect.y;
-        destRect.y = 0;
-    }
+    for (int y = top; y < bottom; y++, yPos += yStep) {
+        int row = yPos >> 16;
+        if(flipV)
+            row = spriteRect.h - 1 - row;
+        int offset = (spriteRect.y + row) * this->size.w + spriteRect.x;
 
-    if(!this->hasIndexedColors && !flipH && !flipV && xRatio == yRatio == 1) {
-        if(destRect.x+spriteRect.w > DISPLAY_WIDTH)
-            fw -= destRect.x+spriteRect.w-DISPLAY_WIDTH;
-        if(destRect.y+spriteRect.h > DISPLAY_HEIGHT)
-            fh -= destRect.y+spriteRect.h-DISPLAY_HEIGHT;
-
-        for (int y = 0; y < fh; y++) {
-            int pixIndex = (fy+spriteRect.y+y) * this->size.w + fx+spriteRect.x;
-            display->drawBitmapRow(Vec2(destRect.x, destRect.y + y), fw, &this->palette[pixIndex]);
+        if(copy) {
+            display->drawBitmapRow(Vec2(left, y), width, (Color*)&colors[offset + (xStart >> 16)]);
+            continue;
         }
-    } else {
-        for (int y = 0; y < fh; y++) {
-            for (int x = 0; x < fw; x++) {
-                uint16_t cx = (xRatio == 1) ? x : ((x * xRatio) >> 16);
-                uint16_t cy = (yRatio == 1) ? y : ((y * yRatio) >> 16);
-                uint16_t px = (flipV ? (spriteRect.y+(fh-cy-1)) : (spriteRect.y+fy+cy));
-                uint16_t py = (flipH ? (spriteRect.x+(fw-cx-1)) : (spriteRect.x+fx+cx));
-                int pixIndex = px * this->size.w + py;
-                int colIndex = this->hasIndexedColors ? this->pixelData[pixIndex] : pixIndex;
-                uint8_t a = this->hasIndexedColors ? this->alphas[colIndex] : 255;
-                a = a > alpha ? alpha : a;
-                display->setPixel(Vec2(destRect.x + x, destRect.y + y), this->palette[colIndex], a);
+
+        Color *dest = display->getRow(y) + left;
+        Color *end = dest + width;
+        uint32_t xPos = xStart;
+        int step = xStep;
+        if(flipH) {
+            xPos = (spriteRect.w << 16) - 1 - xStart;
+            step = -step;
+        }
+        if(this->hasIndexedColors) {
+            const uint8_t *src = &this->pixelData[offset];
+            for (; dest < end; dest++, xPos += step) {
+                uint8_t index = src[xPos >> 16];
+                uint8_t a = alphas[index];
+                if(a > alpha)
+                    a = alpha;
+                if(a > 250)
+                    *dest = colors[index];
+                else if(a != 0)
+                    dest->mix(colors[index], a);
+            }
+        } else {
+            const Color *src = &colors[offset];
+            for (; dest < end; dest++, xPos += step) {
+                if(alpha > 250)
+                    *dest = src[xPos >> 16];
+                else
+                    dest->mix(src[xPos >> 16], alpha);
             }
         }
     }

@@ -6,23 +6,27 @@
 
 #include "engine/common.h"
 
+// The drawing functions run from RAM, as the flash is slow
+
 FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
     printf("[FrameBuffer] loading...\n");
     this->buffer = new Color[width * height];
+    this->freeRows = DISPLAY_HEIGHT;
 
     this->dmaCopyChannel = dma_claim_unused_channel(true);
-    this->dmaCopyConfig = dma_channel_get_default_config(this->dmaCopyChannel);
-    channel_config_set_transfer_data_size(&this->dmaCopyConfig, DMA_SIZE_16);
-    channel_config_set_read_increment(&this->dmaCopyConfig, true);
-    channel_config_set_write_increment(&this->dmaCopyConfig, true);
-    channel_config_set_ring(&this->dmaCopyConfig, false, 0);
+    dma_channel_config config = dma_channel_get_default_config(this->dmaCopyChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
+    channel_config_set_read_increment(&config, true);
+    channel_config_set_write_increment(&config, true);
+    dma_channel_set_config(this->dmaCopyChannel, &config, false);
 
     this->dmaFillChannel = dma_claim_unused_channel(true);
-    this->dmaFillConfig = dma_channel_get_default_config(this->dmaFillChannel);
-    channel_config_set_transfer_data_size(&this->dmaFillConfig, DMA_SIZE_16);
-    channel_config_set_read_increment(&this->dmaFillConfig, false);
-    channel_config_set_write_increment(&this->dmaFillConfig, true);
-    channel_config_set_ring(&this->dmaFillConfig, false, 0);
+    config = dma_channel_get_default_config(this->dmaFillChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
+    channel_config_set_read_increment(&config, false);
+    channel_config_set_write_increment(&config, true);
+    dma_channel_set_config(this->dmaFillChannel, &config, false);
+    dma_channel_set_read_addr(this->dmaFillChannel, &this->fillColor, false);
 
     printf("[FrameBuffer] Done\n");
 }
@@ -30,15 +34,51 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
 FrameBuffer::~FrameBuffer() {
 }
 
-void FrameBuffer::clear(Color c) {
-    dma_channel_configure(this->dmaFillChannel, &this->dmaFillConfig, this->buffer, &c, DISPLAY_HEIGHT*DISPLAY_WIDTH, true);
-    dma_channel_wait_for_finish_blocking(this->dmaFillChannel);
+void FrameBuffer::startSend(uint dataChannel, uint listChannel, const Color **list) {
+    this->sendDataChannel = dataChannel;
+    this->sendListChannel = listChannel;
+    this->sendList = list;
+    this->freeRows = 0;
 }
 
-void FrameBuffer::setPixel(Vec2 pos, Color &c, uint8_t alpha) {
+void __not_in_flash_func(FrameBuffer::waitForSend)(int y) {
+    while(y >= this->freeRows) {
+        // The list channel is always one row ahead of the finished rows
+        int started = (const Color **)dma_hw->ch[this->sendListChannel].read_addr - this->sendList;
+        this->freeRows = started - 1;
+    }
+}
+
+// The caller waits for the rows. A transfer only needs its addresses and length,
+// the rest of the channel setup never changes.
+void __not_in_flash_func(FrameBuffer::copyRow)(Color *dest, const Color *src, uint32_t count) {
+    dma_channel_hw_t *dma = &dma_hw->ch[this->dmaCopyChannel];
+    dma->read_addr = (uintptr_t)src;
+    dma->write_addr = (uintptr_t)dest;
+    dma->al1_transfer_count_trig = count;
+    while(dma->ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS)
+        tight_loop_contents();
+}
+
+void __not_in_flash_func(FrameBuffer::fillRow)(Color *dest, uint32_t count) {
+    dma_channel_hw_t *dma = &dma_hw->ch[this->dmaFillChannel];
+    dma->write_addr = (uintptr_t)dest;
+    dma->al1_transfer_count_trig = count;
+    while(dma->ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS)
+        tight_loop_contents();
+}
+
+void FrameBuffer::clear(Color c) {
+    this->waitForRow(DISPLAY_HEIGHT - 1);
+    this->fillColor = c;
+    this->fillRow(this->buffer, DISPLAY_HEIGHT*DISPLAY_WIDTH);
+}
+
+void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, Color &c, uint8_t alpha) {
     if (alpha == 0 || pos.x < 0 || pos.x >= DISPLAY_WIDTH || pos.y < 0 || pos.y >= DISPLAY_HEIGHT)
         return;
 
+    this->waitForRow(pos.y);
     int index = (pos.y * DISPLAY_WIDTH) + pos.x;
     if(alpha > 250)
         this->buffer[index] = c;
@@ -46,31 +86,32 @@ void FrameBuffer::setPixel(Vec2 pos, Color &c, uint8_t alpha) {
         this->buffer[index].mix(c, alpha);
 }
 
-void FrameBuffer::drawBitmapRow(Vec2 pos, int width, Color *c) {
-    int index = (pos.y * DISPLAY_WIDTH) + pos.x;
-    dma_channel_configure(this->dmaCopyChannel, &this->dmaCopyConfig, &this->buffer[index], c, width, true);
-    dma_channel_wait_for_finish_blocking(this->dmaCopyChannel);
+void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, Color *c) {
+    this->copyRow(this->getRow(pos.y) + pos.x, c, width);
 }
 
-void FrameBuffer::fillRect(Rect2 rect, Color &c, uint8_t alpha) {
-    if(rect.x >= DISPLAY_WIDTH || rect.y >= DISPLAY_HEIGHT || rect.x + rect.w < 0 || rect.y + rect.h < 0)
+void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, Color &c, uint8_t alpha) {
+    if(alpha == 0 || rect.x >= DISPLAY_WIDTH || rect.y >= DISPLAY_HEIGHT || rect.x + rect.w < 0 || rect.y + rect.h < 0)
         return;
 
-    rect.w = std::min(rect.w, (Index)(DISPLAY_WIDTH - rect.x));
-    rect.h = std::min(rect.h, (Index)(DISPLAY_HEIGHT - rect.y));
-    rect.x = std::max(rect.x, (Unit)0);
-    rect.y = std::max(rect.y, (Unit)0);
+    int left = std::max((int)rect.x, 0), right = std::min(rect.x + rect.w, DISPLAY_WIDTH);
+    int top = std::max((int)rect.y, 0), bottom = std::min(rect.y + rect.h, DISPLAY_HEIGHT);
+    int width = right - left;
+    if(width <= 0)
+        return;
 
-    if(alpha != 255 || rect.w < 8) {
-        for (int i = rect.y; i < rect.y + rect.h; i++)
-            for (int j = rect.x; j < rect.x + rect.w; j++)
-                this->setPixel(Vec2(j, i), c, alpha);
-    } else {
-        for (int i = rect.y; i < rect.y + rect.h; i++) {
-            int index = (i * DISPLAY_WIDTH) + rect.x;
-            dma_channel_configure(this->dmaFillChannel, &this->dmaFillConfig, &(this->buffer)[index], &c, rect.w, true);
-            dma_channel_wait_for_finish_blocking(this->dmaFillChannel);
-        }
+    Color color = c;
+    this->fillColor = color;
+    for (int y = top; y < bottom; y++) {
+        Color *dest = this->getRow(y) + left;
+        if(alpha <= 250)
+            for (int x = 0; x < width; x++)
+                dest[x].mix(color, alpha);
+        else if(width < 16)
+            for (int x = 0; x < width; x++)
+                dest[x] = color;
+        else
+            this->fillRow(dest, width);
     }
 }
 

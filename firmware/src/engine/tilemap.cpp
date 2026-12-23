@@ -34,6 +34,8 @@ TileCollisionType TileMap::getCollisionTile(uint16_t x, uint16_t y) {
 }
 
 void TileMap::draw(Display *display, uint16_t screenx, uint16_t screeny) {
+    TileInfo *tinfo = NULL;
+    uint16_t lastIndex = 0;
     for (int y = 0; y < yCount; y++) {
         int16_t ty = y * this->tileHeight - screeny;
         if(ty + tileHeight >= 0 && ty < DISPLAY_HEIGHT) {
@@ -41,22 +43,26 @@ void TileMap::draw(Display *display, uint16_t screenx, uint16_t screeny) {
                 int16_t tx = x * this->tileWidth - screenx;
                 if(tx + tileWidth >= 0 && tx < DISPLAY_WIDTH) {
                     uint16_t index = this->tiles[y*xCount+x];
-                    TileInfo tinfo = this->tileInfoList[index];
-                    if(tinfo.type == COLORFILL) {
-                        display->fillRect(Rect2(tx, ty, this->tileWidth, this->tileHeight), tinfo.color);
-                    } else if(tinfo.type == SPRITE) {
-                        tinfo.sprite->drawSprite(display, tinfo.textureID, Vec2(tx, ty));
-                    } else if(tinfo.type == ANIMATEDSPRITE) {
+                    // Neighbours are often the same, so only look up changes
+                    if(tinfo == NULL || index != lastIndex) {
+                        tinfo = &this->tileInfoList[index];
+                        lastIndex = index;
+                    }
+                    if(tinfo->type == COLORFILL) {
+                        display->fillRect(Rect2(tx, ty, this->tileWidth, this->tileHeight), tinfo->color);
+                    } else if(tinfo->type == SPRITE) {
+                        tinfo->sprite->drawSprite(display, tinfo->textureID, Vec2(tx, ty));
+                    } else if(tinfo->type == ANIMATEDSPRITE) {
                         uint16_t index = y*xCount+x;
                         if ( animationFrame.find(index) == animationFrame.end() )
                             animationFrame[index] = 0;
                         uint16_t frameIndex = animationFrame[index];
-                        if(frameIndex >= tinfo.numFrames) {
+                        if(frameIndex >= tinfo->numFrames) {
                             animationFrame[index] = 0;
                             frameIndex = 0;
                         }
-                        char frame = tinfo.animationFrames[frameIndex];
-                        tinfo.sprite->drawSprite(display, frame, Vec2(tx, ty));
+                        char frame = tinfo->animationFrames[frameIndex];
+                        tinfo->sprite->drawSprite(display, frame, Vec2(tx, ty));
                     }
                 }
             }
