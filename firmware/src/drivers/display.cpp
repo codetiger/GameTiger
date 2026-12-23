@@ -1,4 +1,5 @@
 #include "drivers/display.h"
+#include "board_config.h"
 #include <stdio.h>
 #include <algorithm>
 #include <memory>
@@ -11,21 +12,21 @@ Display::Display() {
 }
 
 void Display::initHardware() {
-    gpio_init(CS_PIN);
-    gpio_set_dir(CS_PIN, GPIO_OUT);
+    gpio_init(DISPLAY_CS_PIN);
+    gpio_set_dir(DISPLAY_CS_PIN, GPIO_OUT);
 
-    gpio_init(RST_PIN);
-    gpio_set_dir(RST_PIN, GPIO_OUT);
+    gpio_init(DISPLAY_RST_PIN);
+    gpio_set_dir(DISPLAY_RST_PIN, GPIO_OUT);
 
-    gpio_init(DC_PIN);
-    gpio_set_dir(DC_PIN, GPIO_OUT);
+    gpio_init(DISPLAY_DC_PIN);
+    gpio_set_dir(DISPLAY_DC_PIN, GPIO_OUT);
 
     spi_init(spi0, 110 * 1000 * 1000); //62.5
     uint br = spi_get_baudrate(spi0);
     printf("[Display] baudrate: %d\n", br);
 
-    gpio_set_function(SCK_PIN, GPIO_FUNC_SPI);
-    gpio_set_function(MOSI_PIN, GPIO_FUNC_SPI);
+    gpio_set_function(DISPLAY_SCK_PIN, GPIO_FUNC_SPI);
+    gpio_set_function(DISPLAY_MOSI_PIN, GPIO_FUNC_SPI);
 }
 
 void Display::initDMAChannel() { 
@@ -40,7 +41,7 @@ void Display::initDMAChannel() {
 
 void Display::initSequence() {
     this->reset();
-    gpio_put(CS_PIN, 0);
+    gpio_put(DISPLAY_CS_PIN, 0);
     
     this->sendData(ST7789_SLPOUT);
 
@@ -74,13 +75,13 @@ void Display::initSequence() {
 }
 
 void Display::reset() {
-    gpio_put(CS_PIN, 1);
+    gpio_put(DISPLAY_CS_PIN, 1);
     
-    gpio_put(RST_PIN, 1);
+    gpio_put(DISPLAY_RST_PIN, 1);
     sleep_ms(10);
-    gpio_put(RST_PIN, 0);
+    gpio_put(DISPLAY_RST_PIN, 0);
     sleep_ms(10);
-    gpio_put(RST_PIN, 1);
+    gpio_put(DISPLAY_RST_PIN, 1);
     sleep_ms(120);
 }
 
@@ -108,24 +109,24 @@ void Display::sendData(const uint8_t cmd) {
 }
 
 void Display::write_cmd(const uint8_t cmd) {
-    gpio_put(DC_PIN, 0);
+    gpio_put(DISPLAY_DC_PIN, 0);
     uint8_t buf[] = {cmd};
     spi_write_blocking(spi0, buf, 1);
 }
 
 void Display::write_data(const uint8_t data) {
-    gpio_put(DC_PIN, 1);
+    gpio_put(DISPLAY_DC_PIN, 1);
     uint8_t buf[] = {data};
     spi_write_blocking(spi0, buf, 1);
 }
 
 void Display::write_data(const uint8_t *data, size_t length) {
-    gpio_put(DC_PIN, 1);
+    gpio_put(DISPLAY_DC_PIN, 1);
     spi_write_blocking(spi0, data, length);
 }
 
 void Display::update() {
-    gpio_put(DC_PIN, 1);
+    gpio_put(DISPLAY_DC_PIN, 1);
 
     timetype lastUpdate = getTime();    
     dma_channel_configure(this->dmaSPIChannel, &this->dmaSPIConfig, &spi_get_hw(spi0)->dr, (uint16_t*)this->frameBuffer->buffer, DISPLAY_WIDTH * DISPLAY_HEIGHT, true);

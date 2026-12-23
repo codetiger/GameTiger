@@ -1,3 +1,4 @@
+#include "board_config.h"
 #include "engine/common.h"
 #include "drivers/display.h"
 #include "engine/screen.h"
@@ -21,7 +22,7 @@ const char KEY_NAMES[KEY_COUNT] = {'U', 'D', 'L', 'R', 'A', 'B', 'S', 'E'};
 class KeyBoard
 {
 private:
-    const uint8_t pinId[KEY_COUNT] = {17, 20, 19, 18, 6, 7, 8, 9};
+    const uint8_t pinId[KEY_COUNT] = {KEY_UP_PIN, KEY_DOWN_PIN, KEY_LEFT_PIN, KEY_RIGHT_PIN, KEY_A_PIN, KEY_B_PIN, KEY_START_PIN, KEY_SELECT_PIN};
     bool prevKeyState[KEY_COUNT];
 public:
     KeyBoard();

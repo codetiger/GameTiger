@@ -1,4 +1,5 @@
 #include "drivers/battery.h"
+#include "board_config.h"
 #include <stdio.h>
 #include <math.h>
 #include <algorithm>
@@ -7,11 +8,11 @@ Battery::Battery() {
     printf("[Battery] driver loading...\n");
 #if defined(ENABLE_BATTERY_MONITOR)
     this->lastCachedTime = to_ms_since_boot(get_absolute_time()) - 12000;
-    gpio_init(POWER_PIN);
-    gpio_set_dir(POWER_PIN, GPIO_IN);
+    gpio_init(BATTERY_POWER_PIN);
+    gpio_set_dir(BATTERY_POWER_PIN, GPIO_IN);
 
     adc_init();
-    adc_gpio_init(VSYS_PIN);
+    adc_gpio_init(BATTERY_VSYS_PIN);
     adc_select_input(0);
 #endif
     printf("[Battery] Done\n");
@@ -33,7 +34,7 @@ uint8_t Battery::getLevel() {
 
 bool Battery::isCharging() {
 #if defined(ENABLE_BATTERY_MONITOR)
-    return gpio_get(POWER_PIN);
+    return gpio_get(BATTERY_POWER_PIN);
 #else
     return false;
 #endif

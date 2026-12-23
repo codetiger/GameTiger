@@ -1,0 +1,29 @@
+#ifndef _GAME_TIGER_BOARD_CONFIG_H
+#define _GAME_TIGER_BOARD_CONFIG_H
+
+#include <stdint.h>
+
+// GPIO assignments of the GameTiger PCB
+
+// Display (ST7789 on spi0)
+constexpr uint8_t DISPLAY_DC_PIN = 0;
+constexpr uint8_t DISPLAY_CS_PIN = 1;
+constexpr uint8_t DISPLAY_SCK_PIN = 2;
+constexpr uint8_t DISPLAY_MOSI_PIN = 3;
+constexpr uint8_t DISPLAY_RST_PIN = 4;
+
+// Keypad
+constexpr uint8_t KEY_UP_PIN = 17;
+constexpr uint8_t KEY_DOWN_PIN = 20;
+constexpr uint8_t KEY_LEFT_PIN = 19;
+constexpr uint8_t KEY_RIGHT_PIN = 18;
+constexpr uint8_t KEY_A_PIN = 6;
+constexpr uint8_t KEY_B_PIN = 7;
+constexpr uint8_t KEY_START_PIN = 8;
+constexpr uint8_t KEY_SELECT_PIN = 9;
+
+// Battery
+constexpr uint8_t BATTERY_VSYS_PIN = 26;
+constexpr uint8_t BATTERY_POWER_PIN = 16;
+
+#endif

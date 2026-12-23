@@ -89,12 +89,6 @@
 
 class Display {
 private:
-    const uint8_t DC_PIN = 0;
-    const uint8_t CS_PIN = 1;
-    const uint8_t SCK_PIN = 2;
-    const uint8_t MOSI_PIN = 3;
-    const uint8_t RST_PIN = 4;
-
     void write_cmd(const uint8_t cmd);
     void write_data(const uint8_t data);
     void write_data(const uint8_t *data, size_t length);
