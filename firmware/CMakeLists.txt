@@ -63,7 +63,7 @@ target_link_libraries(${PROJECT_NAME}
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1
-    PICO_CLOCK_AJDUST_PERI_CLOCK_WITH_SYS_CLOCK=1
+    PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1
 )
 
 pico_enable_stdio_usb(${PROJECT_NAME} 1)

@@ -15,10 +15,10 @@ Clone the main repo
 git clone https://github.com/codetiger/GameTiger
 ```
 
-Clone version 2.0.0 of *pico-sdk*, the version the firmware is tested with. The GameTiger board definition is part of this repo, so the standard SDK works.
+Clone version 2.3.1 of *pico-sdk*, the version the firmware is tested with. The GameTiger board definition is part of this repo, so the standard SDK works.
 
 ```bash
-git clone -b 2.0.0 https://github.com/raspberrypi/pico-sdk
+git clone -b 2.3.1 https://github.com/raspberrypi/pico-sdk
 git -C pico-sdk submodule update --init lib/tinyusb
 ```
 
@@ -35,6 +35,10 @@ cd GameTiger
 cmake -S firmware -B build
 cmake --build build -j4
 ```
+
+The SDK also needs *picotool* 2.3.0 or later. If none is installed, it downloads and builds one. If CMake reports an incompatible version, update yours or add `-DPICOTOOL_FORCE_FETCH_FROM_GIT=1` to the first command.
+
+When changing the SDK version, delete the *build* folder first.
 
 Once the compilation is successful, a firmware file called *GameTiger.uf2* is generated in the *build* folder.
 Power on the console by holding the *boot* button and copy *GameTiger.uf2* to the device.
