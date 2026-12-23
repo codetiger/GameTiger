@@ -52,6 +52,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
 target_link_libraries(${PROJECT_NAME} 
     pico_stdlib 
     pico_multicore 
+    pico_rand
     hardware_spi 
     hardware_i2c 
     hardware_pwm 

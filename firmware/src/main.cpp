@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
-#include <time.h>
 
 #include "hardware/clocks.h"
 #include "hardware/flash.h"
 #include "hardware/sync.h"
 #include "hardware/vreg.h"
+#include "pico/rand.h"
 #include "pico/stdlib.h"
 
 #include "drivers/battery.h"
@@ -78,7 +78,7 @@ int main(int argc, char *argv[]) {
     sleep_ms(1000);
 
     printf("[Main] Starting\n");
-    srand((unsigned int)time(0));
+    srand(get_rand_32());
     readHighScoreData();
     Display *display = new Display();
     display->initDMAChannel();
