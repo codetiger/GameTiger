@@ -12,7 +12,7 @@ private:
         {"Tetris", "Easy", "Medium", "Hard", "", "", ""},
         {"Minesweeper", "Easy", "Medium", "Hard", "", "", ""},
         {"Tic Tac Toe", "Easy", "Medium", "Hard", "", "", ""},
-        {"Ninja Frog", "Level 01", "Level 02", "Level 03", "", "", ""},
+        {"Ninja Frog", "Level 01", "Level 02", "", "", "", ""},
         {"Settings", "", "", "", "", "", ""},
         {"About", "", "", "", "", "", ""}
     };
