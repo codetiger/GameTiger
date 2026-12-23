@@ -3,7 +3,7 @@
 KeyBoard::KeyBoard() {
     printf("[Keyboard] driver loading...\n");
     for (uint8_t i = 0; i < KEY_COUNT; i++)
-        this->prevKeyState[i] == false;
+        this->prevKeyState[i] = false;
 
     for (uint8_t i = 0; i < KEY_COUNT; i++) {
         gpio_init(pinId[i]);
