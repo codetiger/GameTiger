@@ -25,6 +25,7 @@ struct GameItem {
     bool direction;
     uint8_t curFrameIndex;
     uint16_t x, y, minAxis, maxAxis;
+    uint16_t prevX, prevY;
 };
 
 enum HeroState {STANDING, WALKING, JUMPING, DOUBLEJUMPING, FALLING, HURT};
@@ -39,6 +40,7 @@ struct Hero {
     bool direction;
     uint8_t curFrameIndex, inertia;
     uint16_t x, y;
+    uint16_t prevX, prevY;
 };
 
 class Level {
@@ -46,8 +48,13 @@ private:
     TileMap *bgLayer, *gameLayer;
     uint8_t bgScroll, bgMaxScroll;
     bool isHorizontalScroll;
-    uint16_t gameScrollX, gameScrollY;
-    timetype lastUpdate;
+    int16_t gameScrollX, gameScrollY;
+
+    // The game moves in fixed steps. Frames in between show positions between
+    // the last two steps.
+    static constexpr uint16_t STEP_MS = 52;
+    uint16_t stepTime;
+    bool started;
     std::vector<GameItem> gameItems;
 
     const uint8_t JUMPINERTIA = 6;
@@ -57,7 +64,10 @@ private:
     bool checkHeroMovable(uint8_t direction, int8_t delta);
     void updateGameItem(GameItem &gi);
     void updateHero();
-    void updateScreenScroll();
+    void updateScreenScroll(Vec2 heroPos);
+    void savePositions();
+    void step();
+    int16_t between(uint16_t prev, uint16_t current);
 public:
     Hero hero;
 

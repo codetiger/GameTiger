@@ -9,6 +9,8 @@ Level::Level() {
     this->bgScroll = 0;
     this->gameScrollX = 0;
     this->gameScrollY = 0;
+    this->stepTime = 0;
+    this->started = false;
     this->bgLayer = 0;
     this->gameLayer = 0;
     hero.inertia = 0;
@@ -173,48 +175,66 @@ void Level::updateHero() {
     }
 }
 
-void Level::updateScreenScroll() {
-    if(hero.x <= DISPLAY_WIDTH / 2)
-        this->gameScrollX = 0;
-    else {
-        this->gameScrollX = hero.x - DISPLAY_WIDTH/2;
-        if(this->gameScrollX > (this->gameLayer->width - DISPLAY_WIDTH))
-            this->gameScrollX = this->gameLayer->width - DISPLAY_WIDTH;
+void Level::updateScreenScroll(Vec2 heroPos) {
+    int maxX = this->gameLayer->width - DISPLAY_WIDTH;
+    int maxY = this->gameLayer->height - DISPLAY_HEIGHT;
+    this->gameScrollX = std::max(std::min(heroPos.x - DISPLAY_WIDTH/2, maxX), 0);
+    this->gameScrollY = std::max(std::min(heroPos.y - DISPLAY_HEIGHT/2, maxY), 0);
+}
+
+void Level::savePositions() {
+    hero.prevX = hero.x;
+    hero.prevY = hero.y;
+    for(GameItem &item : gameItems) {
+        item.prevX = item.x;
+        item.prevY = item.y;
     }
-    if(hero.y < DISPLAY_HEIGHT / 2)
-        this->gameScrollY = 0;
-    else {
-        this->gameScrollY = hero.y - DISPLAY_HEIGHT/2;
-        if(this->gameScrollY > (this->gameLayer->height - DISPLAY_HEIGHT))
-            this->gameScrollY = this->gameLayer->height - DISPLAY_HEIGHT;
-    }
+}
+
+void Level::step() {
+    this->savePositions();
+    if(this->bgScroll == 0)
+        this->bgScroll = this->bgMaxScroll;
+    else
+        this->bgScroll--;
+
+    for(GameItem &item : gameItems)
+        this->updateGameItem(item);
+
+    this->updateHero();
+    if(hero.state != HURT)
+        this->updateHeroCollision();
 }
 
 void Level::update(uint16_t deltaTimeMS) {
-    uint16_t timeDiff = getTimeDiffMS(this->lastUpdate);
-    if(timeDiff > 50) {
-        if(this->bgScroll == 0)
-            this->bgScroll = this->bgMaxScroll;
-        else
-            this->bgScroll--;
+    if(!this->started) {
+        this->savePositions();
+        this->started = true;
+    }
 
-        for(GameItem &item : gameItems)
-            this->updateGameItem(item);
-
-        this->updateHero();
-        this->updateScreenScroll();
-        if(hero.state != HURT)
-            this->updateHeroCollision();
-        this->lastUpdate = getTime();
+    // After a long break continue with a single step
+    this->stepTime += std::min(deltaTimeMS, STEP_MS);
+    if(this->stepTime >= STEP_MS) {
+        this->stepTime -= STEP_MS;
+        this->step();
     }
 }
 
+int16_t Level::between(uint16_t prev, uint16_t current) {
+    int16_t distance = current - prev;
+    return prev + distance * this->stepTime / STEP_MS;
+}
+
 void Level::draw(Display *display) {
+    Vec2 heroPos = Vec2(this->between(hero.prevX, hero.x), this->between(hero.prevY, hero.y));
+    if(this->gameLayer)
+        this->updateScreenScroll(heroPos);
+
     if(this->bgLayer)
         this->bgLayer->draw(display, this->isHorizontalScroll ? this->bgScroll : 0, this->isHorizontalScroll ? 0 : this->bgScroll);
     if(this->gameLayer)
         this->gameLayer->draw(display, this->gameScrollX, this->gameScrollY);
-    for(GameItem item : gameItems) {
+    for(const GameItem &item : gameItems) {
         if(item.state != DISAPPEAR) {
             uint16_t frame;
             if(item.state == IDLE)
@@ -223,7 +243,7 @@ void Level::draw(Display *display) {
                 frame = item.hitSeq[item.curFrameIndex];
             else if(item.state == MOVING)
                 frame = item.runSeq[item.curFrameIndex];
-            item.sprite->drawSprite(display, frame, Vec2(item.x-this->gameScrollX, item.y-this->gameScrollY), item.direction);
+            item.sprite->drawSprite(display, frame, Vec2(this->between(item.prevX, item.x) - this->gameScrollX, this->between(item.prevY, item.y) - this->gameScrollY), item.direction);
         }
     }
     uint16_t frame;
@@ -239,7 +259,7 @@ void Level::draw(Display *display) {
         frame = hero.fallFrame;
     else if(hero.state == HURT)
         frame = hero.hurtSeq[hero.curFrameIndex];
-    hero.sprite->drawSprite(display, frame, Vec2(hero.x-this->gameScrollX, hero.y-this->gameScrollY), hero.direction);
+    hero.sprite->drawSprite(display, frame, Vec2(heroPos.x - this->gameScrollX, heroPos.y - this->gameScrollY), hero.direction);
 }
 
 void Level::setBGLayer(Image *sprite, uint16_t spriteID, bool isHSroll) {
