@@ -41,6 +41,23 @@ Power on the console by holding the *boot* button and copy *GameTiger.uf2* to th
 
 Prebuilt firmware is available on the [releases page](https://github.com/codetiger/GameTiger/releases).
 
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `firmware/src` | Drivers, engine and screens |
+| `firmware/assets/generated` | Sprite and level headers, written by the scripts in `tools` |
+| `firmware/third_party` | External code |
+| `assets` | Source images and Tiled maps |
+| `hardware` | PCB and case designs |
+
+## Adding a game
+
+1. Create a class derived from `Screen` in `firmware/src/screens`, and add its source file to `firmware/CMakeLists.txt`.
+2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
+3. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet is full with nine icons, so increase its size in `SHEETS`.
+4. Add an entry with the name, icon index and options to `firmware/src/screens/registry.cpp`.
+
 ## Regenerating sprites and levels
 
 The headers with sprite and level data are generated from the source images and [Tiled](https://www.mapeditor.org) maps. After changing those, run:

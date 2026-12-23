@@ -5,6 +5,7 @@
 
 #include "drivers/display.h"
 
+// Values index the high scores saved in flash, so only add new ones at the end
 enum ScreenEnum { SPLASHSCREEN, MENUSCREEN, SNAKESCREEN, GAMEBOYSCREEN, G2048SCREEN, TETRISSCREEN, MINESCREEN, TICSCREEN, PA2SCREEN, SETTINGSSCREEN, ABOUTSCREEN };
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);

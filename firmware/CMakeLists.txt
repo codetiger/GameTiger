@@ -23,6 +23,7 @@ add_executable(${PROJECT_NAME}
     src/drivers/keyboard.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
+    src/screens/registry.cpp
     src/screens/splashscreen.cpp
     src/screens/menuscreen.cpp
     src/screens/snakescreen.cpp

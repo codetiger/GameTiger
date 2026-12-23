@@ -12,17 +12,9 @@
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
 #include "engine/common.h"
-#include "screens/splashscreen.h"
 #include "screens/menuscreen.h"
-#include "screens/snakescreen.h"
-#include "screens/gameboyscreen.h"
-#include "screens/g2048screen.h"
-#include "screens/tetrisscreen.h"
-#include "screens/minescreen.h"
-#include "screens/ticscreen.h"
-#include "screens/pa2screen.h"
-#include "screens/aboutscreen.h"
-#include "screens/settingsscreen.h"
+#include "screens/registry.h"
+#include "screens/splashscreen.h"
 
 #define HIGHSCORESIZE (FLASH_PAGE_SIZE/4)
 #define FLASH_TARGET_OFFSET (1536 * 1024)
@@ -60,34 +52,17 @@ void checkScreenSwitch() {
     if(!shouldSwitchScreen)
         return;
 
+    int8_t index = findScreen(newScreenId);
     if(screen->screenId == ScreenEnum::MENUSCREEN) {
-        delete screen;
-        if(newScreenId == ScreenEnum::SNAKESCREEN)
-            screen = new SnakeScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::GAMEBOYSCREEN)
-            screen = new GameBoyScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::G2048SCREEN)
-            screen = new G2048Screen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::TETRISSCREEN)
-            screen = new TetrisScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::MINESCREEN)
-            screen = new MineScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::TICSCREEN)
-            screen = new TicScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::PA2SCREEN)
-            screen = new PixelAdventureScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::SETTINGSSCREEN)
-            screen = new SettingsScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else if(newScreenId == ScreenEnum::ABOUTSCREEN)
-            screen = new AboutScreen(*backHandler, *highScoreHandler, highscores[newScreenId], newOption);
-        else
-            printf("[Main] Something failed badly\n");
-    } else if(screen->screenId == ScreenEnum::SPLASHSCREEN) {
-        delete screen;
-        screen = new MenuScreen(*backHandler, *highScoreHandler, newScreenId, newOption);
+        if(index >= 0) {
+            delete screen;
+            screen = screenRegistry[index].create(backHandler, highScoreHandler, highscores[newScreenId], newOption);
+        } else
+            printf("[Main] Unknown screen: %d\n", newScreenId);
     } else {
+        // Return to the menu with the screen we came from selected
         delete screen;
-        screen = new MenuScreen(*backHandler, *highScoreHandler, newScreenId-2, newOption);
+        screen = new MenuScreen(backHandler, highScoreHandler, index >= 0 ? index : 0, newOption);
     }
     shouldSwitchScreen = false;
 }

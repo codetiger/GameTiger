@@ -7,12 +7,13 @@
 #include "engine/assets.h"
 #include "engine/common.h"
 #include "generated/menuSprite.h"
+#include "screens/registry.h"
 
-MenuScreen::MenuScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+MenuScreen::MenuScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t selectedItem, uint8_t option)
     : Screen(ScreenEnum::MENUSCREEN, rcb, hscb, option) {
     printf("[MenuScreen] loading...\n");
-    this->currentMenuItem = highscore;
-    this->selectedMenuItem = highscore;
+    this->currentMenuItem = selectedItem;
+    this->selectedMenuItem = selectedItem;
     this->isAnimating = false;
     this->animationCounter = 0;
     this->currentOptionItem = 1;
@@ -43,7 +44,7 @@ void MenuScreen::update(uint16_t deltaTimeMS) {
 
 void MenuScreen::draw(Display *display) {
     this->bgLayer->draw(display, 0, 0);
-    for (int i = 0; i < menuCount; i++) {
+    for (int i = 0; i < screenCount; i++) {
         int posx = (i-this->currentMenuItem) * this->menuItemGap;
         if(isAnimating)
             posx += (this->currentMenuItem - this->selectedMenuItem) * this->animationCounter;
@@ -51,13 +52,14 @@ void MenuScreen::draw(Display *display) {
         uint8_t alpha = 255 - (deltaGap * 4) - 1;
         uint8_t size = 96 - deltaGap;
         Rect2 itemRect = Rect2(posx + (DISPLAY_WIDTH - size)/2, (DISPLAY_HEIGHT - size)/2, size, size);
-        menuSprite.drawSprite(display, menuItemFrames[i], itemRect, alpha);
+        menuSprite.drawSprite(display, menuItemFrames[screenRegistry[i].icon], itemRect, alpha);
     }
     if(!isAnimating) {
-        uint16_t width = alphanumfont.getTextWidth(this->menuItemNames[this->currentMenuItem][0], 2);
-        alphanumfont.drawText(display, this->menuItemNames[this->currentMenuItem][0], Vec2((DISPLAY_WIDTH - width)/2, 170), 255, 2);
-        if(this->menuItemNames[this->currentMenuItem][this->currentOptionItem].length() > 0) {
-            std::string option = this->menuItemNames[this->currentMenuItem][this->currentOptionItem];
+        const ScreenInfo &info = screenRegistry[this->currentMenuItem];
+        uint16_t width = alphanumfont.getTextWidth(info.name, 2);
+        alphanumfont.drawText(display, info.name, Vec2((DISPLAY_WIDTH - width)/2, 170), 255, 2);
+        if(this->currentOptionItem <= info.optionCount) {
+            const char *option = info.options[this->currentOptionItem-1];
             width = alphanumfont.getTextWidth(option);
             alphanumfont.drawText(display, option, Vec2((DISPLAY_WIDTH - width)/2, 200));
         }
@@ -70,7 +72,7 @@ void MenuScreen::keyPressed(uint8_t key) {
         return;
 
     if(key == KEY_RIGHT) {
-        if(this->selectedMenuItem < this->menuCount-1) {
+        if(this->selectedMenuItem < screenCount-1) {
             this->selectedMenuItem++;
             this->isAnimating = true;
         }
@@ -80,12 +82,12 @@ void MenuScreen::keyPressed(uint8_t key) {
             this->isAnimating = true;
         }
     } else if (key == KEY_UP) {
-        if(!isAnimating && this->menuItemNames[this->currentMenuItem][this->currentOptionItem-1].length() > 0 && this->currentOptionItem > 1)
+        if(this->currentOptionItem > 1)
             this->currentOptionItem--;
     } else if (key == KEY_DOWN) {
-        if(!isAnimating && this->menuItemNames[this->currentMenuItem][this->currentOptionItem+1].length() > 0 && this->currentOptionItem < 6)
+        if(this->currentOptionItem < screenRegistry[this->currentMenuItem].optionCount)
             this->currentOptionItem++;
     } else if(key == KEY_A) {
-        this->returnCallBack(this->currentMenuItem+2, this->currentOptionItem);
+        this->returnCallBack(screenRegistry[this->currentMenuItem].id, this->currentOptionItem);
     }
 }
