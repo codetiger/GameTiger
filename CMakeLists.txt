@@ -4,16 +4,14 @@ set(CMAKE_CXX_STANDARD 17)
 
 add_definitions ( -DRP2040=1 )
 
-set(CMAKE_SYSTEM_NAME Linux)
-set(CMAKE_SYSTEM_PROCESSOR ARM)
-set(CMAKE_TRY_COMPILE_PLATFORM_VARIABLES CMAKE_PREFIX_PATH)
+# The board must be set before the SDK is imported, otherwise it falls back to "pico"
+set(PICO_BOARD gametiger_rp2040)
+list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
 
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 include($ENV{PICO_EXTRAS_PATH}/external/pico_extras_import.cmake)
 
 project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
- 
-set(PICO_BOARD gametiger_rp2040)
 
 add_executable(${PROJECT_NAME} 
     core/common.cpp
