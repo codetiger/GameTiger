@@ -32,6 +32,7 @@ AboutScreen::AboutScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(
 }
 
 AboutScreen::~AboutScreen() {
+    delete this->bgLayer;
 }
 
 void AboutScreen::update(uint16_t deltaTimeMS) {

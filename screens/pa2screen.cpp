@@ -14,6 +14,7 @@ PixelAdventureScreen::PixelAdventureScreen(void (*rcb)(int8_t menu, uint8_t opti
 }
 
 PixelAdventureScreen::~PixelAdventureScreen() {
+    delete this->level;
 }
 
 void PixelAdventureScreen::loadLevel(uint8_t level) {

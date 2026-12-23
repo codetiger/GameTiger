@@ -38,6 +38,7 @@ MenuScreen::MenuScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(ui
 
 MenuScreen::~MenuScreen() {
     printf("[MenuScreen] Destructing\n");
+    delete this->bgLayer;
 }
 
 void MenuScreen::update(uint16_t deltaTimeMS) {

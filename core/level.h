@@ -63,6 +63,8 @@ public:
 
     Level();
     ~Level();
+    Level(const Level&) = delete;
+    Level& operator=(const Level&) = delete;
 
     void setBGLayer(Image *sprite, uint16_t spriteID, bool isHorizontalScroll);
     void setGameLayer(Image *sprite, uint8_t xCount, uint8_t yCount, uint16_t *ts, uint16_t emptyTileIndex);

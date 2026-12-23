@@ -28,8 +28,11 @@ private:
 public:
     uint16_t width, height;
     
+    // Takes ownership of ts, which must be allocated with new[]
     TileMap(uint8_t xc, uint8_t yc, uint8_t tw, uint8_t th, uint16_t *ts);
     ~TileMap();
+    TileMap(const TileMap&) = delete;
+    TileMap& operator=(const TileMap&) = delete;
     void addTileInfo(uint16_t index, TileInfo tinfo);
     TileCollisionType getCollisionTile(uint16_t x, uint16_t y);
     void draw(Display *display, uint16_t screenx, uint16_t screeny);

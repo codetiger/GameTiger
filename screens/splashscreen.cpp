@@ -36,6 +36,7 @@ SplashScreen::SplashScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb
 
 SplashScreen::~SplashScreen() {
     printf("[SplashScreen] Destructing\n");
+    delete this->bgLayer;
 }
 
 void SplashScreen::update(uint16_t deltaTimeMS) {

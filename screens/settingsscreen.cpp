@@ -33,6 +33,7 @@ SettingsScreen::SettingsScreen(void (*rcb)(int8_t menu, uint8_t option), void (*
 }
 
 SettingsScreen::~SettingsScreen() {
+    delete this->bgLayer;
 }
 
 void SettingsScreen::update(uint16_t deltaTimeMS) {

@@ -10,6 +10,8 @@ Level::Level() {
 }
 
 Level::~Level() {
+    delete this->bgLayer;
+    delete this->gameLayer;
 }
 
 void Level::updateGameItem(GameItem &item) {
