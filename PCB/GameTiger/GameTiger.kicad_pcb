@@ -798,7 +798,7 @@
 			(pintype "passive")
 			(uuid "d0ed0e09-c359-400e-9ea4-cca5ecabfdb7")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -1127,7 +1127,7 @@
 			(pintype "passive")
 			(uuid "fa1ca40d-1bf8-4064-b2f2-c3b901f83716")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -2062,7 +2062,7 @@
 			(pintype "passive")
 			(uuid "4e913029-b3c6-406c-bbe8-10e635b57527")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -2391,7 +2391,7 @@
 			(pintype "passive")
 			(uuid "e671e979-d392-4b5c-8d62-ba5fb205934d")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -3493,7 +3493,7 @@
 			(pintype "passive")
 			(uuid "642ba823-51ef-40b1-817d-82391983b301")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -4360,7 +4360,7 @@
 			(pintype "passive")
 			(uuid "d4db1ea1-b655-495b-ad8a-2d40cdea908a")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/B3FS-4052P--3DModel-STEP-273799.STEP"
+		(model "${KIPRJMOD}/../B3FS-4052P--3DModel-STEP-273799.STEP"
 			(offset
 				(xyz 6.25 -2.5 0)
 			)
@@ -9850,7 +9850,7 @@
 			(layers "B.Cu" "B.Paste" "B.Mask")
 			(uuid "f6e17fd7-c28d-44aa-aae5-ad06d54f8127")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/MK-12C02-G020/MK-12C02-G020.stp"
+		(model "${KIPRJMOD}/../MK-12C02-G020/MK-12C02-G020.stp"
 			(offset
 				(xyz 0 0.25 0)
 			)
@@ -11705,7 +11705,7 @@
 			(roundrect_rratio 0.1666673333)
 			(uuid "895ec2de-cf45-4417-959a-af0690fb44ae")
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/S2B-PH-SM4-TB(LF)(SN)--3DModel-STEP-56544.STEP"
+		(model "${KIPRJMOD}/../S2B-PH-SM4-TB(LF)(SN)--3DModel-STEP-56544.STEP"
 			(offset
 				(xyz 0 -4.5 0)
 			)
@@ -17368,7 +17368,7 @@
 				)
 			)
 		)
-		(model "/Users/codetiger/Development/GameTiger-Console/PCB/503398-1892/503398-1892.step"
+		(model "${KIPRJMOD}/../503398-1892/503398-1892.step"
 			(offset
 				(xyz -3.35 -7 1.25)
 			)
