@@ -1,6 +1,7 @@
 #include "drivers/display.h"
 
 #include <stdio.h>
+#include <algorithm>
 
 #include "hardware/gpio.h"
 #include "hardware/spi.h"
@@ -54,8 +55,16 @@ void Display::initDMAChannel() {
     channel_config_set_write_increment(&config, false);
     dma_channel_configure(this->dmaListChannel, &config, &dma_hw->ch[this->dmaSPIChannel].al3_read_addr_trig, this->rowList, 1, false);
 
-    this->rowList[DISPLAY_HEIGHT] = NULL;
-    this->selectColumns(0, DISPLAY_WIDTH);
+    dma_channel_set_irq1_enabled(this->dmaSPIChannel, true);
+
+    this->dmaSumChannel = dma_claim_unused_channel(true);
+    config = dma_channel_get_default_config(this->dmaSumChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_32);
+    channel_config_set_read_increment(&config, true);
+    channel_config_set_write_increment(&config, false);
+    channel_config_set_sniff_enable(&config, true);
+    static uint32_t unused;
+    dma_channel_configure(this->dmaSumChannel, &config, &unused, NULL, DISPLAY_WIDTH / 2, false);
 }
 
 void Display::initSequence() {
@@ -143,14 +152,6 @@ void Display::write_data(const uint8_t *data, size_t length) {
     spi_write_blocking(spi0, data, length);
 }
 
-void Display::selectColumns(uint16_t x, uint16_t width) {
-    for (int y = 0; y < DISPLAY_HEIGHT; y++)
-        this->rowList[y] = &this->frameBuffer->buffer[y * DISPLAY_WIDTH + x];
-    dma_channel_set_trans_count(this->dmaSPIChannel, width, false);
-    this->sentX = x;
-    this->sentWidth = width;
-}
-
 void Display::setActiveColumns(uint16_t x, uint16_t width) {
     this->activeX = x;
     this->activeWidth = width;
@@ -158,32 +159,65 @@ void Display::setActiveColumns(uint16_t x, uint16_t width) {
 }
 
 void Display::waitForFlush() {
-    this->frameBuffer->getRow(DISPLAY_HEIGHT - 1);
+    this->frameBuffer->waitForAll();
     while(spi_is_busy(spi0))
         tight_loop_contents();
+}
+
+// Compares the rows with the ones sent before, using the checksum unit of the DMA
+bool __not_in_flash_func(Display::findChangedRows)(int &top, int &bottom) {
+    dma_channel_hw_t *dma = &dma_hw->ch[this->dmaSumChannel];
+    top = DISPLAY_HEIGHT;
+    bottom = -1;
+
+    dma_sniffer_enable(this->dmaSumChannel, DMA_SNIFF_CTRL_CALC_VALUE_CRC32, true);
+    for (int y = 0; y < DISPLAY_HEIGHT; y++) {
+        dma_hw->sniff_data = 0xffffffff;
+        dma->al3_read_addr_trig = (uintptr_t)&this->frameBuffer->buffer[y * DISPLAY_WIDTH];
+        while(dma->ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS)
+            tight_loop_contents();
+
+        uint32_t sum = dma_hw->sniff_data;
+        if(sum != this->rowSums[y]) {
+            this->rowSums[y] = sum;
+            top = std::min(top, y);
+            bottom = y;
+        }
+    }
+    dma_sniffer_disable();
+    return bottom >= top;
 }
 
 void Display::update() {
     this->waitForFlush();
 
-    bool full = this->framesToFull == 0;
-    this->framesToFull = full ? 60 : this->framesToFull - 1;
-    uint16_t x = full ? 0 : this->activeX;
-    uint16_t width = full ? DISPLAY_WIDTH : this->activeWidth;
+    int top, bottom;
+    uint16_t x = this->activeX, width = this->activeWidth;
+    bool changed = this->findChangedRows(top, bottom);
+    if(this->framesToFull == 0) {
+        this->framesToFull = 60;
+        top = 0;
+        bottom = DISPLAY_HEIGHT - 1;
+        x = 0;
+        width = DISPLAY_WIDTH;
+    } else {
+        this->framesToFull--;
+        if(!changed)
+            return;
+    }
 
-    // Every frame starts with the write command, so that a disturbance on the
-    // connection cannot shift the picture for longer than one frame
+    for (int y = top; y <= bottom; y++)
+        this->rowList[y] = &this->frameBuffer->buffer[y * DISPLAY_WIDTH + x];
+    this->rowList[bottom + 1] = NULL;
+    dma_channel_set_trans_count(this->dmaSPIChannel, width, false);
+
     spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
-    if(x != this->sentX || width != this->sentWidth) {
-        this->selectColumns(x, width);
-        this->setWindow(x, 0, x + width, DISPLAY_HEIGHT);
-    } else
-        this->sendData(ST7789_RAMWR);
+    this->setWindow(x, top, x + width, bottom + 1);
     spi_set_format(spi0, 16, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
     gpio_put(DISPLAY_DC_PIN, 1);
 
-    this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, this->rowList);
-    dma_channel_set_read_addr(this->dmaListChannel, this->rowList, true);
+    this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, &this->rowList[top], top, bottom);
+    dma_channel_set_read_addr(this->dmaListChannel, &this->rowList[top], true);
 }
 
 Display::~Display() {

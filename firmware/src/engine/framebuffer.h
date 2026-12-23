@@ -14,8 +14,10 @@ private:
     Color fillColor;
 
     // The display reads the buffer in the background, from top to bottom. Rows
-    // below freeRows may still have to be sent, so they must not be changed yet.
+    // from freeRows to sendBottom still have to be sent, so they must not be
+    // changed yet.
     int freeRows;
+    int sendTop, sendBottom;
     uint sendDataChannel, sendListChannel;
     const Color **sendList;
 
@@ -30,9 +32,12 @@ private:
 public:
     Color *buffer;
 
-    // Tells the frame buffer that the rows in list are being sent. The list
-    // channel gives the data channel one row after the other.
-    void startSend(uint dataChannel, uint listChannel, const Color **list);
+    // Tells the frame buffer that the rows from top to bottom are being sent.
+    // The list channel gives the data channel one row after the other, starting
+    // at list. The data channel must raise DMA interrupt 1 after each row.
+    void startSend(uint dataChannel, uint listChannel, const Color **list, int top, int bottom);
+    // Waits until all rows have been sent
+    void waitForAll() { this->waitForRow(this->sendBottom); }
     // Returns a row to draw to, waiting until it has been sent
     Color *getRow(int y) {
         this->waitForRow(y);

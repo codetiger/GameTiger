@@ -115,14 +115,15 @@ private:
 
     // One DMA channel sends a row to the display, and a second one then gives it
     // the address of the next row. A null at the end of the list stops them.
-    uint dmaSPIChannel = 0, dmaListChannel = 0;
+    uint dmaSPIChannel = 0, dmaListChannel = 0, dmaSumChannel = 0;
     const Color *rowList[DISPLAY_HEIGHT + 1];
+    // Checksum of each row when it was last sent
+    uint32_t rowSums[DISPLAY_HEIGHT];
 
     uint16_t activeX = 0, activeWidth = DISPLAY_WIDTH;
-    uint16_t sentX = 0, sentWidth = DISPLAY_WIDTH;
     uint8_t framesToFull = 0;
 
-    void selectColumns(uint16_t x, uint16_t width);
+    bool findChangedRows(int &top, int &bottom);
     void waitForFlush();
 public:
     Display();
@@ -131,11 +132,12 @@ public:
     void initDMAChannel();
     void initSequence();
 
-    // Starts sending the frame and returns. Drawing the next one can start at
-    // once, as it waits for the rows that are still being sent.
+    // Starts sending the rows that changed and returns. Drawing the next frame
+    // can start at once, as it waits for the rows that are still being sent. All
+    // rows are sent about once a second, to repair any error on the connection.
     void update();
-    // Sends only these columns, which is faster. All columns are still sent
-    // about once a second.
+    // Sends only these columns, which is faster. Changes outside of them show
+    // up with the next full frame.
     void setActiveColumns(uint16_t x, uint16_t width);
     Color *getRow(int y) { return this->frameBuffer->getRow(y); }
 

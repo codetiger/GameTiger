@@ -4,6 +4,10 @@
 #include <stdlib.h>
 #include <algorithm>
 
+#include "hardware/irq.h"
+#include "hardware/structs/scb.h"
+#include "hardware/sync.h"
+
 #include "engine/common.h"
 
 // The drawing functions run from RAM, as the flash is slow
@@ -12,6 +16,10 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
     printf("[FrameBuffer] loading...\n");
     this->buffer = new Color[width * height];
     this->freeRows = DISPLAY_HEIGHT;
+    this->sendTop = 0;
+    this->sendBottom = DISPLAY_HEIGHT - 1;
+    // Let a pending interrupt wake the processor without a handler
+    scb_hw->scr |= M0PLUS_SCR_SEVONPEND_BITS;
 
     this->dmaCopyChannel = dma_claim_unused_channel(true);
     dma_channel_config config = dma_channel_get_default_config(this->dmaCopyChannel);
@@ -34,18 +42,36 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
 FrameBuffer::~FrameBuffer() {
 }
 
-void FrameBuffer::startSend(uint dataChannel, uint listChannel, const Color **list) {
+void FrameBuffer::startSend(uint dataChannel, uint listChannel, const Color **list, int top, int bottom) {
     this->sendDataChannel = dataChannel;
     this->sendListChannel = listChannel;
     this->sendList = list;
-    this->freeRows = 0;
+    this->sendTop = top;
+    this->sendBottom = bottom;
+    this->freeRows = top;
 }
 
 void __not_in_flash_func(FrameBuffer::waitForSend)(int y) {
-    while(y >= this->freeRows) {
+    // Rows below the ones being sent are free as well
+    if(y > this->sendBottom)
+        return;
+
+    while(true) {
+        // Clear the signal before looking, so that a row finishing in between
+        // still ends the sleep
+        dma_hw->ints1 = 1u << this->sendDataChannel;
+        irq_clear(DMA_IRQ_1);
+
         // The list channel is always one row ahead of the finished rows
         int started = (const Color **)dma_hw->ch[this->sendListChannel].read_addr - this->sendList;
-        this->freeRows = started - 1;
+        if(started > 0)
+            this->freeRows = this->sendTop + started - 1;
+        if(this->freeRows > this->sendBottom)
+            this->freeRows = DISPLAY_HEIGHT;
+        if(y < this->freeRows)
+            return;
+
+        __wfe(); // Sleep until the next row is finished
     }
 }
 
@@ -69,7 +95,7 @@ void __not_in_flash_func(FrameBuffer::fillRow)(Color *dest, uint32_t count) {
 }
 
 void FrameBuffer::clear(Color c) {
-    this->waitForRow(DISPLAY_HEIGHT - 1);
+    this->waitForAll();
     this->fillColor = c;
     this->fillRow(this->buffer, DISPLAY_HEIGHT*DISPLAY_WIDTH);
 }
