@@ -76,8 +76,7 @@ void MenuScreen::draw(Display *display) {
 }
 
 void MenuScreen::keyPressed(uint8_t key) {
-    const char c[6] = {'U', 'D', 'L', 'R', 'A', 'B'};
-    printf("Key Pressed: %c\n", c[key]);
+    printf("Key Pressed: %c\n", KEY_NAMES[key]);
     if(this->isAnimating)
         return;
 
@@ -103,11 +102,7 @@ void MenuScreen::keyPressed(uint8_t key) {
 }
 
 void MenuScreen::keyReleased(uint8_t key) {
-    // const char c[6] = {'U', 'D', 'L', 'R', 'A', 'B'};
-    // printf("Key Released: %c\n", c[key]);
 }
 
 void MenuScreen::keyDown(uint8_t key){
-    // const char c[6] = {'U', 'D', 'L', 'R', 'A', 'B'};
-    // printf("Key Down: %c\n", c[key]);
 }

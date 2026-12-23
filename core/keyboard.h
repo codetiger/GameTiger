@@ -15,6 +15,9 @@
 #define KEY_SELECT 7
 #define KEY_COUNT 8
 
+// Single letter names for logging, indexed by key id
+const char KEY_NAMES[KEY_COUNT] = {'U', 'D', 'L', 'R', 'A', 'B', 'S', 'E'};
+
 class KeyBoard
 {
 private:

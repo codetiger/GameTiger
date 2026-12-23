@@ -1,4 +1,5 @@
 #include "splashscreen.h"
+#include "../core/keyboard.h"
 
 SplashScreen::SplashScreen(void (*rcb)(int8_t menu, uint8_t option), void (*hscb)(uint32_t highscore), uint32_t highscore, uint8_t option) {
     printf("[SplashScreen] loading...\n");
@@ -66,8 +67,7 @@ void SplashScreen::draw(Display *display) {
 }
 
 void SplashScreen::keyPressed(uint8_t key) {
-    const char c[6] = {'U', 'D', 'L', 'R', 'A', 'B'};
-    printf("[SplashScreen] Key: %c\n", c[key]);
+    printf("[SplashScreen] Key: %c\n", KEY_NAMES[key]);
 }
 
 void SplashScreen::keyReleased(uint8_t key) {
