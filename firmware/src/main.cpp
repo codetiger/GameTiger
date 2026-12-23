@@ -15,6 +15,10 @@
 #include "screens/registry.h"
 #include "screens/splashscreen.h"
 
+// Frame time of the Game Boy, 59.7 frames per second. The emulator runs one of
+// its frames per loop, so this also sets its speed.
+#define FRAME_TIME_US 16742
+
 Screen *screen;
 bool shouldSwitchScreen;
 uint8_t newScreenId, newOption;
@@ -72,6 +76,7 @@ int main(int argc, char *argv[]) {
     screen = new SplashScreen(*backHandler, *highScoreHandler, 0, 1);
 
     timetype lastUpdate = getTime();
+    uint32_t nextFrame = time_us_32();
     bool close = false;
     while (!close) {
         uint16_t deltaTimeMS = getTimeDiffMS(lastUpdate);
@@ -85,6 +90,14 @@ int main(int argc, char *argv[]) {
         // printf("[Main] FPS: %d\n", int(1000 / deltaTimeMS));
         display->update();
         checkScreenSwitch();
+
+        // Wait for the next frame. Make up for a slightly late frame, but not for more.
+        nextFrame += FRAME_TIME_US;
+        int32_t wait = nextFrame - time_us_32();
+        if(wait > 0)
+            sleep_us(wait);
+        else if(wait < -FRAME_TIME_US)
+            nextFrame = time_us_32();
     }
 
     return EXIT_SUCCESS;
