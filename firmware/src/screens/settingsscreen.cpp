@@ -46,7 +46,7 @@ void SettingsScreen::draw(Display *display) {
     Battery &battery = Battery::instance();
     char text[32];
     snprintf(text, sizeof(text), "%.2f V", battery.getVoltage());
-    this->drawRow(display, 84, "Battery", text);
+    this->drawRow(display, 84, "Battery", battery.isAttached() ? text : "Not attached");
     this->drawRow(display, 108, "Power", battery.isCharging() ? "USB" : "Battery");
     this->drawRow(display, 132, "Version", GAMETIGER_VERSION);
 

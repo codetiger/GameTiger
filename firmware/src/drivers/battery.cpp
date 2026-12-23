@@ -8,6 +8,7 @@
 #include "pico/time.h"
 
 #include "board_config.h"
+#include "engine/assets.h"
 #include "engine/common.h"
 
 Battery::Battery() {
@@ -22,7 +23,7 @@ Battery::Battery() {
 
     for (uint8_t i = 0; i < SAMPLE_COUNT; i++) {
         this->sample();
-        sleep_us(500);
+        sleep_ms(1);
     }
 #endif
     printf("[Battery] Done\n");
@@ -33,14 +34,21 @@ Battery &Battery::instance() {
     return battery;
 }
 
-// Display activity makes single readings swing by about 10%, so take one sample
-// per frame and average them
+// Takes one sample per frame. Without a battery the charger keeps cycling, which
+// moves the voltage between about 3.4V and 4V every 30ms, so track the swing too.
 void Battery::sample() {
 #if defined(ENABLE_BATTERY_MONITOR)
-    this->sampleSum += adc_read();
+    uint16_t value = adc_read();
+    this->sampleSum += value;
+    this->sampleMin = std::min(this->sampleMin, value);
+    this->sampleMax = std::max(this->sampleMax, value);
     if(++this->samples == SAMPLE_COUNT) {
-        this->voltage = this->sampleSum * BATTERY_DIVIDER * 3.3f / ((1 << 12) * SAMPLE_COUNT);
+        const float toVolts = BATTERY_DIVIDER * 3.3f / (1 << 12);
+        this->voltage = this->sampleSum * toVolts / SAMPLE_COUNT;
+        this->swing = (this->sampleMax - this->sampleMin) * toVolts;
         this->sampleSum = 0;
+        this->sampleMin = UINT16_MAX;
+        this->sampleMax = 0;
         this->samples = 0;
     }
 #endif
@@ -63,9 +71,18 @@ bool Battery::isCharging() {
 #endif
 }
 
+bool Battery::isAttached() {
+    return !this->isCharging() || this->swing < NO_BATTERY_SWING;
+}
+
 void Battery::drawLevel(Display* display) {
 #ifdef ENABLE_BATTERY_MONITOR
     this->sample();
+    if(!this->isAttached()) {
+        alphanumfont.drawText(display, "USB", Vec2(DISPLAY_WIDTH - 8 - alphanumfont.getTextWidth("USB"), 6));
+        return;
+    }
+
     Color c = Color(0, 0, 0);
     display->fillRect(Rect2(310, 11, 4, 6), c);
     display->rect(Rect2(280, 8, 30, 12), c);
