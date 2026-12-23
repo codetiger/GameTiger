@@ -12,51 +12,31 @@ sudo apt-get install  git cmake build-essential gcc-arm-none-eabi libnewlib-arm-
 
 Clone the main repo
 ```bash
-git clone https://github.com/codetiger/GameTiger-Console
+git clone https://github.com/codetiger/GameTiger
 ```
 
-Clone *pico-sdk* and *pico-extras* repository, since we will need them for compiling our code
+Clone version 2.0.0 of *pico-sdk*, the version the firmware is tested with. The GameTiger board definition is part of this repo, so the standard SDK works.
 
 ```bash
-git clone -b master --recurse-submodules https://github.com/codetiger/pico-sdk
-git clone -b master --recurse-submodules https://github.com/raspberrypi/pico-extras
+git clone -b 2.0.0 https://github.com/raspberrypi/pico-sdk
+git -C pico-sdk submodule update --init lib/tinyusb
 ```
 
 Set required environment variables (make sure to use proper paths depending upon your setup)
 
 ```bash
-export PICO_SDK_PATH=/workspace/pico-sdk
-export PICO_TOOLCHAIN_PATH=/usr
-export PICO_EXTRAS_PATH=/workspace/pico-extras
+export PICO_SDK_PATH=$PWD/pico-sdk
 ```
 
 Now let us compile the software for GameTiger console
 
 ```bash
-cd GameTiger-Console
-cmake .
-make
+cd GameTiger
+cmake -B build
+cmake --build build -j4
 ```
 
-On successful completion, you should see something similar to below output:
+Once the compilation is successful, a firmware file called *GameTiger.uf2* is generated in the *build* folder.
+Power on the console by holding the *boot* button and copy *GameTiger.uf2* to the device.
 
-```bash
-[ 97%] Performing build step for 'PioasmBuild'
-[ 10%] Building CXX object CMakeFiles/pioasm.dir/main.cpp.o
-[ 20%] Building CXX object CMakeFiles/pioasm.dir/pio_assembler.cpp.o
-[ 30%] Building CXX object CMakeFiles/pioasm.dir/pio_disassembler.cpp.o
-[ 40%] Building CXX object CMakeFiles/pioasm.dir/gen/lexer.cpp.o
-[ 50%] Building CXX object CMakeFiles/pioasm.dir/gen/parser.cpp.o
-[ 60%] Building CXX object CMakeFiles/pioasm.dir/c_sdk_output.cpp.o
-[ 70%] Building CXX object CMakeFiles/pioasm.dir/python_output.cpp.o
-[ 80%] Building CXX object CMakeFiles/pioasm.dir/hex_output.cpp.o
-[ 90%] Building CXX object CMakeFiles/pioasm.dir/ada_output.cpp.o
-[100%] Linking CXX executable pioasm
-[100%] Built target pioasm
-[ 98%] No install step for 'PioasmBuild'
-[100%] Completed 'PioasmBuild'
-[100%] Built target PioasmBuild
-```
-
-Once the compilation is successful, a firmware file called '*GameTiger.uf2*' should be generated in the '*GameTiger-Console*' folder.
-Power on the console by holding the *boot* button and copy the '*GameTiger.uf2*' to the device.
+Prebuilt firmware is available on the [releases page](https://github.com/codetiger/GameTiger/releases).
