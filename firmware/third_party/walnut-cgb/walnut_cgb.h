@@ -78,12 +78,27 @@
 #define WALNUT_GB_16BIT_ALIGNED 1
 #define WALNUT_GB_32BIT_ALIGNED 1
 #define WALNUT_GB_RGB565_BIGENDIAN 0
+
+/* GameTiger: the front-end can define this to place tables in fast memory */
+#ifndef WALNUT_GB_FAST_DATA
+#define WALNUT_GB_FAST_DATA
+#endif
+
+/* GameTiger: copies of these functions would need a lot of memory */
+#if defined(__clang__)
+#define WALNUT_GB_NOINLINE __attribute__((noinline))
+#elif defined(__GNUC__)
+#define WALNUT_GB_NOINLINE __attribute__((noinline, noclone))
+#else
+#define WALNUT_GB_NOINLINE
+#endif
 struct gb_s; /* GameTiger: declared before its first use */
 uint8_t __gb_read(struct gb_s *gb, uint16_t addr);
 void __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val);
 void __gb_write16(struct gb_s *gb, uint_fast16_t addr, uint16_t val);
 void __gb_write32(struct gb_s *gb, uint16_t addr, uint32_t val);
 void __gb_step_cpu_x(struct gb_s *gb);
+void gb_update_pages(struct gb_s *gb); /* GameTiger */
 #if WALNUT_GB_32BIT_DMA && WALNUT_GB_16BIT_DMA
 #error "Only one DMA mode can be enabled at a time!"
 #endif
@@ -584,6 +599,10 @@ struct count_s
 	uint_fast16_t serial_count;	/* Serial Counter */
 	uint_fast32_t rtc_count;	/* RTC Counter */
 	uint_fast32_t lcd_off_count;	/* Cycles LCD has been disabled */
+	/* GameTiger: cycles that are not in the counts above yet, and at how many
+	 * of them something can happen. */
+	uint32_t pending;
+	uint32_t limit;
 };
 
 #if ENABLE_LCD
@@ -774,6 +793,13 @@ struct gb_s
 	 * games need WRAM_SIZE and VRAM_SIZE. Others need 0x2000 bytes each. */
 	uint8_t *wram;
 	uint8_t *vram;
+	/* GameTiger: the front-end can set this after gb_init if the whole ROM is
+	 * in memory, and must call gb_update_pages then. */
+	const uint8_t *rom;
+	/* GameTiger: where each 4 KB of the address space is in memory, or NULL if
+	 * that needs more than an access to memory. */
+	const uint8_t *read_pages[16];
+	uint8_t *write_pages[16];
 	uint8_t oam[OAM_SIZE];
 	uint8_t hram_io[HRAM_IO_SIZE];
 
@@ -1515,7 +1541,8 @@ uint32_t __gb_read32(struct gb_s *gb, uint16_t addr)
  * Internal function used to read bytes.
  * addr is host platform endian.
  */
-uint8_t __gb_read(struct gb_s *gb, uint16_t addr)
+/* GameTiger: this and __gb_write_other handle what the pages below do not */
+WALNUT_GB_NOINLINE static uint8_t __gb_read_other(struct gb_s *gb, uint16_t addr)
 {
 	switch(WALNUT_GB_GET_MSN16(addr))
 	{
@@ -1686,10 +1713,46 @@ uint8_t __gb_read(struct gb_s *gb, uint16_t addr)
 
 
 
+/* GameTiger: call this after a change of the banks */
+void gb_update_pages(struct gb_s *gb)
+{
+	/* The same addresses as in __gb_read_other and __gb_write_other */
+	const uint_fast8_t bank = gb->mbc == 1 && gb->cart_mode_select;
+	const int32_t rom_n = ((int32_t)(bank ? gb->selected_rom_bank & 0x1F : gb->selected_rom_bank) - 1) * ROM_BANK_SIZE;
+	const bool has_rom = gb->rom != NULL && gb->hram_io[IO_BOOT] != 0;
+
+	for(int32_t page = 0; page < 16; page++)
+	{
+		const int32_t addr = page << 12;
+		const uint8_t *read = NULL;
+		uint8_t *write = NULL;
+
+		if(addr < VRAM_ADDR)
+		{
+			if(has_rom)
+				read = gb->rom + addr + (addr >= ROM_N_ADDR ? rom_n : 0);
+		}
+		else if(addr < CART_RAM_ADDR)
+			read = write = gb->vram + (addr - gb->cgb.vramBankOffset);
+		else if(addr == WRAM_0_ADDR)
+			read = write = gb->wram;
+		else if(addr == WRAM_1_ADDR)
+		{
+			write = gb->wram + (addr - gb->cgb.wramBankOffset);
+			read = gb->cgb.cgbMode ? write : gb->wram + (addr - WRAM_0_ADDR);
+		}
+		else if(addr == ECHO_ADDR)
+			read = write = gb->wram;
+
+		gb->read_pages[page] = read;
+		gb->write_pages[page] = write;
+	}
+}
+
 /**
  * Internal function used to write bytes.
  */
-void __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val)
+WALNUT_GB_NOINLINE static void __gb_write_other(struct gb_s *gb, uint_fast16_t addr, uint8_t val)
 {
 	switch(WALNUT_GB_GET_MSN16(addr))
 	{
@@ -2466,6 +2529,131 @@ void __gb_write16(struct gb_s *gb, uint_fast16_t addr, uint16_t val)
     }
 }
 
+/* GameTiger: a function for the cycles per tick of the timer */
+static inline uint_fast16_t __gb_tac_cycles(const struct gb_s *gb)
+{
+	/* 1024, 16, 64 and 256 */
+	const uint_fast8_t rate = gb->hram_io[IO_TAC] & IO_TAC_RATE_MASK;
+	return rate == 0 ? 1024 : 4 << (rate * 2);
+}
+
+/* GameTiger: adds the pending cycles to the counts. They are fewer than the limit,
+ * so nothing else happens. */
+static WALNUT_GB_NOINLINE void __gb_sync(struct gb_s *gb)
+{
+	const uint_fast16_t cycles = gb->counter.pending;
+	gb->counter.pending = 0;
+	gb->counter.limit -= cycles;
+
+	gb->counter.div_count += cycles;
+	gb->hram_io[IO_DIV] += gb->counter.div_count / DIV_CYCLES;
+	gb->counter.div_count %= DIV_CYCLES;
+
+	if(gb->mbc == 3 && (gb->rtc_real.reg.high & 0x40) == 0)
+		gb->counter.rtc_count += cycles;
+	if(gb->hram_io[IO_SC] & SERIAL_SC_TX_START)
+		gb->counter.serial_count += cycles;
+	if(gb->hram_io[IO_TAC] & IO_TAC_ENABLE_MASK)
+	{
+		const uint_fast16_t tac = __gb_tac_cycles(gb);
+		gb->counter.tima_count += cycles;
+		gb->hram_io[IO_TIMA] += gb->counter.tima_count / tac;
+		gb->counter.tima_count %= tac;
+	}
+	if(gb->hram_io[IO_LCDC] & LCDC_ENABLE)
+		gb->counter.lcd_count += cycles >> gb->cgb.doubleSpeed;
+	else
+		gb->counter.lcd_off_count += cycles;
+}
+
+/* GameTiger: sets the number of cycles until the next change of an interrupt, the
+ * screen or the clock. Less is always right, only slower. */
+static WALNUT_GB_NOINLINE void __gb_update_limit(struct gb_s *gb)
+{
+	int32_t limit = 0x4000;
+	int32_t next;
+
+	if(gb->hram_io[IO_LCDC] & LCDC_ENABLE)
+	{
+		const uint_fast8_t mode = gb->hram_io[IO_STAT] & STAT_MODE;
+		next = mode == IO_STAT_MODE_OAM_SCAN ? LCD_MODE2_OAM_SCAN_END :
+			mode == IO_STAT_MODE_LCD_DRAW ? LCD_MODE3_LCD_DRAW_END : LCD_LINE_CYCLES;
+		next = (next - (int32_t)gb->counter.lcd_count) * (1 << gb->cgb.doubleSpeed);
+	}
+	else
+		next = LCD_FRAME_CYCLES - (int32_t)gb->counter.lcd_off_count;
+	limit = MIN(limit, next);
+
+	if(gb->hram_io[IO_TAC] & IO_TAC_ENABLE_MASK)
+	{
+		next = (0x100 - gb->hram_io[IO_TIMA]) * (int32_t)__gb_tac_cycles(gb) - (int32_t)gb->counter.tima_count;
+		limit = MIN(limit, next);
+	}
+	if(gb->hram_io[IO_SC] & SERIAL_SC_TX_START)
+	{
+		next = (gb->hram_io[IO_SC] & 0x3 ? SERIAL_CYCLES_32KB : SERIAL_CYCLES_1KB) - (int32_t)gb->counter.serial_count;
+		if(gb->gb_serial_tx != NULL && gb->counter.serial_count == 0)
+			next = 0;
+		limit = MIN(limit, next);
+	}
+	if(gb->mbc == 3)
+	{
+		next = (int32_t)RTC_CYCLES - (int32_t)gb->counter.rtc_count;
+		limit = MIN(limit, next);
+	}
+	gb->counter.limit = limit > 0 ? limit : 0;
+}
+
+/* GameTiger: the pages make most accesses fast. These are small and in RAM, while
+ * the functions for all other addresses are in the slow flash. */
+
+WALNUT_GB_NOINLINE uint8_t __gb_read(struct gb_s *gb, uint16_t addr)
+{
+	const uint8_t *page = gb->read_pages[addr >> 12];
+	if(WGB_LIKELY(page != NULL))
+		return page[addr & 0xFFF];
+	/* The screen registers are plain memory too, and games wait for LY */
+	if(addr >= HRAM_ADDR || (addr >= 0xFF40 && addr <= 0xFF4B))
+		return gb->hram_io[addr - IO_ADDR];
+	if(addr == 0xFF04 || addr == 0xFF05)
+		__gb_sync(gb);
+	return __gb_read_other(gb, addr);
+}
+
+/* The same, for the place that needs it most */
+static inline uint8_t __gb_read_fast(struct gb_s *gb, uint16_t addr)
+{
+	const uint8_t *page = gb->read_pages[addr >> 12];
+	if(WGB_LIKELY(page != NULL))
+		return page[addr & 0xFFF];
+	return __gb_read(gb, addr);
+}
+
+/* Writes that can change the banks */
+WALNUT_GB_NOINLINE static void __gb_write_register(struct gb_s *gb, uint_fast16_t addr, uint8_t val)
+{
+	/* Sound registers and most cartridges do not depend on the time */
+	if((addr >= IO_ADDR && (addr < 0xFF10 || addr > 0xFF3F)) || gb->mbc == 3)
+	{
+		__gb_sync(gb);
+		gb->counter.limit = 0;
+	}
+	__gb_write_other(gb, addr, val);
+	if(addr < VRAM_ADDR || addr == 0xFF4F || addr == 0xFF50 || addr == 0xFF70)
+		gb_update_pages(gb);
+}
+
+WALNUT_GB_NOINLINE void __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val)
+{
+	uint8_t *page = gb->write_pages[addr >> 12];
+	if(WGB_LIKELY(page != NULL))
+		page[addr & 0xFFF] = val;
+	else if(addr >= HRAM_ADDR && addr < INTR_EN_ADDR)
+		gb->hram_io[addr - IO_ADDR] = val;
+	else
+		__gb_write_register(gb, addr, val);
+}
+
 uint8_t __gb_execute_cb(struct gb_s *gb)
 {
 	uint8_t inst_cycles;
@@ -2673,9 +2861,81 @@ static int compare_sprites(const struct sprite_data *const sd1, const struct spr
 #endif
 
 
+/* GameTiger: draws tiles of the background or window. This takes four pixels at a
+ * time, and replaces a loop over all pixels. It needs a little-endian processor. */
+WALNUT_GB_NOINLINE void __gb_draw_tiles(struct gb_s *gb, uint8_t *dest, uint_fast16_t map, uint_fast8_t column, uint_fast8_t count, uint_fast8_t row)
+{
+	/* The four bits of the index as bytes, from the left and from the right */
+	static const WALNUT_GB_FAST_DATA uint32_t spread[2][16] = {
+		{0x00000000, 0x01000000, 0x00010000, 0x01010000, 0x00000100, 0x01000100, 0x00010100, 0x01010100,
+		 0x00000001, 0x01000001, 0x00010001, 0x01010001, 0x00000101, 0x01000101, 0x00010101, 0x01010101},
+		{0x00000000, 0x00000001, 0x00000100, 0x00000101, 0x00010000, 0x00010001, 0x00010100, 0x00010101,
+		 0x01000000, 0x01000001, 0x01000100, 0x01000101, 0x01010000, 0x01010001, 0x01010100, 0x01010101},
+	};
+	const uint8_t *vram = gb->vram;
+	const uint8_t *tiles = vram + ((gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT) ? VRAM_TILES_1 : VRAM_TILES_2) + 2 * row;
+	const uint_fast8_t signs = (gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT) ? 0 : 0x80;
+	const bool color = gb->cgb.cgbMode;
+
+	for(; count > 0; count--, dest += 8)
+	{
+		const uint8_t *entry = vram + map + (column++ & 0x1F);
+		const uint8_t *tile = tiles + (*entry ^ signs) * 0x10;
+		uint32_t left, right;
+
+		if(color)
+		{
+			const uint_fast8_t attributes = entry[VRAM_BANK_SIZE]; /* Only Color games have bank 1 */
+			if(attributes & 0x08)
+				tile += VRAM_BANK_SIZE;
+			if(attributes & 0x40)
+				tile += 14 - 4 * (int)row;
+			const uint_fast8_t t1 = tile[0], t2 = tile[1];
+			const uint32_t palette = (((attributes & 0x07) << 2) | (attributes & 0x80)) * 0x01010101u;
+			if(attributes & 0x20)
+			{
+				left = spread[1][t1 & 0xF] | spread[1][t2 & 0xF] << 1 | palette;
+				right = spread[1][t1 >> 4] | spread[1][t2 >> 4] << 1 | palette;
+			}
+			else
+			{
+				left = spread[0][t1 >> 4] | spread[0][t2 >> 4] << 1 | palette;
+				right = spread[0][t1 & 0xF] | spread[0][t2 & 0xF] << 1 | palette;
+			}
+		}
+		else
+		{
+			uint_fast8_t t1 = tile[0], t2 = tile[1];
+			for(int_fast8_t x = 7; x >= 0; x--, t1 >>= 1, t2 >>= 1)
+			{
+				dest[x] = gb->display.bg_palette[(t1 & 1) | (t2 & 1) << 1];
+#if WALNUT_GB_12_COLOUR
+				dest[x] |= LCD_PALETTE_BG;
+#endif
+			}
+			continue;
+		}
+
+		if(((uintptr_t)dest & 3) == 0)
+		{
+			((uint32_t*)dest)[0] = left;
+			((uint32_t*)dest)[1] = right;
+		}
+		else
+			for(uint_fast8_t x = 0; x < 4; x++, left >>= 8, right >>= 8)
+			{
+				dest[x] = left;
+				dest[x + 4] = right;
+			}
+	}
+}
+
 void __gb_draw_line(struct gb_s *gb)
 {
-	uint8_t pixels[160] = {0};
+	/* GameTiger: space for parts of tiles at both sides. Bit 7 is the priority of
+	 * the background, as in the attributes of its tiles. */
+	uint32_t buffer[48];
+	uint8_t *pixels = (uint8_t*)buffer + 8 + (gb->hram_io[IO_SCX] & 7);
 	const uint8_t hram_io_ly = gb->hram_io[IO_LY];
 #if WALNUT_FULL_GBC_SUPPORT
 	const uint8_t cgbMode = gb->cgb.cgbMode;
@@ -2687,9 +2947,6 @@ void __gb_draw_line(struct gb_s *gb)
 	if(gb->direct.frame_skip && !gb->display.frame_skip_count)
 		return;
 
-#if WALNUT_FULL_GBC_SUPPORT
-	uint8_t pixelsPrio[160] = {0};  //do these pixels have priority over OAM?
-#endif
 	/* If interlaced mode is activated, check if we need to draw the current
 	 * line. */
 	if(gb->direct.interlace)
@@ -2710,296 +2967,26 @@ void __gb_draw_line(struct gb_s *gb)
 	}
 
 	/* If background is enabled, draw it. */
-#if WALNUT_FULL_GBC_SUPPORT
 	if(cgbMode || gb->hram_io[IO_LCDC] & LCDC_BG_ENABLE)
-#else
-	if(gb->hram_io[IO_LCDC] & LCDC_BG_ENABLE)
-#endif
 	{
-		uint8_t bg_y, disp_x, bg_x, idx, py, px, t1, t2;
-		uint16_t bg_map, tile;
-
-		/* Calculate current background line to draw. Constant because
-		 * this function draws only this one line each time it is
-		 * called. */
-		bg_y = hram_io_ly + gb->hram_io[IO_SCY];
-
-		/* Get selected background map address for first tile
-		 * corresponding to current line.
-		 * 0x20 (32) is the width of a background tile, and the bit
-		 * shift is to calculate the address. */
-		bg_map =
-			((gb->hram_io[IO_LCDC] & LCDC_BG_MAP) ?
-			 VRAM_BMAP_2 : VRAM_BMAP_1)
-			+ (bg_y >> 3) * 0x20;
-
-		/* The displays (what the player sees) X coordinate, drawn right
-		 * to left. */
-		disp_x = LCD_WIDTH - 1;
-
-		/* The X coordinate to begin drawing the background at. */
-		bg_x = disp_x + gb->hram_io[IO_SCX];
-
-		/* Get tile index for current background tile. */
-		idx = gb->vram[bg_map + (bg_x >> 3)];
-#if WALNUT_FULL_GBC_SUPPORT
-		uint8_t idxAtt = cgbMode ? gb->vram[bg_map + (bg_x >> 3) + 0x2000] : 0; /* GameTiger: only Color games have bank 1 */
-#endif
-		/* Y coordinate of tile pixel to draw. */
-		py = (bg_y & 0x07);
-		/* X coordinate of tile pixel to draw. */
-		px = 7 - (bg_x & 0x07);
-
-		/* Select addressing mode. */
-		if(gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT)
-			tile = VRAM_TILES_1 + idx * 0x10;
-		else
-			tile = VRAM_TILES_2 + ((idx + 0x80) % 0x100) * 0x10;
-
-#if WALNUT_FULL_GBC_SUPPORT
-		if(cgbMode)
-		{
-			if(idxAtt & 0x08) tile += 0x2000; //VRAM bank 2
-			if(idxAtt & 0x40) tile += 2 * (7 - py);
-		}
-		if(!(idxAtt & 0x40))
-		{
-			tile += 2 * py;
-		}
-
-		/* fetch first tile */
-		if(cgbMode && (idxAtt & 0x20))
-		{  //Horizantal Flip
-			t1 = gb->vram[tile] << px;
-			t2 = gb->vram[tile + 1] << px;
-		}
-		else
-		{
-			t1 = gb->vram[tile] >> px;
-			t2 = gb->vram[tile + 1] >> px;
-		}
-#else
-		tile += 2 * py;
-
-		/* fetch first tile */
-		t1 = gb->vram[tile] >> px;
-		t2 = gb->vram[tile + 1] >> px;
-#endif
-		
-		for(; disp_x != 0xFF; disp_x--)
-		{
-			uint8_t c;
-
-			if(px == 8)
-			{
-				/* fetch next tile */
-				px = 0;
-				bg_x = disp_x + gb->hram_io[IO_SCX];
-				idx = gb->vram[bg_map + (bg_x >> 3)];
-#if WALNUT_FULL_GBC_SUPPORT
-				idxAtt = cgbMode ? gb->vram[bg_map + (bg_x >> 3) + 0x2000] : 0; /* GameTiger: only Color games have bank 1 */
-#endif
-				if(gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT)
-					tile = VRAM_TILES_1 + idx * 0x10;
-				else
-					tile = VRAM_TILES_2 + ((idx + 0x80) % 0x100) * 0x10;
-
-#if WALNUT_FULL_GBC_SUPPORT
-				if(cgbMode)
-				{
-					if(idxAtt & 0x08) tile += 0x2000; //VRAM bank 2
-					if(idxAtt & 0x40) tile += 2 * (7 - py);
-				}
-				if(!(idxAtt & 0x40))
-				{
-					tile += 2 * py;
-				}
-#else
-				tile += 2 * py;
-#endif
-				t1 = gb->vram[tile];
-				t2 = gb->vram[tile + 1];
-			}
-
-			/* copy background */
-#if WALNUT_FULL_GBC_SUPPORT
-			if(cgbMode && (idxAtt & 0x20))
-			{  //Horizantal Flip
-				c = (((t1 & 0x80) >> 1) | (t2 & 0x80)) >> 6;
-				pixels[disp_x] = ((idxAtt & 0x07) << 2) + c;
-				pixelsPrio[disp_x] = (idxAtt >> 7);
-				t1 = t1 << 1;
-				t2 = t2 << 1;
-			}
-			else
-			{
-				c = (t1 & 0x1) | ((t2 & 0x1) << 1);
-				if(cgbMode)
-				{
-					pixels[disp_x] = ((idxAtt & 0x07) << 2) + c;
-					pixelsPrio[disp_x] = (idxAtt >> 7);
-				}
-				else
-				{
-					pixels[disp_x] = gb->display.bg_palette[c];
-#if WALNUT_GB_12_COLOUR
-					pixels[disp_x] |= LCD_PALETTE_BG;
-#endif
-				}
-				t1 = t1 >> 1;
-				t2 = t2 >> 1;
-			}
-#else
-			c = (t1 & 0x1) | ((t2 & 0x1) << 1);
-			pixels[disp_x] = gb->display.bg_palette[c];
-#if WALNUT_GB_12_COLOUR
-			pixels[disp_x] |= LCD_PALETTE_BG;
-#endif
-			t1 = t1 >> 1;
-			t2 = t2 >> 1;
-#endif
-			px++;
-		}
+		const uint8_t bg_y = hram_io_ly + gb->hram_io[IO_SCY];
+		const uint16_t bg_map = (gb->hram_io[IO_LCDC] & LCDC_BG_MAP) ? VRAM_BMAP_2 : VRAM_BMAP_1;
+		__gb_draw_tiles(gb, (uint8_t*)buffer + 8, bg_map + (bg_y >> 3) * 0x20,
+				gb->hram_io[IO_SCX] >> 3, 21, bg_y & 7);
 	}
+	else
+		memset(buffer, 0, sizeof(buffer));
 
 	/* draw window */
 	if(gb->hram_io[IO_LCDC] & LCDC_WINDOW_ENABLE
 			&& hram_io_ly >= gb->display.WY
 			&& gb->hram_io[IO_WX] <= 166)
 	{
-		uint16_t win_line, tile;
-		uint8_t disp_x, win_x, py, px, idx, t1, t2, end;
-
-		/* Calculate Window Map Address. */
-		win_line = (gb->hram_io[IO_LCDC] & LCDC_WINDOW_MAP) ?
-				    VRAM_BMAP_2 : VRAM_BMAP_1;
-		win_line += (gb->display.window_clear >> 3) * 0x20;
-
-		disp_x = LCD_WIDTH - 1;
-		win_x = disp_x - gb->hram_io[IO_WX] + 7;
-
-		// look up tile
-		py = gb->display.window_clear & 0x07;
-		px = 7 - (win_x & 0x07);
-		idx = gb->vram[win_line + (win_x >> 3)];
-#if WALNUT_FULL_GBC_SUPPORT
-		uint8_t idxAtt = cgbMode ? gb->vram[win_line + (win_x >> 3) + 0x2000] : 0; /* GameTiger: only Color games have bank 1 */
-#endif
-
-		if(gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT)
-			tile = VRAM_TILES_1 + idx * 0x10;
-		else
-			tile = VRAM_TILES_2 + ((idx + 0x80) % 0x100) * 0x10;
-
-#if WALNUT_FULL_GBC_SUPPORT
-		if(cgbMode)
-		{
-			if(idxAtt & 0x08) tile += 0x2000; //VRAM bank 2
-			if(idxAtt & 0x40) tile += 2 * (7 - py);
-		}
-		if(!(idxAtt & 0x40))
-		{
-			tile += 2 * py;
-		}
-
-		// fetch first tile
-		if(cgbMode && (idxAtt & 0x20))
-		{  //Horizantal Flip
-			t1 = gb->vram[tile] << px;
-			t2 = gb->vram[tile + 1] << px;
-		}
-		else
-		{
-			t1 = gb->vram[tile] >> px;
-			t2 = gb->vram[tile + 1] >> px;
-		}
-#else
-		tile += 2 * py;
-
-		// fetch first tile
-		t1 = gb->vram[tile] >> px;
-		t2 = gb->vram[tile + 1] >> px;
-#endif
-		// loop & copy window
-		end = (gb->hram_io[IO_WX] < 7 ? 0 : gb->hram_io[IO_WX] - 7) - 1;
-
-		for(; disp_x != end; disp_x--)
-		{
-			uint8_t c;
-
-			if(px == 8)
-			{
-				// fetch next tile
-				px = 0;
-				win_x = disp_x - gb->hram_io[IO_WX] + 7;
-				idx = gb->vram[win_line + (win_x >> 3)];
-#if WALNUT_FULL_GBC_SUPPORT
-				idxAtt = cgbMode ? gb->vram[win_line + (win_x >> 3) + 0x2000] : 0; /* GameTiger: only Color games have bank 1 */
-#endif
-
-				if(gb->hram_io[IO_LCDC] & LCDC_TILE_SELECT)
-					tile = VRAM_TILES_1 + idx * 0x10;
-				else
-					tile = VRAM_TILES_2 + ((idx + 0x80) % 0x100) * 0x10;
-
-#if WALNUT_FULL_GBC_SUPPORT
-				if(cgbMode)
-				{
-					if(idxAtt & 0x08) tile += 0x2000; //VRAM bank 2
-					if(idxAtt & 0x40) tile += 2 * (7 - py);
-				}
-				if(!(idxAtt & 0x40))
-				{
-					tile += 2 * py;
-				}
-#else
-				tile += 2 * py;
-#endif
-				t1 = gb->vram[tile];
-				t2 = gb->vram[tile + 1];
-			}
-
-			// copy window
-#if WALNUT_FULL_GBC_SUPPORT
-			if(idxAtt & 0x20)
-			{  //Horizantal Flip
-				c = (((t1 & 0x80) >> 1) | (t2 & 0x80)) >> 6;
-				pixels[disp_x] = ((idxAtt & 0x07) << 2) + c;
-				pixelsPrio[disp_x] = (idxAtt >> 7);
-				t1 = t1 << 1;
-				t2 = t2 << 1;
-			}
-			else
-			{
-				c = (t1 & 0x1) | ((t2 & 0x1) << 1);
-				if(cgbMode)
-				{
-					pixels[disp_x] = ((idxAtt & 0x07) << 2) + c;
-					pixelsPrio[disp_x] = (idxAtt >> 7);
-				}
-				else
-				{
-					pixels[disp_x] = gb->display.bg_palette[c];
-#if WALNUT_GB_12_COLOUR
-					pixels[disp_x] |= LCD_PALETTE_BG;
-#endif
-				}
-				t1 = t1 >> 1;
-				t2 = t2 >> 1;
-			}
-#else
-			c = (t1 & 0x1) | ((t2 & 0x1) << 1);
-			pixels[disp_x] = gb->display.bg_palette[c];
-#if WALNUT_GB_12_COLOUR
-			pixels[disp_x] |= LCD_PALETTE_BG;
-#endif
-			t1 = t1 >> 1;
-			t2 = t2 >> 1;
-#endif
-			px++;
-		}
-
-		gb->display.window_clear++; // advance window line
+		const uint8_t wx = gb->hram_io[IO_WX];
+		const uint8_t line = gb->display.window_clear++; // advance window line
+		const uint16_t win_map = (gb->hram_io[IO_LCDC] & LCDC_WINDOW_MAP) ? VRAM_BMAP_2 : VRAM_BMAP_1;
+		__gb_draw_tiles(gb, pixels + wx - 7, win_map + (line >> 3) * 0x20,
+				0, (174 - wx) >> 3, line & 7);
 	}
 
 	// draw sprites
@@ -3144,6 +3131,8 @@ void __gb_draw_line(struct gb_s *gb)
 			// copy tile
 			t1 >>= shift;
 			t2 >>= shift;
+			if((t1 | t2) == 0) /* GameTiger */
+				continue;
 
 			/* TODO: Put for loop within the to if statements
 			 * because the BG priority bit will be the same for
@@ -3157,13 +3146,13 @@ void __gb_draw_line(struct gb_s *gb)
 				{
 					uint8_t isBackgroundDisabled = c && !(gb->hram_io[IO_LCDC] & LCDC_BG_ENABLE);
 					uint8_t isPixelPriorityNonConflicting = c &&
-															!(pixelsPrio[disp_x] && (pixels[disp_x] & 0x3)) &&
+															!((pixels[disp_x] & 0x80) && (pixels[disp_x] & 0x3)) &&
 															!((OF & OBJ_PRIORITY) && (pixels[disp_x] & 0x3));
 
 					if(isBackgroundDisabled || isPixelPriorityNonConflicting)
 					{
 						/* Set pixel colour. */
-						pixels[disp_x] = ((OF & OBJ_CGB_PALETTE) << 2) + c + 0x20;  // add 0x20 to differentiate from BG
+						pixels[disp_x] = (pixels[disp_x] & 0x80) + ((OF & OBJ_CGB_PALETTE) << 2) + c + 0x20;  // add 0x20 to differentiate from BG
 					}
 				}
 				else
@@ -7399,6 +7388,7 @@ static inline void __gb_step_cpu(struct gb_s *gb)
 void gb_run_frame(struct gb_s *gb)
 {
 	gb->gb_frame = false;
+	gb->counter.limit = 0; /* GameTiger: the front-end may have changed something */
 #if (WALNUT_GB_SAFE_DUALFETCH_DMA || WALNUT_GB_SAFE_DUALFETCH_MBC)
 	gb->prefetch_invalid=false; // this is toggled internally, only needs to be set once - 60 times a second is no harm though
 #endif
@@ -7620,6 +7610,8 @@ void gb_reset(struct gb_s *gb)
 	gb->cgb.dmaSource = 0;
 	gb->cgb.dmaDest = 0;
 #endif
+
+	gb_update_pages(gb); /* GameTiger */
 }
 
 enum gb_init_error_e gb_init(struct gb_s *gb,
@@ -7731,6 +7723,7 @@ enum gb_init_error_e gb_init(struct gb_s *gb,
 	gb->lcd_blank = false;
 	gb->display.lcd_draw_line = NULL;
 
+	gb->rom = NULL; /* GameTiger */
 	gb_reset(gb);
 
 	return GB_INIT_NO_ERROR;
@@ -7974,7 +7967,7 @@ void __gb_step_cpu_x(struct gb_s *gb)
 {
 	uint8_t opcode;
 	uint_fast16_t inst_cycles;
-	static const uint8_t op_cycles[0x100] =
+	static const WALNUT_GB_FAST_DATA uint8_t op_cycles[0x100] =
 	{
 		/* *INDENT-OFF* */
 		/*0 1 2  3  4  5  6  7  8  9  A  B  C  D  E  F	*/
@@ -7996,7 +7989,7 @@ void __gb_step_cpu_x(struct gb_s *gb)
 		12,12,8, 4, 0,16, 8,16,12, 8,16, 4, 0, 0, 8,16	/* 0xF0 */
 		/* *INDENT-ON* */
 	};
-	static const uint_fast16_t TAC_CYCLES[4] = {1024, 16, 64, 256};
+	static const WALNUT_GB_FAST_DATA uint_fast16_t TAC_CYCLES[4] = {1024, 16, 64, 256};
 
 	/* Handle interrupts */
 	/* If gb_halt is positive, then an interrupt must have occurred by the
@@ -8047,8 +8040,9 @@ void __gb_step_cpu_x(struct gb_s *gb)
 		break;
 	}
 
+next_instruction:
 	/* Obtain opcode */
-	opcode = __gb_read(gb, gb->cpu_reg.pc.reg++);
+	opcode = __gb_read_fast(gb, gb->cpu_reg.pc.reg++); /* GameTiger: was __gb_read */
 	inst_cycles = op_cycles[opcode];
 
 	/* Execute opcode */
@@ -8145,6 +8139,8 @@ void __gb_step_cpu_x(struct gb_s *gb)
 		break;
 
 	case 0x10: /* STOP */
+		__gb_sync(gb); /* GameTiger */
+		gb->counter.limit = 0;
 		//gb->gb_halt = true;
 #if WALNUT_FULL_GBC_SUPPORT
 		if(gb->cgb.cgbMode & gb->cgb.doubleSpeedPrep)
@@ -8682,6 +8678,9 @@ void __gb_step_cpu_x(struct gb_s *gb)
 	case 0x76: /* HALT */
 	{
 		int_fast16_t halt_cycles = INT16_MAX; /* GameTiger: was INT_FAST16_MAX, which is far larger on some processors */
+
+		__gb_sync(gb); /* GameTiger */
+		gb->counter.limit = 0;
 
 		/* TODO: Emulate HALT bug? */
 		gb->gb_halt = true;
@@ -9373,6 +9372,7 @@ void __gb_step_cpu_x(struct gb_s *gb)
     gb->cpu_reg.pc.bytes.p = __gb_read(gb, gb->cpu_reg.sp.reg++);
 #endif
 		gb->gb_ime = true;
+		gb->counter.limit = 0; /* GameTiger: check for interrupts */
 	}
 	break;
 
@@ -9580,6 +9580,7 @@ void __gb_step_cpu_x(struct gb_s *gb)
 
 	case 0xFB: /* EI */
 		gb->gb_ime = true;
+		gb->counter.limit = 0; /* GameTiger: check for interrupts */
 		break;
 
 	case 0xFE: /* CP imm */
@@ -9600,6 +9601,14 @@ void __gb_step_cpu_x(struct gb_s *gb)
 		(gb->gb_error)(gb, GB_INVALID_OPCODE, gb->cpu_reg.pc.reg - 1);
 		WGB_UNREACHABLE();
 	}
+
+	/* GameTiger: go on until something can happen. The original did all of the
+	 * following after each instruction. */
+	gb->counter.pending += inst_cycles;
+	if(WGB_LIKELY(gb->counter.pending < gb->counter.limit))
+		goto next_instruction;
+	inst_cycles = gb->counter.pending;
+	gb->counter.pending = 0;
 
 	do
 	{
@@ -9921,6 +9930,8 @@ void __gb_step_cpu_x(struct gb_s *gb)
 	}
 
 	/* If halted, loop until an interrupt occurs. */
+
+	__gb_update_limit(gb); /* GameTiger */
 }
 
 /* Undefine CPU Flag helper functions. */

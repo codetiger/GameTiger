@@ -25,11 +25,16 @@
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
 
-// Run the busiest parts of the emulator from RAM, as the flash is slow
+// Run the busiest parts of the emulator from RAM, as the flash is slow. The linker
+// script in linker/ does the same for the jump table of the instructions.
 #include "pico/platform.h"
 struct gb_s;
 void __not_in_flash("gb") __gb_step_cpu_x(struct gb_s *gb);
 void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
+void __not_in_flash("gb") __gb_draw_tiles(struct gb_s *gb, uint8_t *dest, uint_fast16_t map, uint_fast8_t column, uint_fast8_t count, uint_fast8_t row);
+uint8_t __not_in_flash("gb") __gb_read(struct gb_s *gb, uint16_t addr);
+void __not_in_flash("gb") __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val);
+#define WALNUT_GB_FAST_DATA __not_in_flash("gbdata")
 #include "walnut-cgb/walnut_cgb.h"
 
 // Leaves 40 columns on the right for the battery icon
@@ -92,7 +97,7 @@ void GameBoyScreen::loadPalette() {
             this->palette[(layer << 4) + shade] = Color(colors[layer][shade]);
 }
 
-uint8_t __not_in_flash_func(gb_rom_read)(struct gb_s *gb, const uint_fast32_t addr) {
+uint8_t gb_rom_read(struct gb_s *gb, const uint_fast32_t addr) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     return p->rom[addr];
 }
@@ -244,6 +249,8 @@ void GameBoyScreen::load(Display *display) {
             return;
     }
 
+    this->gb->rom = this->rom;
+    gb_update_pages(this->gb);
     gb_init_lcd(this->gb, &lcd_draw_line);
     if(!color)
         this->loadPalette();

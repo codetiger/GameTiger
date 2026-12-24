@@ -105,6 +105,9 @@ target_link_options(${PROJECT_NAME} PRIVATE
     LINKER:--wrap=tud_descriptor_configuration_cb
 )
 
+# Places a table of the Game Boy emulator in RAM
+pico_add_linker_script_override_path(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/linker GLOB_FILES)
+
 pico_enable_stdio_usb(${PROJECT_NAME} 1)
 pico_enable_stdio_uart(${PROJECT_NAME} 0)
 

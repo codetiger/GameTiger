@@ -13,3 +13,7 @@ Changes for GameTiger, each marked with `GameTiger` in `walnut_cgb.h`:
 - DMA copies bytes, as copies of 32 bits read past the end of some memory areas.
 - Clock registers that do not exist are ignored. Writing to them changed other memory of the emulator.
 - `struct gb_s` is declared before its first use, and header-only use leaves out all of the CPU.
+- Reads and writes of memory use a table with the address of each 4 KB. `gb_update_pages` fills it after each change of a bank, and the front-end calls it after setting `rom`. `__gb_read_other` and `__gb_write_other` handle all other addresses.
+- `WALNUT_GB_FAST_DATA` can place the tables of `__gb_step_cpu_x` in fast memory.
+- `__gb_step_cpu_x` runs instructions until an interrupt, the screen or the clock can change (`limit`), and only then updates the timers and the screen. It did that after each instruction before. `__gb_sync` brings the counts up to date when a game reads or writes the registers that depend on them.
+- `__gb_draw_tiles` draws the background and window by tile instead of by pixel. Bit 7 of a pixel is the priority of the background, so `lcd_draw_line` has to mask it.

@@ -231,7 +231,8 @@ static void testGameBoy() {
     GameBoyScreen screen(onReturn, onHighScore, 0, 2);
     run(screen, 10);
     std::vector<uint8_t> broken(32768, 0xd3); // Not an opcode
-    screen.rom = broken.data();
+    screen.gb->rom = broken.data();
+    gb_update_pages(screen.gb);
     run(screen, 10);
     CHECK(screen.errorText != NULL && screen.gb == NULL && !display.hasPicture());
     screen.keyPressed(KEY_A);
@@ -321,7 +322,8 @@ static void testSaves() {
         gameErases = 0;
         std::vector<uint8_t> broken(32768, 0xd3);
         screen.gb->gb_cart_ram_write(screen.gb, 0x1234, 99);
-        screen.rom = broken.data();
+        screen.gb->rom = broken.data();
+        gb_update_pages(screen.gb);
         run(screen, 100);
         CHECK(screen.errorText != NULL && gameErases == 0);
     }
@@ -365,6 +367,37 @@ static void testGameBoyColor(const char *folder) {
         CHECK(__gb_read(screen.gb, 0xff11) == 0x3f && __gb_read(screen.gb, 0xff3f) == 0);
     }
 
+    // Every change of a bank changes what the emulator reads and writes
+    {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        std::vector<uint8_t> rom = makeCartridge(screen.rom, 0x1b, 3, 'E');
+        rom.resize(8 * 0x4000);
+        rom[0x148] = 2;
+        rom[0x14d] -= 2 - screen.rom[0x148]; // Checksum of the header
+        for (int bank = 1; bank < 8; bank++)
+            rom[bank * 0x4000 + 0x3fff] = 0x40 + bank;
+        screen.rom = rom.data();
+        run(screen, 1);
+        CHECK(screen.errorText == NULL);
+        gb_s *gb = screen.gb;
+        for (int bank = 1; bank < 8; bank++) {
+            __gb_write(gb, 0xff70, bank);
+            __gb_write(gb, 0xd123, 0x10 + bank);
+            __gb_write(gb, 0xff4f, bank & 1);
+            __gb_write(gb, 0x9123, 0x20 + (bank & 1));
+        }
+        for (int bank = 1; bank < 8; bank++) {
+            __gb_write(gb, 0x2000, bank);
+            CHECK(__gb_read(gb, 0x7fff) == 0x40 + bank);
+            __gb_write(gb, 0xff70, bank);
+            CHECK(__gb_read(gb, 0xd123) == 0x10 + bank && gb->wram[bank * 0x1000 + 0x123] == 0x10 + bank);
+            __gb_write(gb, 0xff4f, bank & 1);
+            CHECK(__gb_read(gb, 0x9123) == 0x20 + (bank & 1) && gb->vram[(bank & 1) * 0x2000 + 0x1123] == 0x20 + (bank & 1));
+        }
+        __gb_write(gb, 0xc456, 0x77);
+        CHECK(__gb_read(gb, 0xe456) == 0x77);
+    }
+
     // Clock registers that do not exist are not accessed
     {
         GameBoyScreen screen(onReturn, onHighScore, 0, 3);
@@ -389,7 +422,8 @@ static void testGameBoyColor(const char *folder) {
         GameBoyScreen screen(onReturn, onHighScore, 0, 3);
         run(screen, 10);
         std::vector<uint8_t> halted(32768, 0x76);
-        screen.rom = halted.data();
+        screen.gb->rom = halted.data();
+        gb_update_pages(screen.gb);
         screen.gb->cpu_reg.pc.reg = 0x200;
         screen.gb->hram_io[0xff] = lcd ? 0x10 : 0; // Only the joypad, or nothing
         screen.gb->hram_io[0x0f] = 0;

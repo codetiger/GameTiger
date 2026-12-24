@@ -1,0 +1,5 @@
+/* Replaces the file of the same name in the Pico SDK. What this leaves out goes to
+   RAM. The .rodata section of the Game Boy emulator is the jump table of its
+   instructions, while its ROMs and texts have sections with longer names. */
+*(EXCLUDE_FILE(*libgcc.a: *libm.a: *gameboyscreen.cpp.o*) .rodata)
+*(EXCLUDE_FILE(*libgcc.a: *libm.a:) .rodata.*)

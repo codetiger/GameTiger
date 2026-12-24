@@ -148,7 +148,8 @@ void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, const 
     this->copyRow(this->getRow(pos.y) + pos.x, c, width);
 }
 
-void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, const Color &c, uint8_t alpha) {
+// Not in RAM, as this mostly waits for fillRow
+void FrameBuffer::fillRect(Rect2 rect, const Color &c, uint8_t alpha) {
     if(alpha == 0)
         return;
 
