@@ -116,13 +116,18 @@ private:
     // the address of the next row. A null at the end of the list stops them.
     uint dmaSPIChannel = 0, dmaListChannel = 0, dmaSumChannel = 0;
     const Color *rowList[DISPLAY_HEIGHT + 1];
-    // Checksum of each row when it was last sent
-    uint32_t rowSums[DISPLAY_HEIGHT];
+    // Checksum of each line of the frame buffer when it was last sent
+    uint32_t lineSums[DISPLAY_HEIGHT];
 
-    uint16_t activeX = 0, activeWidth = DISPLAY_WIDTH;
+    uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH;
+    uint32_t cornerSum = 0;
     uint8_t framesToFull = 0;
 
-    bool findChangedRows(int &top, int &bottom);
+    void startPixels(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY);
+    void sendBlack(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY);
+    void sendMargins();
+    void sendCorner(bool always);
+    bool findChangedLines(int &top, int &bottom);
     void waitForFlush();
 public:
     Display();
@@ -135,9 +140,18 @@ public:
     // can start at once, as it waits for the rows that are still being sent. All
     // rows are sent about once a second, to repair any error on the connection.
     void update();
-    // Sends only these columns, which is faster. Changes outside of them show
-    // up with the next full frame.
-    void setActiveColumns(uint16_t x, uint16_t width);
+    // Shows a picture of fewer lines, stretched over the height of the display,
+    // from column x on a black screen. This needs less of the frame buffer: the
+    // rest of it is returned, and is free until endPicture. The drawing functions
+    // only change the corner to the right of the picture, for the battery icon.
+    uint8_t *startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize);
+    // Goes back to the whole screen, which is black then
+    void endPicture();
+    // A line of the picture to draw to
+    Color *getLine(int line) { return this->frameBuffer->getLine(line); }
+
+    // The part of the screen that can be drawn to
+    const Area &getArea() { return this->frameBuffer->getArea(); }
     Color *getRow(int y) { return this->frameBuffer->getRow(y); }
 
     void clear(Color c);

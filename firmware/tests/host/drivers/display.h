@@ -24,21 +24,45 @@ private:
         }
     }
 public:
-    uint16_t activeX = 0, activeWidth = DISPLAY_WIDTH;
+    uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH;
 
-    void setActiveColumns(uint16_t x, uint16_t width) {
-        this->activeX = x;
-        this->activeWidth = width;
+    uint8_t *startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize) {
+        this->pictureX = x;
+        this->pictureWidth = width;
+        return this->frameBuffer.startPicture(width, lines, {x + width, 0, DISPLAY_WIDTH, 24}, freeSize);
     }
+    void endPicture() {
+        this->pictureX = 0;
+        this->pictureWidth = DISPLAY_WIDTH;
+        this->frameBuffer.endPicture();
+    }
+    bool hasPicture() { return this->frameBuffer.hasPicture(); }
+    Color *getLine(int line) {
+        this->check(line >= 0 && line < this->frameBuffer.getLineCount(), "line outside of the picture");
+        return this->frameBuffer.getLine(line);
+    }
+    const Area &getArea() { return this->frameBuffer.getArea(); }
     Color *getRow(int y) {
-        this->check(y >= 0 && y < DISPLAY_HEIGHT, "row outside of the screen");
+        this->check(y >= this->getArea().top && y < this->getArea().bottom, "row outside of the screen");
         return this->frameBuffer.getRow(y);
     }
-    Color getPixel(int x, int y) { return this->getRow(y)[x]; }
+    // What the display shows
+    Color getPixel(int x, int y) {
+        const Area &area = this->getArea();
+        if(x >= area.left && x < area.right && y >= area.top && y < area.bottom)
+            return this->getRow(y)[x];
+        if(x < this->pictureX || x >= this->pictureX + this->pictureWidth)
+            return BLACKCOLOR;
+        int line = 0;
+        while(this->frameBuffer.getLineRow(line + 1) <= y)
+            line++;
+        return this->getLine(line)[x - this->pictureX];
+    }
     void clear(Color c) { this->frameBuffer.clear(c); }
     void drawBitmapRow(Vec2 pos, int width, const Color *c) {
-        this->check(pos.x >= 0 && width >= 0 && pos.x + width <= DISPLAY_WIDTH, "bitmap outside of the screen");
-        this->check(pos.y >= 0 && pos.y < DISPLAY_HEIGHT, "bitmap outside of the screen");
+        const Area &area = this->getArea();
+        this->check(pos.x >= area.left && width >= 0 && pos.x + width <= area.right, "bitmap outside of the screen");
+        this->check(pos.y >= area.top && pos.y < area.bottom, "bitmap outside of the screen");
         this->frameBuffer.drawBitmapRow(pos, width, c);
     }
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255) { this->frameBuffer.fillRect(rect, c, alpha); }
@@ -53,7 +77,7 @@ public:
         this->check(file != NULL, "cannot write the picture");
         fprintf(file, "P6 %d %d 255\n", DISPLAY_WIDTH, DISPLAY_HEIGHT);
         for (int i = 0; i < DISPLAY_WIDTH * DISPLAY_HEIGHT; i++) {
-            const Color &c = this->frameBuffer.buffer[i];
+            Color c = this->getPixel(i % DISPLAY_WIDTH, i / DISPLAY_WIDTH);
             uint8_t rgb[3] = {(uint8_t)(c.Colors.red << 3), (uint8_t)(c.Colors.green << 2), (uint8_t)(c.Colors.blue << 3)};
             fwrite(rgb, 1, 3, file);
         }

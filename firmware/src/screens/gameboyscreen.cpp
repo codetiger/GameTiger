@@ -2,6 +2,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "drivers/keyboard.h"
 #include "engine/text.h"
@@ -22,7 +23,8 @@ void __not_in_flash("gb") __gb_step_cpu_x(struct gb_s *gb);
 void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
 #include "walnut-cgb/walnut_cgb.h"
 
-#define PICTURE_X 16
+// Leaves 40 columns on the right for the battery icon
+#define PICTURE_X 13
 #define PICTURE_WIDTH 267
 
 #include "screens/gbgames/colortest.h"
@@ -109,19 +111,15 @@ void gb_error(struct gb_s *gb, const enum gb_error_e error, const uint16_t addr)
     longjmp(p->errorExit, 1);
 }
 
-// The 160x144 picture is scaled by 5/3 to fill the height of the display
+// The 160x144 picture is scaled by 5/3 to fill the height of the display. This
+// scales the width, and the display repeats lines.
 void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_t line) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     if(!p || !p->display)
         return;
 
-    // The line is drawn to one or two rows
-    uint8_t row = line * 5 / 3;
-    uint8_t nextRow = (line + 1) * 5 / 3;
-
     // Every three pixels become five
-    Color *start = p->display->getRow(row) + PICTURE_X;
-    Color *dest = start;
+    Color *dest = p->display->getLine(line);
     const Color *palette = p->palette;
     uint8_t mask = 0x33;
     if(gb->cgb.cgbMode) {
@@ -137,24 +135,49 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
         dest[4] = palette[src[2] & mask];
     }
     dest[0] = dest[1] = palette[*end & mask];
-
-    if(nextRow > row + 1)
-        p->display->drawBitmapRow(Vec2(PICTURE_X, row + 1), PICTURE_WIDTH, start);
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(games[option >= 1 && option <= GAME_COUNT ? option - 1 : 0]) {
+}
+
+// Returns memory filled with zeros, or NULL if there is not enough
+uint8_t *GameBoyScreen::allocate(size_t size) {
+    if(size + SPARE_MEMORY <= getFreeMemory()) {
+        uint8_t *block = (uint8_t*)calloc(size, 1);
+        this->heapBlocks[this->heapBlockCount++] = block;
+        return block;
+    }
+    if(size > this->pictureFreeSize)
+        return NULL;
+    uint8_t *block = this->pictureMemory;
+    this->pictureMemory += size;
+    this->pictureFreeSize -= size;
+    memset(block, 0, size);
+    return block;
+}
+
+// Starts the game. It uses the part of the frame buffer that its picture does not
+// need, so this has to wait for the display.
+void GameBoyScreen::load(Display *display) {
     printf("[GameBoyScreen] loading...\n");
+    this->display = display;
+    this->pictureMemory = display->startPicture(PICTURE_X, PICTURE_WIDTH, LCD_HEIGHT, &this->pictureFreeSize);
+
     bool color = this->rom[ROM_COLOR_FLAG] & 0x80;
     size_t wramSize = color ? WRAM_SIZE : 0x2000;
     size_t vramSize = color ? VRAM_SIZE : 0x2000;
-    if(sizeof(gb_s) + wramSize + vramSize + SPARE_MEMORY > getFreeMemory()) {
+    if(sizeof(gb_s) + SPARE_MEMORY > getFreeMemory()) {
         this->fail("Not enough memory for this game");
         return;
     }
     this->gb = new gb_s();
-    this->gb->wram = (uint8_t*)calloc(wramSize, 1);
-    this->gb->vram = (uint8_t*)calloc(vramSize, 1);
+    this->gb->wram = this->allocate(wramSize);
+    this->gb->vram = this->allocate(vramSize);
+    if(this->gb->wram == NULL || this->gb->vram == NULL) {
+        this->fail("Not enough memory for this game");
+        return;
+    }
 
     enum gb_init_error_e ret = gb_init(this->gb, &gb_rom_read, &gb_rom_read_16bit, &gb_rom_read_32bit, &gb_cart_ram_read, &gb_cart_ram_write, &gb_error, this);
     if(ret != GB_INIT_NO_ERROR) {
@@ -173,11 +196,11 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
         cartRamSize = CRAM_BANK_SIZE;
     printf("[GameBoyScreen] Cartridge memory: %lu\n", (unsigned long)cartRamSize);
     if(cartRamSize > 0) {
-        if(cartRamSize + SPARE_MEMORY > getFreeMemory()) {
+        this->cartRam = this->allocate(cartRamSize);
+        if(this->cartRam == NULL) {
             this->fail("Not enough memory for this game");
             return;
         }
-        this->cartRam = (uint8_t*)calloc(cartRamSize, 1);
     }
 
     gb_init_lcd(this->gb, &lcd_draw_line);
@@ -191,24 +214,24 @@ void GameBoyScreen::fail(const char *text) {
     printf("[GameBoyScreen] %s\n", text);
     this->errorText = text;
     this->freeMemory();
-    if(this->display != NULL)
-        this->display->setActiveColumns(0, DISPLAY_WIDTH);
 }
 
 void GameBoyScreen::freeMemory() {
-    if(this->gb != NULL) {
-        free(this->gb->wram);
-        free(this->gb->vram);
-    }
     delete this->gb;
     this->gb = NULL;
-    free(this->cartRam);
+    while(this->heapBlockCount > 0)
+        free(this->heapBlocks[--this->heapBlockCount]);
     this->cartRam = NULL;
+
+    // Give back the memory of the frame buffer
+    if(this->display != NULL)
+        this->display->endPicture();
+    this->display = NULL;
+    this->pictureMemory = NULL;
+    this->pictureFreeSize = 0;
 }
 
 GameBoyScreen::~GameBoyScreen() {
-    if(this->display != NULL)
-        this->display->setActiveColumns(0, DISPLAY_WIDTH);
     this->freeMemory();
 }
 
@@ -234,20 +257,16 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
 }
 
 void GameBoyScreen::draw(Display *display) {
+    if(this->gb == NULL && this->errorText == NULL)
+        this->load(display);
     if(this->errorText != NULL) {
         display->clear(BLACKCOLOR);
         drawTextCentered(display, this->errorText, 100);
         drawTextCentered(display, "Press Select to go back", 124);
         return;
     }
-    if(this->display == NULL) {
-        display->clear(BLACKCOLOR);
-        display->setActiveColumns(PICTURE_X, PICTURE_WIDTH);
-        this->display = display;
-    }
     // The emulator only draws the picture, so remove the old battery icon next to it
-    const int right = PICTURE_X + PICTURE_WIDTH;
-    display->fillRect(Rect2(right, 0, DISPLAY_WIDTH - right, 24), BLACKCOLOR);
+    display->clear(BLACKCOLOR);
 }
 
 // Bits of the emulator's joypad, indexed by key id
@@ -256,7 +275,7 @@ static const uint8_t joypadBits[KEY_COUNT] = {0x40, 0x80, 0x20, 0x10, 0x01, 0x02
 void GameBoyScreen::keyPressed(uint8_t key) {
     if(this->gb != NULL)
         this->gb->direct.joypad &= ~joypadBits[key];
-    else if(key == KEY_SELECT)
+    else if(key == KEY_SELECT && this->errorText != NULL)
         this->returnCallBack(this->screenId, this->option);
 }
 

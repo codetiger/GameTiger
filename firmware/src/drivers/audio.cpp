@@ -16,7 +16,9 @@
 #define PWM_LEVELS 256
 #define BUFFER_SAMPLES 128
 
-static uint16_t buffers[2][BUFFER_SAMPLES * PwmShaper::LEVELS_PER_SAMPLE];
+// These fill the 4 KB of memory that are meant for the stack of the second core,
+// which is not used
+static uint16_t __scratch_x("audio") buffers[2][BUFFER_SAMPLES * PwmShaper::LEVELS_PER_SAMPLE];
 static uint8_t nextBuffer;
 static uint dmaChannel;
 static PwmShaper shaper;

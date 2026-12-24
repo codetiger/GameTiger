@@ -14,6 +14,7 @@
 FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
     printf("[FrameBuffer] loading...\n");
     this->buffer = new Color[width * height];
+    this->useWholeScreen();
     this->freeRows = DISPLAY_HEIGHT;
     this->sendTop = 0;
     this->sendBottom = DISPLAY_HEIGHT - 1;
@@ -40,6 +41,34 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
 
 FrameBuffer::~FrameBuffer() {
     delete[] this->buffer;
+}
+
+void FrameBuffer::useWholeScreen() {
+    this->area = {0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT};
+    this->origin = this->buffer;
+    this->stride = this->lineStride = DISPLAY_WIDTH;
+    this->lines = DISPLAY_HEIGHT;
+}
+
+uint8_t *FrameBuffer::startPicture(int width, int lines, const Area &corner, size_t *freeSize) {
+    this->clear(BLACKCOLOR);
+    this->lines = lines;
+    this->lineStride = (width + 1) & ~1; // The checksum reads two pixels at once
+    this->area = corner;
+    this->stride = corner.right - corner.left;
+    Color *cornerStart = this->buffer + lines * this->lineStride;
+    this->origin = cornerStart - corner.top * this->stride - corner.left;
+
+    // The rest is aligned like memory from malloc
+    size_t used = (lines * this->lineStride + (corner.bottom - corner.top) * this->stride) * sizeof(Color);
+    used = (used + 7) & ~(size_t)7;
+    *freeSize = DISPLAY_WIDTH * DISPLAY_HEIGHT * sizeof(Color) - used;
+    return (uint8_t*)this->buffer + used;
+}
+
+void FrameBuffer::endPicture() {
+    this->useWholeScreen();
+    this->clear(BLACKCOLOR);
 }
 
 void FrameBuffer::startSend(uint dataChannel, uint listChannel, const Color **list, int top, int bottom) {
@@ -95,21 +124,24 @@ void __not_in_flash_func(FrameBuffer::fillRow)(Color *dest, uint32_t count) {
 }
 
 void FrameBuffer::clear(Color c) {
+    if(this->hasPicture()) {
+        this->fillRect(Rect2(this->area.left, this->area.top, this->area.right - this->area.left, this->area.bottom - this->area.top), c);
+        return;
+    }
     this->waitForAll();
     this->fillColor = c;
     this->fillRow(this->buffer, DISPLAY_HEIGHT*DISPLAY_WIDTH);
 }
 
 void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, const Color &c, uint8_t alpha) {
-    if (alpha == 0 || pos.x < 0 || pos.x >= DISPLAY_WIDTH || pos.y < 0 || pos.y >= DISPLAY_HEIGHT)
+    if (alpha == 0 || pos.x < this->area.left || pos.x >= this->area.right || pos.y < this->area.top || pos.y >= this->area.bottom)
         return;
 
-    this->waitForRow(pos.y);
-    int index = (pos.y * DISPLAY_WIDTH) + pos.x;
+    Color *dest = this->getRow(pos.y) + pos.x;
     if(alpha > 250)
-        this->buffer[index] = c;
+        *dest = c;
     else
-        this->buffer[index].mix(c, alpha);
+        dest->mix(c, alpha);
 }
 
 void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, const Color *c) {
@@ -117,11 +149,11 @@ void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, const 
 }
 
 void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, const Color &c, uint8_t alpha) {
-    if(alpha == 0 || rect.x >= DISPLAY_WIDTH || rect.y >= DISPLAY_HEIGHT || rect.x + rect.w < 0 || rect.y + rect.h < 0)
+    if(alpha == 0)
         return;
 
-    int left = std::max((int)rect.x, 0), right = std::min(rect.x + rect.w, DISPLAY_WIDTH);
-    int top = std::max((int)rect.y, 0), bottom = std::min(rect.y + rect.h, DISPLAY_HEIGHT);
+    int left = std::max((int)rect.x, this->area.left), right = std::min(rect.x + rect.w, this->area.right);
+    int top = std::max((int)rect.y, this->area.top), bottom = std::min(rect.y + rect.h, this->area.bottom);
     int width = right - left;
     if(width <= 0)
         return;

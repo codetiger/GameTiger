@@ -2,6 +2,8 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -13,6 +15,7 @@
 #define private public
 #define protected public
 #include "drivers/keyboard.h"
+#include "engine/text.h"
 #include "screens/aboutscreen.h"
 #include "screens/gameboyscreen.h"
 #include "screens/menuscreen.h"
@@ -31,7 +34,7 @@
 
 #define FRAME_MS 17
 // Of a picture that was compared with the reference of cgb-acid2
-#define COLOR_TEST_HASH 0xdd6616b0u
+#define COLOR_TEST_HASH 0xff8aba6eu
 
 // Replaces engine/common.cpp
 timetype getTime() { return 0; }
@@ -93,6 +96,51 @@ static void testFrameBuffer() {
         display.setPixel(pos, WHITECOLOR);
 }
 
+static void testPicture() {
+    // A picture of 144 lines fills the height, and the rest of the memory is free
+    display.clear(REDCOLOR);
+    size_t freeSize;
+    uint8_t *memory = display.startPicture(13, 267, 144, &freeSize);
+    CHECK((uintptr_t)memory % 8 == 0 && freeSize >= 72 * 1024);
+    CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT);
+    memset(memory, 0xa5, freeSize);
+    for (int line = 0; line < 144; line++)
+        std::fill_n(display.getLine(line), 267, Color((uint16_t)(line + 1)));
+
+    // Drawing is cut off at the edges of the corner
+    display.fillRect(Rect2(-10, -10, 400, 300), REDCOLOR);
+    display.fillRect(Rect2(-10, -10, 400, 300), WHITECOLOR, 128);
+    display.clear(GREENCOLOR);
+    for (int y = -5; y < DISPLAY_HEIGHT + 5; y++)
+        for (int x = -5; x < DISPLAY_WIDTH + 5; x++)
+            display.setPixel(Vec2(x, y), GREENCOLOR);
+    drawText(&display, "WWWWWWWW", DISPLAY_WIDTH - 60, 14);
+    drawText(&display, "WWWWWWWW", 200, -5);
+    display.fillRect(Rect2(-10, -10, 400, 300), GREENCOLOR);
+    for (size_t i = 0; i < freeSize; i++)
+        CHECK(memory[i] == 0xa5);
+    for (int y = 0; y < DISPLAY_HEIGHT; y++)
+        for (int x = 0; x < DISPLAY_WIDTH; x++) {
+            uint16_t expected = x < 13 || x >= 280 ? 0 : y * 144 / 240 + 1;
+            // The first line that ends below the row
+            if(expected != 0)
+                for (expected = 1; expected * 240 / 144 <= y; expected++);
+            if(x >= 280 && y < 24)
+                expected = GREENCOLOR.value;
+            CHECK(display.getPixel(x, y).value == expected);
+        }
+    display.endPicture();
+    CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT);
+
+    // The icon next to the picture keeps its place
+    drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
+    int textPixels = DISPLAY_WIDTH * DISPLAY_HEIGHT - countPixels(BLACKCOLOR);
+    display.startPicture(13, 267, 144, &freeSize);
+    drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
+    CHECK(textPixels > 0 && countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT - textPixels);
+    display.endPicture();
+}
+
 static void testMenu() {
     // The last option stays selected
     CHECK(MenuScreen(onReturn, onHighScore, 1, 3).currentOptionItem == 3);
@@ -123,7 +171,7 @@ static void testGameBoy() {
     {
         GameBoyScreen screen(onReturn, onHighScore, 0, 1);
         run(screen, 600);
-        CHECK(screen.errorText == NULL && display.activeWidth < DISPLAY_WIDTH);
+        CHECK(screen.errorText == NULL && display.hasPicture());
         CHECK(countPixels(BLACKCOLOR) < DISPLAY_WIDTH * DISPLAY_HEIGHT);
 
         // Whatever the battery icon left behind is removed
@@ -159,7 +207,7 @@ static void testGameBoy() {
         run(screen, 30);
         CHECK(exits > 0);
     }
-    CHECK(display.activeX == 0 && display.activeWidth == DISPLAY_WIDTH);
+    CHECK(!display.hasPicture());
 
     // An error in a game shows a text, and Select goes back
     exits = 0;
@@ -168,7 +216,7 @@ static void testGameBoy() {
     std::vector<uint8_t> broken(32768, 0xd3); // Not an opcode
     screen.rom = broken.data();
     run(screen, 10);
-    CHECK(screen.errorText != NULL && screen.gb == NULL && display.activeWidth == DISPLAY_WIDTH);
+    CHECK(screen.errorText != NULL && screen.gb == NULL && !display.hasPicture());
     screen.keyPressed(KEY_A);
     screen.keyReleased(KEY_A);
     CHECK(exits == 0);
@@ -214,6 +262,7 @@ static void testGameBoyColor(const char *folder) {
     // Clock registers that do not exist are not accessed
     {
         GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        run(screen, 1);
         gb_s *gb = screen.gb;
         gb->mbc = 3;
         __gb_write(gb, 0x4000, 0x0c);
@@ -247,16 +296,44 @@ static void testGameBoyColor(const char *folder) {
         CHECK(exits > 0);
     }
 
-    // Color games need more memory
-    freeMemory = 40 * 1024;
-    CHECK(GameBoyScreen(onReturn, onHighScore, 0, 1).errorText == NULL);
-    CHECK(GameBoyScreen(onReturn, onHighScore, 0, 2).errorText != NULL);
+    // A game uses the heap, the unused part of the frame buffer or both
+    struct { int saveCode; size_t heap; bool fits; } layouts[] = {
+        {0, 64, true}, {0, 20, true}, {0, 4, true}, {0, 1, false}, {2, 64, true}, {2, 4, true},
+        {3, 64, true}, {3, 20, true}, {3, 4, false}, {5, 64, true}, {4, 64, false},
+    };
+    for (auto &layout : layouts) {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        std::vector<uint8_t> rom(screen.rom, screen.rom + 32768);
+        rom[0x147] = 0x1b; // With save memory
+        rom[0x149] = layout.saveCode;
+        rom[0x14d] = 0;
+        for (int i = 0x134; i <= 0x14c; i++)
+            rom[0x14d] -= rom[i] + 1;
+        screen.rom = rom.data();
+        freeMemory = layout.heap * 1024;
+        run(screen, 1);
+        CHECK((screen.errorText == NULL) == layout.fits && display.hasPicture() == layout.fits);
+        if(!layout.fits)
+            continue;
+
+        // Its save memory is not shared with anything else
+        const size_t sizes[] = {0, 0, 0x2000, 0x8000, 0x20000, 0x10000};
+        CHECK((screen.cartRam != NULL) == (layout.saveCode != 0));
+        if(screen.cartRam != NULL)
+            memset(screen.cartRam, 0x5a, sizes[layout.saveCode]);
+        run(screen, 60);
+        CHECK(hashDisplay() == COLOR_TEST_HASH);
+        for (size_t i = 0; i < sizes[layout.saveCode]; i++)
+            CHECK(screen.cartRam[i] == 0x5a);
+    }
     freeMemory = 64 * 1024;
+    CHECK(!display.hasPicture());
 }
 
 // Usage: screens_test [folder for a screenshot]
 int main(int argc, char **argv) {
     testFrameBuffer();
+    testPicture();
     testMenu();
     testAbout();
     testGameBoy();

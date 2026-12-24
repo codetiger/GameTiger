@@ -10,6 +10,9 @@
 #include "board_config.h"
 #include "engine/common.h"
 
+// Height of the corner next to a picture, which holds the battery icon
+#define CORNER_HEIGHT 24
+
 Display::Display() {
     printf("[Display] driver loading...\n");
     this->frameBuffer = new FrameBuffer(DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -150,9 +153,26 @@ void Display::write_data(const uint8_t *data, size_t length) {
     spi_write_blocking(spi0, data, length);
 }
 
-void Display::setActiveColumns(uint16_t x, uint16_t width) {
-    this->activeX = x;
-    this->activeWidth = width;
+uint8_t *Display::startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize) {
+    // Show a black screen first, as the area around the picture is not stored
+    this->endPicture();
+    this->update();
+    this->waitForFlush();
+
+    this->pictureX = x;
+    this->pictureWidth = width;
+    uint8_t *memory = this->frameBuffer->startPicture(width, lines, {x + width, 0, DISPLAY_WIDTH, CORNER_HEIGHT}, freeSize);
+    dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
+    this->framesToFull = 0;
+    return memory;
+}
+
+void Display::endPicture() {
+    this->waitForFlush();
+    this->pictureX = 0;
+    this->pictureWidth = DISPLAY_WIDTH;
+    this->frameBuffer->endPicture();
+    dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
     this->framesToFull = 0;
 }
 
@@ -162,60 +182,101 @@ void Display::waitForFlush() {
         tight_loop_contents();
 }
 
-// Compares the rows with the ones sent before, using the checksum unit of the DMA
-bool __not_in_flash_func(Display::findChangedRows)(int &top, int &bottom) {
+// Compares the lines with the ones sent before, using the checksum unit of the DMA
+bool __not_in_flash_func(Display::findChangedLines)(int &top, int &bottom) {
     dma_channel_hw_t *dma = &dma_hw->ch[this->dmaSumChannel];
-    top = DISPLAY_HEIGHT;
+    int lines = this->frameBuffer->getLineCount();
+    top = lines;
     bottom = -1;
 
     dma_sniffer_enable(this->dmaSumChannel, DMA_SNIFF_CTRL_CALC_VALUE_CRC32, true);
-    for (int y = 0; y < DISPLAY_HEIGHT; y++) {
+    for (int line = 0; line < lines; line++) {
         dma_hw->sniff_data = 0xffffffff;
-        dma->al3_read_addr_trig = (uintptr_t)&this->frameBuffer->buffer[y * DISPLAY_WIDTH];
+        dma->al3_read_addr_trig = (uintptr_t)this->frameBuffer->getSentLine(line);
         while(dma->ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS)
             tight_loop_contents();
 
         uint32_t sum = dma_hw->sniff_data;
-        if(sum != this->rowSums[y]) {
-            this->rowSums[y] = sum;
-            top = std::min(top, y);
-            bottom = y;
+        if(sum != this->lineSums[line]) {
+            this->lineSums[line] = sum;
+            top = std::min(top, line);
+            bottom = line;
         }
     }
     dma_sniffer_disable();
     return bottom >= top;
 }
 
+// Everything sent after this are the pixels of the given part of the screen
+void Display::startPixels(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY) {
+    spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
+    this->setWindow(x, y, endX, endY);
+    spi_set_format(spi0, 16, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
+    gpio_put(DISPLAY_DC_PIN, 1);
+}
+
+void Display::sendBlack(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY) {
+    static const uint16_t black[64] = {};
+    this->startPixels(x, y, endX, endY);
+    for (int left = (endX - x) * (endY - y); left > 0; left -= 64)
+        spi_write16_blocking(spi0, black, std::min(left, 64));
+}
+
+// The screen around a picture is black, except for the corner
+void Display::sendMargins() {
+    const uint16_t right = this->pictureX + this->pictureWidth;
+    if(this->pictureX > 0)
+        this->sendBlack(0, 0, this->pictureX, DISPLAY_HEIGHT);
+    this->sendBlack(right, CORNER_HEIGHT, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+}
+
+void Display::sendCorner(bool always) {
+    const Area &area = this->frameBuffer->getArea();
+    const Color *pixels = this->frameBuffer->getRow(area.top) + area.left;
+    const int count = (area.right - area.left) * (area.bottom - area.top);
+    uint32_t sum = 0;
+    for (int i = 0; i < count; i++)
+        sum = sum * 31 + pixels[i].value;
+    if(sum == this->cornerSum && !always)
+        return;
+    this->cornerSum = sum;
+    this->startPixels(area.left, area.top, area.right, area.bottom);
+    spi_write16_blocking(spi0, (const uint16_t*)pixels, count);
+}
+
 void Display::update() {
     this->waitForFlush();
 
     int top, bottom;
-    uint16_t x = this->activeX, width = this->activeWidth;
-    bool changed = this->findChangedRows(top, bottom);
-    if(this->framesToFull == 0) {
+    bool changed = this->findChangedLines(top, bottom);
+    bool full = this->framesToFull == 0;
+    if(full) {
         this->framesToFull = 60;
         top = 0;
-        bottom = DISPLAY_HEIGHT - 1;
-        x = 0;
-        width = DISPLAY_WIDTH;
-    } else {
+        bottom = this->frameBuffer->getLineCount() - 1;
+    } else
         this->framesToFull--;
-        if(!changed)
-            return;
+
+    if(this->frameBuffer->hasPicture()) {
+        if(full)
+            this->sendMargins();
+        this->sendCorner(full);
     }
+    if(!full && !changed)
+        return;
 
-    for (int y = top; y <= bottom; y++)
-        this->rowList[y] = &this->frameBuffer->buffer[y * DISPLAY_WIDTH + x];
-    this->rowList[bottom + 1] = NULL;
-    dma_channel_set_trans_count(this->dmaSPIChannel, width, false);
+    // A line that fills several rows is sent several times
+    const int topRow = this->frameBuffer->getLineRow(top);
+    int row = topRow;
+    for (int line = top; line <= bottom; line++)
+        for (int end = this->frameBuffer->getLineRow(line + 1); row < end; row++)
+            this->rowList[row] = this->frameBuffer->getSentLine(line);
+    this->rowList[row] = NULL;
+    dma_channel_set_trans_count(this->dmaSPIChannel, this->pictureWidth, false);
 
-    spi_set_format(spi0, 8, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
-    this->setWindow(x, top, x + width, bottom + 1);
-    spi_set_format(spi0, 16, SPI_CPOL_1, SPI_CPHA_1, SPI_MSB_FIRST);
-    gpio_put(DISPLAY_DC_PIN, 1);
-
-    this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, &this->rowList[top], top, bottom);
-    dma_channel_set_read_addr(this->dmaListChannel, &this->rowList[top], true);
+    this->startPixels(this->pictureX, topRow, this->pictureX + this->pictureWidth, row);
+    this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, &this->rowList[topRow], topRow, row - 1);
+    dma_channel_set_read_addr(this->dmaListChannel, &this->rowList[topRow], true);
 }
 
 Display::~Display() {

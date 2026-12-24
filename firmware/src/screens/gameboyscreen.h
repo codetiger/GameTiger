@@ -14,7 +14,15 @@ private:
     const char *errorText = NULL;
     uint16_t exitHoldTime = 0;
 
+    // Unused part of the frame buffer
+    uint8_t *pictureMemory = NULL;
+    size_t pictureFreeSize = 0;
+    void *heapBlocks[3]; // For work, video and cartridge memory
+    uint8_t heapBlockCount = 0;
+
+    void load(Display *display);
     void loadPalette();
+    uint8_t *allocate(size_t size);
     void freeMemory();
     void fail(const char *text);
 

@@ -27,8 +27,9 @@ static_assert(sizeof(Color) == sizeof(uint16_t), "Pixels are read as colors");
 
 // Runs from RAM, as the flash is slow
 void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV) {
-    int left = std::max((int)destRect.x, 0), right = std::min(destRect.x + destRect.w, DISPLAY_WIDTH);
-    int top = std::max((int)destRect.y, 0), bottom = std::min(destRect.y + destRect.h, DISPLAY_HEIGHT);
+    const Area &area = display->getArea();
+    int left = std::max((int)destRect.x, area.left), right = std::min(destRect.x + destRect.w, area.right);
+    int top = std::max((int)destRect.y, area.top), bottom = std::min(destRect.y + destRect.h, area.bottom);
     int width = right - left;
     if(alpha == 0 || width <= 0 || top >= bottom)
         return;
