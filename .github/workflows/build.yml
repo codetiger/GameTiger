@@ -34,11 +34,6 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: Check memory budget
         run: firmware/tests/memory.sh build/GameTiger.elf
-      - name: Build with LoRa driver
-        run: |
-          export PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"
-          cmake -S firmware -B build-lora -DGAMETIGER_ENABLE_LORA=ON
-          cmake --build build-lora -j"$(nproc)"
       - uses: actions/upload-artifact@v4
         with:
           name: GameTiger

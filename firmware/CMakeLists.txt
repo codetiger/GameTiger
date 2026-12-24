@@ -16,9 +16,6 @@ include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
 project(GameTiger VERSION 1.0.0 LANGUAGES C CXX ASM)
 
-# The Lora driver is not used yet, and its pins overlap the display and keypad pins
-option(GAMETIGER_ENABLE_LORA "Build the SX126x LoRa driver" OFF)
-
 # Version shown on the settings screen, taken from the git tag
 set(GAMETIGER_VERSION ${PROJECT_VERSION})
 find_package(Git QUIET)
@@ -58,14 +55,6 @@ add_executable(${PROJECT_NAME}
 # Only for our own files, as the SDK is built as part of the same target
 get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
 set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
-
-if(GAMETIGER_ENABLE_LORA)
-    target_sources(${PROJECT_NAME} PRIVATE
-        src/drivers/lora/sx126x_hal.cpp
-        src/drivers/lora/sx126x.cpp
-        src/drivers/lora/lora.cpp
-    )
-endif()
 
 pico_sdk_init()
 

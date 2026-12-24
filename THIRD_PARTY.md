@@ -5,7 +5,6 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 | Component | Location | License |
 |---|---|---|
 | Peanut-GB (includes code from SameBoy) | `firmware/third_party/peanut-gb` | MIT, see the file header |
-| Semtech SX126x driver | `firmware/src/drivers/lora/sx126x*` | Clear BSD, see `firmware/src/drivers/lora/License/LICENSE.txt` |
 | Raspberry Pi Pico SDK import script and board header | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause |
 
 The following were also taken from elsewhere, and their license has not been recorded here yet:
