@@ -100,7 +100,11 @@ void __not_in_flash_func(FrameBuffer::waitForSend)(int y) {
         if(y < this->freeRows)
             return;
 
-        __wfe(); // Sleep until the next row is finished
+        // Sleep until the next row is finished. The signal can come just before the
+        // list channel moves on. The next row makes up for that, but nothing
+        // follows the last one, so do not sleep then.
+        if(this->freeRows < this->sendBottom)
+            __wfe();
     }
 }
 
