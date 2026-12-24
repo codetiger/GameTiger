@@ -7,6 +7,10 @@ Game::Game(const GameSetup &setup)
     : Screen(setup.id, setup.returnCallBack, setup.highScoreCallBack, setup.option), savedScore(setup.highScore) {
 }
 
+Game::~Game() {
+    stopMusic();
+}
+
 void Game::start() {
     this->state = State::PLAYING;
     this->currentScore = 0;
@@ -15,6 +19,10 @@ void Game::start() {
     this->heldKeys = 0;
     this->onStart();
     this->firstStart = false;
+    if(this->melody && this->state != State::OVER) {
+        playMusic(this->melody, this->bass);
+        pauseMusic(this->state != State::PLAYING);
+    }
 }
 
 void Game::waitForStart() {
@@ -26,15 +34,19 @@ void Game::pause() {
     if(this->state != State::PLAYING)
         return;
     this->state = State::PAUSED;
+    pauseMusic(true);
+    playSound(SOUND_CLICK);
     this->saveScore();
 }
 
-void Game::gameOver(const char *text) {
+void Game::gameOver(const char *text, const SoundEffect &sound) {
     if(this->state != State::PLAYING)
         return;
     this->state = State::OVER;
     this->endText = text;
     this->endTime = 0;
+    stopMusic();
+    playSound(sound);
     this->saveScore();
 }
 
@@ -70,10 +82,15 @@ void Game::update(uint16_t deltaTimeMS) {
     }
 }
 
+void Game::quit() {
+    this->saveScore();
+    playSound(SOUND_CLICK);
+    this->returnCallBack(this->screenId, this->option);
+}
+
 void Game::keyPressed(uint8_t key) {
     if(key == KEY_SELECT) {
-        this->saveScore();
-        this->returnCallBack(this->screenId, this->option);
+        this->quit();
         return;
     }
 
@@ -91,12 +108,15 @@ void Game::keyPressed(uint8_t key) {
     if(this->state == State::OVER && this->endTime < END_DELAY_MS)
         return;
     if(key == KEY_B)
-        this->returnCallBack(this->screenId, this->option);
+        this->quit();
     else if(key == KEY_A || key == KEY_START) {
+        playSound(SOUND_SELECT);
         if(this->state == State::OVER)
             this->start();
-        else
+        else {
             this->state = State::PLAYING;
+            pauseMusic(false);
+        }
     }
 }
 

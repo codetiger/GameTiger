@@ -22,6 +22,9 @@ constexpr uint8_t KEY_B_PIN = 7;
 constexpr uint8_t KEY_START_PIN = 8;
 constexpr uint8_t KEY_SELECT_PIN = 9;
 
+// Speaker, through a PAM8302A amplifier
+constexpr uint8_t AUDIO_PIN = 5;
+
 // Battery
 constexpr uint8_t BATTERY_VSYS_PIN = 26;
 constexpr uint8_t BATTERY_POWER_PIN = 16;

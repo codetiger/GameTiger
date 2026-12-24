@@ -94,12 +94,15 @@ void MineScreen::onKey(uint8_t key) {
         if(!this->minesPlaced)
             this->placeMines();
         this->open(x, y);
+        playSound(SOUND_MOVE);
         if(this->board.get(x, y) == MINE) {
             this->cells.fill(OPEN);
-            this->gameOver();
+            this->gameOver("Game Over", SOUND_EXPLOSION);
         } else if(this->cells.count(OPEN) == BOARD_WIDTH * BOARD_HEIGHT - this->totalMines)
-            this->gameOver("You won");
+            this->gameWon();
     } else if(key == KEY_B) {
+        if(cell != OPEN)
+            playSound(SOUND_CLICK);
         if(cell == CLOSE)
             this->cells.set(x, y, FLAG);
         else if(cell == FLAG)

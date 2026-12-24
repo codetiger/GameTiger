@@ -7,6 +7,7 @@
 
 struct __attribute__((packed)) Settings {
     uint8_t volume = 7; // 0 (off) to MAX_VOLUME
+    uint8_t music = 1;  // 0 (off) or 1
 };
 
 // Loads settings and high scores from flash. Uses the defaults if nothing has

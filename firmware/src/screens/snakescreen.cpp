@@ -54,8 +54,9 @@ void SnakeScreen::onTick() {
 
     if(grows) {
         this->addScore(1);
+        playSound(SOUND_PICKUP);
         if(this->snakeLength == BOARD_WIDTH * BOARD_HEIGHT)
-            this->gameOver("You won");
+            this->gameWon();
         else
             this->createNewFood();
     }

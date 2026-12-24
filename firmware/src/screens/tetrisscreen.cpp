@@ -2,12 +2,21 @@
 
 #include <string>
 
+// Korobeiniki, a Russian folk song
+static const char *MELODY = "Korobeiniki:d=8,o=4,b=140:"
+    "4e5,b,c5,4d5,c5,b,4a,a,c5,4e5,d5,c5,4b.,c5,4d5,4e5,4c5,4a,2a,"
+    "p,4d5,f5,4a5,g5,f5,4e5.,c5,4e5,d5,c5,4b,b,c5,4d5,4e5,4c5,4a,2a";
+static const char *BASS = "Korobeiniki:d=8,o=3,b=140:"
+    "e,e4,e,e4,e,e4,e,e4,a,a4,a,a4,a,a4,a,a4,g#,g#4,g#,g#4,e,e4,e,e4,a,a4,a,a4,a,a4,a,a4,"
+    "d,d4,d,d4,d,d4,d,d4,c,c4,c,c4,c,c4,c,c4,b2,b,b2,b,e,e4,e,e4,a,a4,a,a4,a,a4,a,a4";
+
 void TetrisScreen::onStart() {
     this->board.fill(0);
     // The first call only fills the next block
     this->createNewBlock();
     this->createNewBlock();
     this->setTickTime(750 - this->option * 100);
+    this->setMusic(MELODY, BASS);
     this->waitForStart();
 }
 
@@ -59,6 +68,7 @@ void TetrisScreen::removeFullRows() {
         }
     }
     this->addScore(removed * removed);
+    playSound(removed > 0 ? SOUND_BONUS : SOUND_DROP);
 }
 
 void TetrisScreen::removeRow(int row) {
@@ -112,8 +122,10 @@ void TetrisScreen::onKey(uint8_t key) {
     else if(key == KEY_A) {
         Block rotated = this->currentBlock;
         rotated.rotate();
-        if(this->canPlace(rotated, this->currentBlockX, this->currentBlockY))
+        if(this->canPlace(rotated, this->currentBlockX, this->currentBlockY)) {
             this->currentBlock = rotated;
+            playSound(SOUND_MOVE);
+        }
     }
 }
 

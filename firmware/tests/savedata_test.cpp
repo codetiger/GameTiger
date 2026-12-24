@@ -139,7 +139,7 @@ static void testShorterRecord() {
     loadSaveData();
     saveHighScore(2, 9);
     setVolume(1);
-    // Cut the volume off the newest record and correct its size and checksum
+    // Cut the settings off the newest record and correct its size and checksum
     uint8_t *page = &flash[SAVE_PAGE_SIZE];
     uint32_t size = 32 * 4, crc = 0xffffffff;
     memcpy(page + 12, &size, 4);

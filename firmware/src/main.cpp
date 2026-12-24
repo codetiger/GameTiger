@@ -6,11 +6,13 @@
 #include "pico/rand.h"
 #include "pico/stdlib.h"
 
+#include "drivers/audio.h"
 #include "drivers/battery.h"
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
 #include "engine/common.h"
 #include "engine/savedata.h"
+#include "engine/sound.h"
 #include "screens/menuscreen.h"
 #include "screens/registry.h"
 #include "screens/splashscreen.h"
@@ -65,6 +67,9 @@ int main(int argc, char *argv[]) {
     printf("[Main] Starting\n");
     srand(get_rand_32());
     loadSaveData();
+    setVolume(getSettings().volume);
+    setMusicEnabled(getSettings().music);
+    initAudio();
     Display *display = new Display();
     display->initDMAChannel();
     display->initSequence();

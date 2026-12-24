@@ -10,6 +10,7 @@
 #include "engine/grid.h"
 #include "engine/random.h"
 #include "engine/screen.h"
+#include "engine/sound.h"
 #include "engine/text.h"
 
 // Passed on to the Game constructor. Games do not need to look inside.
@@ -43,6 +44,8 @@ private:
     uint32_t currentScore = 0, savedScore;
     bool newHighScore = false;
 
+    const char *melody = NULL, *bass = NULL;
+
     uint16_t tickMS = 0, tickTime = 0;
 
     uint16_t repeatDelay = 0, repeatInterval = KEY_REPEAT_MS;
@@ -50,11 +53,13 @@ private:
     uint16_t heldTime[KEY_COUNT];
 
     void start();
+    void quit();
     void saveScore();
     void drawPanel(Display *display, const char *title, bool showScore, const char *actionA, const char *actionB);
 
 public:
     Game(const GameSetup &setup);
+    ~Game();
 
     // Starts the first round. Called once, after the game has been created.
     void begin() { this->start(); }
@@ -90,9 +95,10 @@ protected:
     // Shows "Press A to start" before the first round. Call it in onStart.
     void waitForStart();
     void pause();
-    // Ends the round and saves the high score. The text must stay valid, so
-    // pass a fixed one.
-    void gameOver(const char *text = "Game Over");
+    // Ends the round, saves the high score and plays a sound. The text must stay
+    // valid, so pass a fixed one.
+    void gameOver(const char *text = "Game Over", const SoundEffect &sound = SOUND_LOSE);
+    void gameWon(const char *text = "You won") { this->gameOver(text, SOUND_WIN); }
     bool isPlaying() const { return this->state == State::PLAYING; }
 
     // Time between onTick calls. 0 stops them.
@@ -101,6 +107,13 @@ protected:
     // steps of KEY_REPEAT_MS. Without this, they come every KEY_REPEAT_MS.
     void setKeyRepeat(uint16_t delayMS, uint16_t intervalMS);
     bool isHeld(uint8_t key) const { return this->heldKeys & (1 << key); }
+
+    // Music for the round, in RTTTL format. Call it in onStart. It loops, and stops
+    // on its own when the game is paused or over.
+    void setMusic(const char *melody, const char *bass = NULL) {
+        this->melody = melody;
+        this->bass = bass;
+    }
 
     // The score starts at 0 in each round
     void addScore(uint32_t points) { this->currentScore += points; }

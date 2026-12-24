@@ -61,6 +61,7 @@ bool G2048Screen::canMove() {
 
 void G2048Screen::onKey(uint8_t key) {
     const int LAST = BOARDSIZE - 1;
+    uint32_t oldScore = this->score();
     bool changed = false;
     for (int i = 0; i < BOARDSIZE; i++) {
         if(key == KEY_LEFT)
@@ -75,6 +76,7 @@ void G2048Screen::onKey(uint8_t key) {
     if(!changed)
         return;
 
+    playSound(this->score() > oldScore ? SOUND_PICKUP : SOUND_MOVE);
     this->addRandomBlock();
     if(!this->canMove())
         this->gameOver();

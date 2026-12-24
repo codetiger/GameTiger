@@ -7,6 +7,7 @@
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
+#include "engine/sound.h"
 #include "engine/text.h"
 #include "generated/menuSprite.h"
 #include "screens/registry.h"
@@ -73,20 +74,27 @@ void MenuScreen::keyPressed(uint8_t key) {
     if(key == KEY_RIGHT) {
         if(this->selectedMenuItem < screenCount-1) {
             this->selectedMenuItem++;
+            playSound(SOUND_CLICK);
             this->isAnimating = true;
         }
     } else if (key == KEY_LEFT) {
         if(this->selectedMenuItem != 0) {
             this->selectedMenuItem--;
+            playSound(SOUND_CLICK);
             this->isAnimating = true;
         }
     } else if (key == KEY_UP) {
-        if(this->currentOptionItem > 1)
+        if(this->currentOptionItem > 1) {
             this->currentOptionItem--;
+            playSound(SOUND_CLICK);
+        }
     } else if (key == KEY_DOWN) {
-        if(this->currentOptionItem < screenRegistry[this->currentMenuItem].optionCount)
+        if(this->currentOptionItem < screenRegistry[this->currentMenuItem].optionCount) {
             this->currentOptionItem++;
+            playSound(SOUND_CLICK);
+        }
     } else if(key == KEY_A) {
+        playSound(SOUND_SELECT);
         this->returnCallBack(screenRegistry[this->currentMenuItem].id, this->currentOptionItem);
     }
 }

@@ -37,6 +37,7 @@ private:
             return;
         if(this->ballX + BALL_SIZE > this->barX && this->ballX < this->barX + BAR_WIDTH) {
             this->addScore(1);
+            playSound(SOUND_PICKUP);
             this->dropBall();
         } else
             this->gameOver();

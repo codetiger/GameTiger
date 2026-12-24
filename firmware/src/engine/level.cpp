@@ -4,6 +4,7 @@
 #include <algorithm>
 
 #include "drivers/keyboard.h"
+#include "engine/sound.h"
 
 Level::Level() {
     this->bgScroll = 0;
@@ -68,17 +69,20 @@ void Level::updateHeroCollision() {
 
         if(checkGameItemCollision(item)) {
             if(item.type == FRIEND) {
+                playSound(SOUND_PICKUP);
                 item.state = HIT;
                 item.curFrameIndex = 0;
             } else if(item.type == ENEMY) {
                 uint8_t bigWidth = item.width > hero.width ? item.width : hero.width;
                 if(abs(hero.x - item.x) < bigWidth && hero.y + hero.height/2 < item.y && hero.state == FALLING) {
+                    playSound(SOUND_DROP);
                     item.state = HIT;
                     item.curFrameIndex = 0;
                     hero.state = JUMPING;
                     hero.curFrameIndex = 0;
                     hero.inertia = JUMPINERTIA/2;
                 } else {
+                    playSound(SOUND_HIT);
                     hero.state = HURT;
                     hero.inertia = JUMPINERTIA/2;
                     hero.curFrameIndex = 0;
@@ -321,10 +325,12 @@ void Level::keyPressed(uint8_t key) {
             }
         } else if(key == KEY_UP) {
             if(hero.state == STANDING) {
+                playSound(SOUND_JUMP);
                 hero.state = JUMPING;
                 hero.inertia += JUMPINERTIA;
                 hero.curFrameIndex = 0;
             } else if(hero.state == JUMPING && hero.inertia < JUMPINERTIA/2) {
+                playSound(SOUND_JUMP);
                 hero.state = DOUBLEJUMPING;
                 hero.inertia += JUMPINERTIA;
                 hero.curFrameIndex = 0;

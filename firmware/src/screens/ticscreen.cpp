@@ -17,11 +17,12 @@ void TicScreen::onStart() {
 void TicScreen::play(uint8_t index, TICTYPE type) {
     this->board.setCellValue(index, type);
     this->moveCount++;
+    playSound(type == O_TIC ? SOUND_MOVE : SOUND_DROP);
     this->turn = type == O_TIC ? X_TIC : O_TIC;
 
     TICTYPE winner = this->board.getWinner();
     if(winner == O_TIC)
-        this->gameOver("You won");
+        this->gameWon();
     else if(winner == X_TIC)
         this->gameOver("Computer won");
     else if(this->board.isFull())

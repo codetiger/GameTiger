@@ -40,9 +40,11 @@ add_executable(${PROJECT_NAME}
     src/engine/framebuffer.cpp
     src/engine/game.cpp
     src/engine/savedata.cpp
+    src/engine/sound.cpp
     src/engine/text.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
+    src/drivers/audio.cpp
     src/drivers/battery.cpp
     src/drivers/keyboard.cpp
     src/drivers/saveflash.cpp
