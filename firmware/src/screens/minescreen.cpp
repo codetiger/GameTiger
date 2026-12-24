@@ -1,154 +1,115 @@
 #include "screens/minescreen.h"
 
-#include <stdio.h>
 #include <stdlib.h>
-#include <string>
+#include <algorithm>
+#include <vector>
 
-#include "drivers/keyboard.h"
-#include "engine/assets.h"
-#include "engine/common.h"
 #include "generated/allGameSprite.h"
 
-MineScreen::MineScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::MINESCREEN, rcb, hscb, option) {
-    printf("[MineScreen] loading...\n");
-
+void MineScreen::onStart() {
     this->selectedX = 0;
     this->selectedY = 0;
-    this->gameState = PLAYING;
-    this->TOTAL_MINES = 15 * this->option;
-
-    resetBoard();
-    // printBoard();
-    printf("[MineScreen] Done\n");
+    this->totalMines = 15 * this->option;
+    this->minesPlaced = false;
+    this->board.fill(0);
+    this->cells.fill(CLOSE);
+    // Holding an arrow key moves the selection quickly
+    this->setKeyRepeat(250, 72);
 }
 
-MineScreen::~MineScreen() {
-
+// Leaves out the selected cell and the ones around it, so that the first cell a
+// player opens is always safe
+void MineScreen::placeMines() {
+    this->minesPlaced = true;
+    for (int placed = 0; placed < this->totalMines;) {
+        int x = randomInt(BOARD_WIDTH), y = randomInt(BOARD_HEIGHT);
+        if(this->board.get(x, y) == MINE || (abs(x - this->selectedX) <= 1 && abs(y - this->selectedY) <= 1))
+            continue;
+        this->board.set(x, y, MINE);
+        placed++;
+        for (int ny = y - 1; ny <= y + 1; ny++)
+            for (int nx = x - 1; nx <= x + 1; nx++)
+                if(this->board.get(nx, ny) != MINE)
+                    this->board.set(nx, ny, this->board.get(nx, ny) + 1);
+    }
 }
 
-void MineScreen::update(uint16_t deltaTimeMS) {
+// Opens a cell. If no mine is near, the cells around it are opened as well, and
+// so on. This uses a list, as the stack is too small for a recursive function.
+void MineScreen::open(int x, int y) {
+    std::vector<Vec2> empty;
+    this->cells.set(x, y, OPEN);
+    if(this->board.get(x, y) == 0)
+        empty.push_back(Vec2(x, y));
 
-}
-
-void MineScreen::draw(Display *display) {
-    for (int y = 0; y < MINE_BOARD_HEIGHT; y++) {
-        for (int x = 0; x < MINE_BOARD_WIDTH; x++) {
-            if(state[y*MINE_BOARD_WIDTH+x] == CLOSE)
-                allGameSprite.drawSprite(display, sweeperFrames[9], Vec2(x, y)*16);
-            else if(state[y*MINE_BOARD_WIDTH+x] == FLAG)
-                allGameSprite.drawSprite(display, sweeperFrames[11], Vec2(x, y)*16);
-            else if(state[y*MINE_BOARD_WIDTH+x] == DOUBT)
-                allGameSprite.drawSprite(display, sweeperFrames[13], Vec2(x, y)*16);
-            else if(state[y*MINE_BOARD_WIDTH+x] == OPEN) {
-                if(board[y*MINE_BOARD_WIDTH+x] >= 0 && board[y*MINE_BOARD_WIDTH+x] <= 8)
-                    allGameSprite.drawSprite(display, sweeperFrames[0]+board[y*MINE_BOARD_WIDTH+x], Vec2(x, y)*16);
-                else if(board[y*MINE_BOARD_WIDTH+x] == 9)
-                    allGameSprite.drawSprite(display, sweeperFrames[10], Vec2(x, y)*16);
+    while(!empty.empty()) {
+        Vec2 pos = empty.back();
+        empty.pop_back();
+        for (int ny = pos.y - 1; ny <= pos.y + 1; ny++)
+            for (int nx = pos.x - 1; nx <= pos.x + 1; nx++) {
+                if(this->cells.get(nx, ny, OPEN) != CLOSE)
+                    continue;
+                this->cells.set(nx, ny, OPEN);
+                if(this->board.get(nx, ny) == 0)
+                    empty.push_back(Vec2(nx, ny));
             }
-        }
-    }
-
-    if(this->gameState == LOST) {
-        std::string str = "Game Over";
-        uint16_t width = alphanumfont.getTextWidth(str, 2);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 108), 255, 2);
-    } else 
-        display->rect(Rect2(selectedX*16, selectedY*16, 16, 16), REDCOLOR);
-}
-
-void MineScreen::resetBoard() {
-    for (int y = 0; y < MINE_BOARD_HEIGHT; y++) {
-        for (int x = 0; x < MINE_BOARD_WIDTH; x++) {
-            board[y*MINE_BOARD_WIDTH+x] = 0;
-            state[y*MINE_BOARD_WIDTH+x] = CLOSE;
-        }
-    }
-
-    for (int i = 0; i < TOTAL_MINES; i++) {
-        uint8_t x = rand() % MINE_BOARD_WIDTH;
-        uint8_t y = rand() % MINE_BOARD_HEIGHT;
-        if(board[y*MINE_BOARD_WIDTH+x] != 9) {
-            board[y*MINE_BOARD_WIDTH+x] = 9;
-            for (int dy = -1; dy <= 1; dy++) {
-                for (int dx = -1; dx <= 1; dx++) {
-                    if(dx != 0 || dy != 0) {
-                        if(x+dx >= 0 && y+dy >= 0 && 
-                          x+dx < MINE_BOARD_WIDTH && y+dy < MINE_BOARD_HEIGHT && 
-                          board[(y+dy)*MINE_BOARD_WIDTH+(x+dx)] != 9) {
-                            board[(y+dy)*MINE_BOARD_WIDTH+(x+dx)]++;
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
-void MineScreen::printBoard() {
-    for (int y = 0; y < MINE_BOARD_HEIGHT; y++) {
-        for (int x = 0; x < MINE_BOARD_WIDTH; x++) {
-            printf("%d ", board[y*MINE_BOARD_WIDTH+x]);
-        }
-        printf("\n");
-    }
-    printf("\n");
-}
-
-void MineScreen::chainOpen(uint8_t x, uint8_t y) {
-    for (int dy = -1; dy <= 1; dy++) {
-        for (int dx = -1; dx <= 1; dx++) {
-            if(dx == 0 && dy == 0) {
-            } else {
-                if(x+dx >= 0 && y+dy >= 0 && 
-                    x+dx < MINE_BOARD_WIDTH && y+dy < MINE_BOARD_HEIGHT) {
-                        if(state[(y+dy)*MINE_BOARD_WIDTH+(x+dx)] == CLOSE) {
-                            state[(y+dy)*MINE_BOARD_WIDTH+(x+dx)] = OPEN;
-                            if(board[(y+dy)*MINE_BOARD_WIDTH+(x+dx)] == 0)
-                                chainOpen(x+dx, y+dy);
-                        }
-                    }
-            }
+void MineScreen::onDraw(Display *display) {
+    for (int y = 0; y < BOARD_HEIGHT; y++) {
+        for (int x = 0; x < BOARD_WIDTH; x++) {
+            uint16_t sprite;
+            CellState cell = this->cells.get(x, y);
+            uint8_t value = this->board.get(x, y);
+            if(cell == CLOSE)
+                sprite = sweeperFrames[9];
+            else if(cell == FLAG)
+                sprite = sweeperFrames[11];
+            else if(cell == DOUBT)
+                sprite = sweeperFrames[13];
+            else
+                sprite = value == MINE ? sweeperFrames[10] : sweeperFrames[0] + value;
+            allGameSprite.drawSprite(display, sprite, Vec2(x, y)*16);
         }
     }
+
+    if(this->isPlaying())
+        display->rect(Rect2(this->selectedX*16, this->selectedY*16, 16, 16), REDCOLOR);
 }
 
-void MineScreen::keyPressed(uint8_t key) {
-    if(key == KEY_DOWN) {
-        this->selectedY = (this->selectedY < MINE_BOARD_HEIGHT-1) ? this->selectedY+1 : this->selectedY;
-    } else if(key == KEY_UP) {
-        this->selectedY = (this->selectedY > 0) ? this->selectedY-1 : this->selectedY;
-    } else if(key == KEY_RIGHT) {
-        this->selectedX = (this->selectedX < MINE_BOARD_WIDTH-1) ? this->selectedX+1 : this->selectedX;
-    } else if(key == KEY_LEFT) {
-        this->selectedX = (this->selectedX > 0) ? this->selectedX-1 : this->selectedX;
-    } else if(key == KEY_A) {
-        if(this->gameState == PLAYING) {
-            if(state[selectedY*MINE_BOARD_WIDTH+selectedX] == CLOSE 
-                || state[selectedY*MINE_BOARD_WIDTH+selectedX] == DOUBT) {
-                state[selectedY*MINE_BOARD_WIDTH+selectedX] = OPEN;
-                if(board[selectedY*MINE_BOARD_WIDTH+selectedX] == 0) {
-                    chainOpen(selectedX, selectedY);
-                }
+void MineScreen::onKey(uint8_t key) {
+    int x = this->selectedX, y = this->selectedY;
+    CellState cell = this->cells.get(x, y);
 
-                if(board[selectedY*MINE_BOARD_WIDTH+selectedX] == 9) {
-                    gameState = LOST;
-
-                    for (int y = 0; y < MINE_BOARD_HEIGHT; y++)
-                        for (int x = 0; x < MINE_BOARD_WIDTH; x++)
-                            state[y*MINE_BOARD_WIDTH+x] = OPEN;
-                }
-            }
-        }
+    if(key == KEY_UP)
+        this->selectedY = std::max(y - 1, 0);
+    else if(key == KEY_DOWN)
+        this->selectedY = std::min(y + 1, BOARD_HEIGHT - 1);
+    else if(key == KEY_LEFT)
+        this->selectedX = std::max(x - 1, 0);
+    else if(key == KEY_RIGHT)
+        this->selectedX = std::min(x + 1, BOARD_WIDTH - 1);
+    else if(key == KEY_A && (cell == CLOSE || cell == DOUBT)) {
+        if(!this->minesPlaced)
+            this->placeMines();
+        this->open(x, y);
+        if(this->board.get(x, y) == MINE) {
+            this->cells.fill(OPEN);
+            this->gameOver();
+        } else if(this->cells.count(OPEN) == BOARD_WIDTH * BOARD_HEIGHT - this->totalMines)
+            this->gameOver("You won");
     } else if(key == KEY_B) {
-        if(state[selectedY*MINE_BOARD_WIDTH+selectedX] == CLOSE)
-            state[selectedY*MINE_BOARD_WIDTH+selectedX] = FLAG;
-        else if(state[selectedY*MINE_BOARD_WIDTH+selectedX] == FLAG)
-            state[selectedY*MINE_BOARD_WIDTH+selectedX] = DOUBT;
-        else if(state[selectedY*MINE_BOARD_WIDTH+selectedX] == DOUBT)
-            state[selectedY*MINE_BOARD_WIDTH+selectedX] = CLOSE;
-    } else if(key == KEY_SELECT) {
-        this->returnCallBack(this->screenId, this->option);
+        if(cell == CLOSE)
+            this->cells.set(x, y, FLAG);
+        else if(cell == FLAG)
+            this->cells.set(x, y, DOUBT);
+        else if(cell == DOUBT)
+            this->cells.set(x, y, CLOSE);
     }
-    // printBoard();
+}
+
+void MineScreen::onKeyHeld(uint8_t key) {
+    if(key != KEY_A && key != KEY_B)
+        this->onKey(key);
 }

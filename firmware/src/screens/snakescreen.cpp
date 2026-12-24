@@ -1,134 +1,92 @@
 #include "screens/snakescreen.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <string>
 
-#include "drivers/keyboard.h"
-#include "engine/assets.h"
-#include "engine/common.h"
-
-SnakeScreen::SnakeScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t hs, uint8_t option)
-    : Screen(ScreenEnum::SNAKESCREEN, rcb, hscb, option) {
-    printf("[SnakeScreen] loading...");
-    this->highScore = hs;
-
-    this->snakeBlocks[0][0] = 15, this->snakeBlocks[0][1] = 12;
-    this->snakeBlocks[1][0] = 14, this->snakeBlocks[1][1] = 12;
-    this->snakeBlocks[2][0] = 13, this->snakeBlocks[2][1] = 12;
-
-    this->gameState = WAITING;
+void SnakeScreen::onStart() {
+    this->snakeDir = this->nextDir = KEY_RIGHT;
+    this->snakeLength = START_LENGTH;
+    for (int i = 0; i < START_LENGTH; i++)
+        this->snakeBlocks[i] = Vec2(15 - i, 12);
     this->createNewFood();
-
-    this->lastUpdate = getTime();
-    this->gameSpeed = 1;
-    printf("[SnakeScreen] Done\n");
+    this->setSpeed(1);
+    this->waitForStart();
 }
 
-SnakeScreen::~SnakeScreen() {
+void SnakeScreen::setSpeed(uint8_t speed) {
+    this->gameSpeed = speed;
+    this->setTickTime(350 - speed * 25);
+}
+
+bool SnakeScreen::isOnSnake(Vec2 pos, int length) {
+    for (int i = 0; i < length; i++)
+        if(this->snakeBlocks[i] == pos)
+            return true;
+    return false;
 }
 
 void SnakeScreen::createNewFood() {
-    this->foodPos[0] = rand() % BOARD_WIDTH;
-    this->foodPos[1] = rand() % BOARD_HEIGHT;
+    do {
+        this->foodPos = Vec2(randomInt(BOARD_WIDTH), randomInt(BOARD_HEIGHT));
+    } while(this->isOnSnake(this->foodPos, this->snakeLength));
 }
 
-void SnakeScreen::moveSnake() {
-    int8_t newPos[2] = {static_cast<int8_t>(this->snakeBlocks[0][0]), static_cast<int8_t>(this->snakeBlocks[0][1])};
-    newPos[0] += this->DIR_INFO[this->snakeDir][0];
-    newPos[1] += this->DIR_INFO[this->snakeDir][1];
-    if(newPos[0] < 0 || newPos[0] >= BOARD_WIDTH || newPos[1] < 0 || newPos[1] >= BOARD_HEIGHT || this->checkSnakeLoop()) {
-        this->gameState = LOST;
+void SnakeScreen::onTick() {
+    this->snakeDir = this->nextDir;
+    Vec2 head = this->snakeBlocks[0];
+    if(this->snakeDir == KEY_UP) head.y--;
+    else if(this->snakeDir == KEY_DOWN) head.y++;
+    else if(this->snakeDir == KEY_LEFT) head.x--;
+    else head.x++;
+
+    // The end of the tail moves away, unless the snake grows
+    bool grows = head == this->foodPos;
+    int length = grows ? this->snakeLength : this->snakeLength - 1;
+    if(head.x < 0 || head.x >= BOARD_WIDTH || head.y < 0 || head.y >= BOARD_HEIGHT || this->isOnSnake(head, length)) {
+        this->gameOver();
         return;
     }
 
-    for (int i = this->snakeLength-1; i > 0; i--) {
-        this->snakeBlocks[i][0] = this->snakeBlocks[i-1][0];
-        this->snakeBlocks[i][1] = this->snakeBlocks[i-1][1];
-    }
-    this->snakeBlocks[0][0] = newPos[0];
-    this->snakeBlocks[0][1] = newPos[1];
-    
-    if(this->checkFoodCaptured()) {
-        this->snakeBlocks[this->snakeLength][0] = this->snakeBlocks[this->snakeLength-1][0];
-        this->snakeBlocks[this->snakeLength][1] = this->snakeBlocks[this->snakeLength-1][1];
+    if(grows)
         this->snakeLength++;
-        this->createNewFood();
-        if(this->highScore < this->snakeLength - 3) {
-            this->highScore = this->snakeLength - 3;
-            this->highScoreCallBack(this->highScore);
-        }
+    for (int i = this->snakeLength - 1; i > 0; i--)
+        this->snakeBlocks[i] = this->snakeBlocks[i-1];
+    this->snakeBlocks[0] = head;
+
+    if(grows) {
+        this->addScore(1);
+        if(this->snakeLength == BOARD_WIDTH * BOARD_HEIGHT)
+            this->gameOver("You won");
+        else
+            this->createNewFood();
     }
 }
 
-void SnakeScreen::update(uint16_t deltaTimeMS) {
-    uint16_t timeDiff = getTimeDiffMS(this->lastUpdate);
-    if(this->gameState == PLAYING && timeDiff > 350 - this->gameSpeed*25) {
-        this->lastUpdate = getTime();
-        this->moveSnake();
-    }
-}
-
-bool SnakeScreen::checkFoodCaptured() {
-    for (int i = 0; i < this->snakeLength; i++)
-        if(this->snakeBlocks[i][0] == this->foodPos[0] && this->snakeBlocks[i][1] == this->foodPos[1])
-            return true;
-    return false;
-}
-
-bool SnakeScreen::checkSnakeLoop() {
-    for (int i = 1; i < this->snakeLength; i++)
-        if(this->snakeBlocks[i][0] == this->snakeBlocks[0][0] && this->snakeBlocks[i][1] == this->snakeBlocks[0][1])
-            return true;
-    return false;
-}
-
-void SnakeScreen::drawBlock(Display *display, uint16_t x, uint16_t y) {
+void SnakeScreen::drawBlock(Display *display, Vec2 pos) {
+    int x = 10 + pos.x * 10, y = 30 + pos.y * 10;
     display->rect(Rect2(x, y, 10, 10), this->dark);
     display->fillRect(Rect2(x+2, y+2, 7, 7), this->dark);
 }
 
-void SnakeScreen::draw(Display *display) {
-    display->clear(light);
-    display->rect(Rect2(10, 30, BOARD_WIDTH*10, BOARD_HEIGHT*10), dark);
+void SnakeScreen::onDraw(Display *display) {
+    display->clear(this->light);
+    display->rect(Rect2(10, 30, BOARD_WIDTH*10, BOARD_HEIGHT*10), this->dark);
     for (int i = 0; i < this->snakeLength; i++)
-        this->drawBlock(display, 10 + this->snakeBlocks[i][0]*10, 30 + this->snakeBlocks[i][1]*10);
+        this->drawBlock(display, this->snakeBlocks[i]);
+    this->drawBlock(display, this->foodPos);
 
-    this->drawBlock(display, 10 + this->foodPos[0]*10, 30 + this->foodPos[1]*10);
-    alphanumfont.drawText(display, std::to_string(this->snakeLength-3), Vec2(200, 8));
-    alphanumfont.drawText(display, std::to_string(this->highScore), Vec2(12, 8));
-    if(this->gameState == LOST) {
-        std::string str = "Game Over";
-        uint16_t width = alphanumfont.getTextWidth(str, 2);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 108), 255, 2);
-    } else if(this->gameState == PAUSED) {
-        std::string str = "Game Paused";
-        uint16_t width = alphanumfont.getTextWidth(str, 2);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 108), 255, 2);
-        str = "Press A to continue";
-        width = alphanumfont.getTextWidth(str, 1);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 140), 255, 1);
-        str = "Press B to quit";
-        width = alphanumfont.getTextWidth(str, 1);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH - width)/2, 160), 255, 1);
-    }
+    drawText(display, "Best " + std::to_string(this->highScore()), 12, 8);
+    drawText(display, "Score " + std::to_string(this->score()), 200, 8);
 }
 
-void SnakeScreen::keyPressed(uint8_t key) {
-    if((key == KEY_DOWN && this->snakeDir != KEY_UP) || 
-        (key == KEY_UP && this->snakeDir != KEY_DOWN) || 
-        (key == KEY_LEFT && this->snakeDir != KEY_RIGHT) || 
-        (key == KEY_RIGHT && this->snakeDir != KEY_LEFT)) {
-        this->snakeDir = key;
-    } else if(key == KEY_A) {
-        if(this->gameState == WAITING || this->gameState == PAUSED)
-            this->gameState = PLAYING;
-        else if(this->gameState == PLAYING) 
-            this->gameSpeed = (this->gameSpeed < 12) ? this->gameSpeed+1 : this->gameSpeed;
-    } else if(key == KEY_SELECT) {
-        this->returnCallBack(this->screenId, this->option);
-    } else if(key == KEY_B) {
-        if(this->gameState == PLAYING)
-            this->gameState = PAUSED;
-    }
+void SnakeScreen::onKey(uint8_t key) {
+    // The snake cannot turn back into itself
+    if((key == KEY_DOWN && this->snakeDir != KEY_UP) ||
+        (key == KEY_UP && this->snakeDir != KEY_DOWN) ||
+        (key == KEY_LEFT && this->snakeDir != KEY_RIGHT) ||
+        (key == KEY_RIGHT && this->snakeDir != KEY_LEFT))
+        this->nextDir = key;
+    else if(key == KEY_A && this->gameSpeed < 12)
+        this->setSpeed(this->gameSpeed + 1);
+    else if(key == KEY_B)
+        this->pause();
 }

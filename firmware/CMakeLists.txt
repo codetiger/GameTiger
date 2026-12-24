@@ -31,11 +31,16 @@ if(GIT_FOUND)
     endif()
 endif()
 
+# New games are found without listing them here
+file(GLOB SCREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/screens/*.cpp)
+
 add_executable(${PROJECT_NAME} 
     src/engine/assets.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
+    src/engine/game.cpp
     src/engine/savedata.cpp
+    src/engine/text.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
     src/drivers/battery.cpp
@@ -43,18 +48,7 @@ add_executable(${PROJECT_NAME}
     src/drivers/saveflash.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
-    src/screens/registry.cpp
-    src/screens/splashscreen.cpp
-    src/screens/menuscreen.cpp
-    src/screens/snakescreen.cpp
-    src/screens/gameboyscreen.cpp
-    src/screens/g2048screen.cpp
-    src/screens/tetrisscreen.cpp
-    src/screens/minescreen.cpp
-    src/screens/ticscreen.cpp
-    src/screens/aboutscreen.cpp
-    src/screens/settingsscreen.cpp
-    src/screens/pa2screen.cpp
+    ${SCREEN_SOURCES}
     src/main.cpp
 )
 

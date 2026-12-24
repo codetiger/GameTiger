@@ -15,14 +15,21 @@ static Screen *create(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highs
     return new T(rcb, hscb, highscore, option);
 }
 
+template <class T, ScreenEnum ID>
+static Screen *createGame(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option) {
+    T *game = new T({ID, rcb, hscb, highscore, option});
+    game->begin();
+    return game;
+}
+
 const ScreenInfo screenRegistry[] = {
-    {SNAKESCREEN, "Snake", 0, create<SnakeScreen>, 0, {}},
+    {SNAKESCREEN, "Snake", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
     {GAMEBOYSCREEN, "Game Boy", 1, create<GameBoyScreen>, 1, {"Matrix Rain"}},
-    {G2048SCREEN, "2048", 2, create<G2048Screen>, 0, {}},
-    {TETRISSCREEN, "Tetris", 3, create<TetrisScreen>, 3, {"Easy", "Medium", "Hard"}},
-    {MINESCREEN, "Minesweeper", 4, create<MineScreen>, 3, {"Easy", "Medium", "Hard"}},
-    {TICSCREEN, "Tic Tac Toe", 5, create<TicScreen>, 3, {"Easy", "Medium", "Hard"}},
-    {PA2SCREEN, "Ninja Frog", 6, create<PixelAdventureScreen>, 2, {"Level 01", "Level 02"}},
+    {G2048SCREEN, "2048", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
+    {TETRISSCREEN, "Tetris", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {MINESCREEN, "Minesweeper", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {TICSCREEN, "Tic Tac Toe", 5, createGame<TicScreen, TICSCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {PA2SCREEN, "Ninja Frog", 6, createGame<PixelAdventureScreen, PA2SCREEN>, 2, {"Level 01", "Level 02"}},
     {SETTINGSSCREEN, "Settings", 7, create<SettingsScreen>, 0, {}},
     {ABOUTSCREEN, "About", 8, create<AboutScreen>, 0, {}},
 };

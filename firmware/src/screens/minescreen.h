@@ -1,35 +1,28 @@
 #pragma once
 
-#include "engine/common.h"
-#include "engine/screen.h"
+#include "engine/game.h"
 
-#define MINE_BOARD_WIDTH 20
-#define MINE_BOARD_HEIGHT 15
-
-enum STATETYPE {
-    CLOSE = 1, 
-    OPEN = 2, 
-    FLAG = 3, 
-    DOUBT = 4, 
-};
-
-class MineScreen : public Screen
+class MineScreen : public Game
 {
 private:
-    uint8_t board[MINE_BOARD_WIDTH*MINE_BOARD_HEIGHT];
-    STATETYPE state[MINE_BOARD_WIDTH*MINE_BOARD_HEIGHT];
-    uint8_t selectedX, selectedY;
-    GameState gameState;
-    uint8_t TOTAL_MINES = 38;
+    static constexpr int BOARD_WIDTH = 20, BOARD_HEIGHT = 15;
+    static constexpr uint8_t MINE = 9;
+    enum CellState : uint8_t { CLOSE, OPEN, FLAG, DOUBT };
 
-    void resetBoard();
-    void printBoard();
-    void chainOpen(uint8_t x, uint8_t y);
+    // Number of mines around each cell, or MINE
+    Grid<uint8_t, BOARD_WIDTH, BOARD_HEIGHT> board;
+    Grid<CellState, BOARD_WIDTH, BOARD_HEIGHT> cells;
+    int selectedX, selectedY;
+    int totalMines;
+    bool minesPlaced;
+
+    void placeMines();
+    void open(int x, int y);
+
+    void onStart() override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+    void onKeyHeld(uint8_t key) override;
 public:
-    MineScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~MineScreen();
-
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
+    using Game::Game;
 };

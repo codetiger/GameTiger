@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 #include "drivers/keyboard.h"
-#include "engine/assets.h"
+#include "engine/text.h"
 
 // Hold Start and Select this long to return to the menu
 #define EXIT_HOLD_MS 1000
@@ -285,8 +285,7 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
 void GameBoyScreen::draw(Display *display) {
     if(this->errorText != NULL) {
         display->clear(BLACKCOLOR);
-        uint16_t width = alphanumfont.getTextWidth(this->errorText);
-        alphanumfont.drawText(display, this->errorText, Vec2((DISPLAY_WIDTH - width)/2, 112));
+        drawTextCentered(display, this->errorText, 112);
         return;
     }
     if(this->display == NULL) {

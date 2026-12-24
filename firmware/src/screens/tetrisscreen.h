@@ -2,8 +2,7 @@
 
 #include <string.h>
 
-#include "engine/common.h"
-#include "engine/screen.h"
+#include "engine/game.h"
 
 enum BLOCKTYPE {
     T_BLOCK = 1, 
@@ -15,8 +14,6 @@ enum BLOCKTYPE {
     S_BLOCK = 7
 };
 
-#define BOARD_WIDTH 12
-#define BOARD_HEIGHT 20
 #define BLOCK_SIZE 4
 #define totalBlockTypes 7
 
@@ -123,60 +120,44 @@ struct Block{
             }
         }
     }
-
-    void print() {
-        for (int r = 0; r < size; r++) {
-            for (int c = 0; c < size; c++) {
-                printf("%d ", cells[r * size + c]);
-            }
-            printf("\n");
-        }
-        printf("\n");
-    }
 };
 
-class TetrisScreen : public Screen
+class TetrisScreen : public Game
 {
 private:
-    uint8_t board[BOARD_HEIGHT*BOARD_WIDTH];
+    static constexpr int BOARD_WIDTH = 12, BOARD_HEIGHT = 20;
+
+    // Type of the block in each cell, or 0
+    Grid<uint8_t, BOARD_WIDTH, BOARD_HEIGHT> board;
     struct Block currentBlock, nextBlock;
-    Color DARKBG = Color(181, 44, 49);
-    Color LIGHTBG = Color(210, 47, 48);
-    
-    GameState gameState;
-    uint8_t gameSpeed = 1;
-    uint16_t highScore = 0;
-    uint16_t score = 0;
+    int currentBlockX, currentBlockY;
 
-    timetype lastUpdate;
+    const Color DARKBG = Color(181, 44, 49);
+    const Color LIGHTBG = Color(210, 47, 48);
+    const Color blockColors[8] = {
+        Color(210, 47, 48),
+        Color(133, 50, 239),
+        Color(145, 195, 206),
+        Color(234, 223, 48),
 
-    int8_t currentBlockX, currentBlockY;
-    Color blockColors[8] = {
-        Color(210, 47, 48), //
-        Color(133, 50, 239), //
-        Color(145, 195, 206), //
-        Color(234, 223, 48), //
-
-        Color(25, 135, 212), //
-        Color(243, 164, 141), //
-        Color(169, 238, 88), //
-        Color(173, 239, 89), //
+        Color(25, 135, 212),
+        Color(243, 164, 141),
+        Color(169, 238, 88),
+        Color(173, 239, 89),
     };
-    
-    void initializeBlockTypes();
-    bool canMove(int8_t newPosX, int8_t newPosY, bool rotate);
+
+    bool canPlace(Block block, int x, int y);
     void createNewBlock();
-    void removeRow(uint8_t row);
-    void printBoard();
+    void placeBlock();
+    void removeFullRows();
+    void removeRow(int row);
+    void drawCell(Display *display, int x, int y, uint8_t type);
 
-    void checkColFull();
-    bool isGameOver();
+    void onStart() override;
+    void onTick() override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+    void onKeyHeld(uint8_t key) override;
 public:
-    TetrisScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~TetrisScreen();
-
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
-    void keyDown(uint8_t key);
+    using Game::Game;
 };

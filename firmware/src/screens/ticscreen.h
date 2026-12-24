@@ -1,7 +1,6 @@
 #pragma once
 
-#include "engine/common.h"
-#include "engine/screen.h"
+#include "engine/game.h"
 
 #define TIC_BOARDSIZE 3
 enum TICTYPE {
@@ -80,25 +79,23 @@ struct TicBoard {
     }
 };
 
-
-class TicScreen : public Screen
+class TicScreen : public Game
 {
 private:
     TicBoard board;
-    TICTYPE turn, won;
-    GameState gameState;
+    TICTYPE turn;
     uint8_t sx, sy, moveCount, maxDepth;
+    // Order in which the computer looks at the cells
     uint8_t pInd[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 
-    void printBoard();
-    bool checkGameOver();
-    uint8_t bestMove(TicBoard b, uint8_t moveIndex);
-    int16_t minimax(TicBoard b, uint8_t origDepth, uint8_t curDepth, bool isAI);
-public:
-    TicScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~TicScreen();
+    void play(uint8_t index, TICTYPE type);
+    uint8_t bestMove();
+    int16_t minimax(uint8_t origDepth, uint8_t curDepth, bool isAI);
 
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
+    void onStart() override;
+    void onUpdate(uint16_t deltaTimeMS) override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+public:
+    using Game::Game;
 };

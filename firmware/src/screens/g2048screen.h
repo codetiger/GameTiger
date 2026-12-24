@@ -1,20 +1,16 @@
 #pragma once
 
-#include "engine/common.h"
-#include "engine/screen.h"
+#include "engine/game.h"
 
-#define BOARDSIZE 4
-
-class G2048Screen : public Screen
+class G2048Screen : public Game
 {
 private:
-    uint8_t board[BOARDSIZE*BOARDSIZE];
-    uint8_t highestValue = 2;
-    uint32_t score;
-    int8_t direction;
-    GameState gameState;
+    static constexpr int BOARDSIZE = 4;
 
-    Color colors[12] = {
+    // 0 is an empty cell, and n is the number 2^n
+    Grid<uint8_t, BOARDSIZE, BOARDSIZE> board;
+
+    const Color colors[12] = {
         Color(180, 165, 147),
         Color(233, 221, 209),
         Color(233, 217, 187),
@@ -32,16 +28,12 @@ private:
     };
 
     void addRandomBlock();
-    void updateBoard();
-    void move(bool& valid_step);
-    void combine(bool& valid_step);
-    bool checkGameOver();
-    void printBoard();
-public:
-    G2048Screen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~G2048Screen();
+    bool slideLine(int x, int y, int dx, int dy);
+    bool canMove();
 
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
+    void onStart() override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+public:
+    using Game::Game;
 };

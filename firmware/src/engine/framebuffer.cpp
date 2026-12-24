@@ -100,7 +100,7 @@ void FrameBuffer::clear(Color c) {
     this->fillRow(this->buffer, DISPLAY_HEIGHT*DISPLAY_WIDTH);
 }
 
-void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, Color &c, uint8_t alpha) {
+void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, const Color &c, uint8_t alpha) {
     if (alpha == 0 || pos.x < 0 || pos.x >= DISPLAY_WIDTH || pos.y < 0 || pos.y >= DISPLAY_HEIGHT)
         return;
 
@@ -116,7 +116,7 @@ void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, Color 
     this->copyRow(this->getRow(pos.y) + pos.x, c, width);
 }
 
-void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, Color &c, uint8_t alpha) {
+void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, const Color &c, uint8_t alpha) {
     if(alpha == 0 || rect.x >= DISPLAY_WIDTH || rect.y >= DISPLAY_HEIGHT || rect.x + rect.w < 0 || rect.y + rect.h < 0)
         return;
 
@@ -141,22 +141,22 @@ void __not_in_flash_func(FrameBuffer::fillRect)(Rect2 rect, Color &c, uint8_t al
     }
 }
 
-void FrameBuffer::hLine(Vec2 pos, int width, Color &c, uint8_t alpha) {
+void FrameBuffer::hLine(Vec2 pos, int width, const Color &c, uint8_t alpha) {
     this->fillRect(Rect2(pos.x, pos.y, width, 1), c, alpha);
 }
 
-void FrameBuffer::vLine(Vec2 pos, int height, Color &c, uint8_t alpha) {
+void FrameBuffer::vLine(Vec2 pos, int height, const Color &c, uint8_t alpha) {
     this->fillRect(Rect2(pos.x, pos.y, 1, height), c, alpha);
 }
 
-void FrameBuffer::rect(Rect2 rect, Color &c, uint8_t alpha) {
+void FrameBuffer::rect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->hLine(Vec2(rect.x, rect.y), rect.w, c, alpha);
     this->hLine(Vec2(rect.x, rect.y + rect.h), rect.w, c, alpha);
     this->vLine(Vec2(rect.x, rect.y), rect.h, c, alpha);
     this->vLine(Vec2(rect.x + rect.w, rect.y), rect.h, c, alpha);
 }
 
-void FrameBuffer::line(Vec2 p0, Vec2 p1, Color &c, uint8_t alpha) {
+void FrameBuffer::line(Vec2 p0, Vec2 p1, const Color &c, uint8_t alpha) {
    	bool yLonger = false;
 	int shortLen = p1.y - p0.y;
 	int longLen = p1.x - p0.x;
@@ -200,13 +200,13 @@ void FrameBuffer::line(Vec2 p0, Vec2 p1, Color &c, uint8_t alpha) {
 	}
 }
 
-void FrameBuffer::triangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha) {
+void FrameBuffer::triangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha) {
     this->line(p0, p1, c, alpha);
     this->line(p1, p2, c, alpha);
     this->line(p2, p0, c, alpha);
 }
 
-void FrameBuffer::fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha) {
+void FrameBuffer::fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha) {
     if(p0.y == p1.y && p0.y == p2.y) return;
     if(p0.y > p1.y) std::swap(p0, p1);
     if(p0.y > p2.y) std::swap(p0, p2);

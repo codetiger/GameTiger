@@ -1,23 +1,23 @@
 #pragma once
 
-#include "engine/common.h"
-#include "engine/level.h"
-#include "engine/screen.h"
+#include <memory>
 
-class PixelAdventureScreen : public Screen
+#include "engine/game.h"
+#include "engine/level.h"
+
+class PixelAdventureScreen : public Game
 {
 private:
-    GameState gameState;
-    Level *level;
+    std::unique_ptr<Level> level;
 
     void loadLevel(uint8_t level);
-public:
-    PixelAdventureScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~PixelAdventureScreen();
 
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
-    void keyReleased(uint8_t key);
-    void keyDown(uint8_t key);
+    void onStart() override;
+    void onUpdate(uint16_t deltaTimeMS) override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+    void onKeyHeld(uint8_t key) override;
+    void onKeyReleased(uint8_t key) override;
+public:
+    using Game::Game;
 };

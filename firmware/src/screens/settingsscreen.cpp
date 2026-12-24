@@ -4,9 +4,9 @@
 
 #include "drivers/battery.h"
 #include "drivers/keyboard.h"
-#include "engine/assets.h"
 #include "engine/common.h"
 #include "engine/savedata.h"
+#include "engine/text.h"
 
 SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::SETTINGSSCREEN, rcb, hscb, option) {
@@ -40,8 +40,7 @@ void SettingsScreen::draw(Display *display) {
     display->clear(BLACKCOLOR);
     this->bgLayer->draw(display, 0, 0);
 
-    const char *title = "Settings";
-    alphanumfont.drawText(display, title, Vec2((DISPLAY_WIDTH - alphanumfont.getTextWidth(title, 2))/2, 28), 255, 2);
+    drawTextCentered(display, "Settings", 28, 2);
 
     Battery &battery = Battery::instance();
     char text[32];
@@ -51,15 +50,13 @@ void SettingsScreen::draw(Display *display) {
     this->drawRow(display, 132, "Version", GAMETIGER_VERSION);
 
     const char *resetText[] = {"Press A to reset high scores", "Press A again to erase all scores", "High scores erased"};
-    const char *reset = resetText[this->resetState];
-    alphanumfont.drawText(display, reset, Vec2((DISPLAY_WIDTH - alphanumfont.getTextWidth(reset))/2, 176));
-    const char *back = "Press Select to go back";
-    alphanumfont.drawText(display, back, Vec2((DISPLAY_WIDTH - alphanumfont.getTextWidth(back))/2, 204));
+    drawTextCentered(display, resetText[this->resetState], 176);
+    drawTextCentered(display, "Press Select to go back", 204);
 }
 
 void SettingsScreen::drawRow(Display *display, int16_t y, const char *label, const char *value) {
-    alphanumfont.drawText(display, label, Vec2(24, y));
-    alphanumfont.drawText(display, value, Vec2(DISPLAY_WIDTH - 24 - alphanumfont.getTextWidth(value), y));
+    drawText(display, label, 24, y);
+    drawText(display, value, DISPLAY_WIDTH - 24, y, Align::RIGHT);
 }
 
 void SettingsScreen::keyPressed(uint8_t key) {

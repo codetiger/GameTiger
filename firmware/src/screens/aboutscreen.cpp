@@ -3,8 +3,8 @@
 #include <stdio.h>
 
 #include "drivers/keyboard.h"
-#include "engine/assets.h"
 #include "engine/common.h"
+#include "engine/text.h"
 
 AboutScreen::AboutScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::ABOUTSCREEN, rcb, hscb, option) {
@@ -38,14 +38,12 @@ void AboutScreen::draw(Display *display) {
     int16_t y = DISPLAY_HEIGHT;
     for (int i = 0; i < 10; i++) {
         std::string title = aboutText[i][0];
-        uint16_t width = alphanumfont.getTextWidth(title, 2);
-        alphanumfont.drawText(display, title, Vec2((DISPLAY_WIDTH - width)/2, y - scroll), 255, 2);
+        drawTextCentered(display, title, y - scroll, 2);
         y += 36;
         for (int j = 1; j < 5; j++) {
             std::string text = aboutText[i][j];
             if(text.length() > 0) {
-                uint16_t width = alphanumfont.getTextWidth(text);
-                alphanumfont.drawText(display, text, Vec2((DISPLAY_WIDTH - width)/2, y - scroll));
+                drawTextCentered(display, text, y - scroll);
                 y += 24;
             }
         }

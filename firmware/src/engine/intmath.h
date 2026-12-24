@@ -38,6 +38,10 @@ typedef struct Vec2 {
         return Vec2(this->x / v, this->y / v);
     }
 
+    bool operator==(const Vec2 &v) const {
+        return x == v.x && y == v.y;
+    }
+
     int32_t dot(const Vec2 &v) {
         return (x * v.x) + (y * v.y);
     }

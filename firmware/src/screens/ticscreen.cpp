@@ -1,112 +1,63 @@
 #include "screens/ticscreen.h"
 
-#include <stdio.h>
-#include <stdlib.h>
 #include <algorithm>
-#include <string>
 
-#include "drivers/keyboard.h"
-#include "engine/assets.h"
-#include "engine/common.h"
 #include "generated/allGameSprite.h"
 
-TicScreen::TicScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::TICSCREEN, rcb, hscb, option) {
-    printf("[TicScreen] loading...\n");
-    this->gameState = PLAYING;
-    this->turn = ((rand() % 100) % 2) == 0 ? O_TIC : X_TIC;
-    this->won = E_TIC;
+void TicScreen::onStart() {
+    this->turn = randomInt(2) == 0 ? O_TIC : X_TIC;
     this->moveCount = 0;
     this->sx = this->sy = 0;
-    if(this->option == 3)
-        this->maxDepth = 9;
-    else if(this->option == 2)
-        this->maxDepth = 5;
-    else if(this->option == 1)
-        this->maxDepth = 2;
+    // Number of moves the computer looks ahead
+    this->maxDepth = this->option == 3 ? 9 : this->option == 2 ? 5 : 2;
+    shuffle(this->pInd);
+    this->board.value = 0;
+}
 
-    std::random_shuffle(&pInd[0], &pInd[8]);
+void TicScreen::play(uint8_t index, TICTYPE type) {
+    this->board.setCellValue(index, type);
+    this->moveCount++;
+    this->turn = type == O_TIC ? X_TIC : O_TIC;
 
+    TICTYPE winner = this->board.getWinner();
+    if(winner == O_TIC)
+        this->gameOver("You won");
+    else if(winner == X_TIC)
+        this->gameOver("Computer won");
+    else if(this->board.isFull())
+        this->gameOver("Game draw");
+}
+
+void TicScreen::onUpdate(uint16_t deltaTimeMS) {
+    if(this->turn == X_TIC)
+        this->play(this->bestMove(), X_TIC);
+}
+
+void TicScreen::onDraw(Display *display) {
+    display->clear(Color(100, 71, 195));
     for (uint8_t y = 0; y < TIC_BOARDSIZE; y++)
         for (uint8_t x = 0; x < TIC_BOARDSIZE; x++)
-            board.setCellValue(x, y, E_TIC);
-    // printBoard();
-    printf("[TicScreen] Done\n");
-}
+            allGameSprite.drawSprite(display, tttBlockFrames[this->board.getCellValue(x, y)], Vec2(x, y) * 60 + 30);
 
-TicScreen::~TicScreen() {
+    drawTextCentered(display, "Tic Tac Toe", 2, 2);
+    if(!this->isPlaying())
+        return;
 
-}
-
-void TicScreen::update(uint16_t deltaTimeMS) {
-    if(turn == X_TIC && this->gameState == PLAYING) {
-        board.setCellValue(bestMove(board, this->moveCount), X_TIC);
-        this->moveCount++;
-        turn = O_TIC;
-        if(checkGameOver())
-            this->gameState = LOST;
-    }
-}
-
-void TicScreen::draw(Display *display) {
-    display->clear(Color(100, 71, 195));
-    for (uint8_t y = 0; y < TIC_BOARDSIZE; y++) {
-        for (uint8_t x = 0; x < TIC_BOARDSIZE; x++) {
-            Vec2 pos = Vec2(x, y) * 60 + 30;
-            if(board.getCellValue(x, y) == E_TIC)
-                allGameSprite.drawSprite(display, tttBlockFrames[0], pos);
-            else if(board.getCellValue(x, y) == O_TIC)
-                allGameSprite.drawSprite(display, tttBlockFrames[1], pos);
-            else if(board.getCellValue(x, y) == X_TIC)
-                allGameSprite.drawSprite(display, tttBlockFrames[2], pos);
-        }
-    }
-
-    uint8_t width = alphanumfont.getTextWidth("Tic Tac Toe", 2);
-    alphanumfont.drawText(display, "Tic Tac Toe", Vec2((DISPLAY_WIDTH-width)/2, 2), 255, 2);
-    if(turn == O_TIC)
+    if(this->turn == O_TIC)
         display->rect(Rect2(30+this->sx*60, 30+this->sy*60, 60, 60), GREENCOLOR);
-    
-    if(this->gameState == PLAYING) {
-        alphanumfont.drawText(display, "Turn", Vec2(236, 130), 255, 2);
-        if(turn == O_TIC)
-            alphanumfont.drawText(display, "You", Vec2(240, 160), 255, 2);
-        else
-            alphanumfont.drawText(display, "Comp", Vec2(238, 160), 255, 2);
-    } else {
-        std::string str = "";
-        if(won == O_TIC)
-            str = "YOU WON";
-        else if(won == X_TIC)
-            str = "COMPUTER WON";
-        else
-            str = "GAME DRAW";
-        uint8_t width = alphanumfont.getTextWidth(str, 2);
-        alphanumfont.drawText(display, str, Vec2((DISPLAY_WIDTH-width)/2, 210), 255, 2);
-    }
+    drawText(display, "Turn", 236, 130, Align::LEFT, 2);
+    drawText(display, this->turn == O_TIC ? "You" : "Comp", 238, 160, Align::LEFT, 2);
 }
 
-bool TicScreen::checkGameOver() {
-    won = board.getWinner();
-    if(won != E_TIC)
-        return true;
-
-    if(!board.isFull())
-        return false;
-
-    won = E_TIC;
-    return true;
-}
-
-int16_t TicScreen::minimax(TicBoard b, uint8_t origDepth, uint8_t curDepth, bool isAI) {
-	int16_t score = 0, bestScore = isAI ? -999 : 999;
-	if (board.getWinner() != E_TIC)
+int16_t TicScreen::minimax(uint8_t origDepth, uint8_t curDepth, bool isAI) {
+    int16_t score = 0, bestScore = isAI ? -999 : 999;
+    if (board.getWinner() != E_TIC)
         return isAI ? -1 : 1;
-	else if(curDepth < 9 && curDepth - origDepth < this->maxDepth) {
+    else if(curDepth < 9 && curDepth - origDepth < this->maxDepth) {
         for(int i = 0; i < TIC_BOARDSIZE*TIC_BOARDSIZE; i++) {
             if (board.getCellValue(pInd[i]) == E_TIC) {
                 board.setCellValue(pInd[i], isAI ? X_TIC : O_TIC);
-                score = minimax(board, origDepth, curDepth + 1, !isAI);
+                score = minimax(origDepth, curDepth + 1, !isAI);
                 board.setCellValue(pInd[i], E_TIC);
                 if((isAI && score > bestScore) || (!isAI && score < bestScore))
                     bestScore = score;
@@ -117,13 +68,13 @@ int16_t TicScreen::minimax(TicBoard b, uint8_t origDepth, uint8_t curDepth, bool
         return 0;
 }
 
-uint8_t TicScreen::bestMove(TicBoard b, uint8_t moveCount) {
-	uint8_t index = 0;
-	int16_t score = 0, bestScore = -999;
+uint8_t TicScreen::bestMove() {
+    uint8_t index = 0;
+    int16_t score = 0, bestScore = -999;
     for(int i = 0; i < TIC_BOARDSIZE*TIC_BOARDSIZE; i++) {
         if (board.getCellValue(pInd[i]) == E_TIC) {
             board.setCellValue(pInd[i], X_TIC);
-            score = minimax(board, moveCount, moveCount+1, false);
+            score = minimax(this->moveCount, this->moveCount + 1, false);
             board.setCellValue(pInd[i], E_TIC);
             if(score > bestScore) {
                 bestScore = score;
@@ -134,35 +85,15 @@ uint8_t TicScreen::bestMove(TicBoard b, uint8_t moveCount) {
     return index;
 }
 
-void TicScreen::printBoard() {
-    for (uint8_t y = 0; y < TIC_BOARDSIZE; y++) {
-        for (uint8_t x = 0; x < TIC_BOARDSIZE; x++) {
-            printf("%d\t", board.getCellValue(x, y));
-        }
-        printf("\n");
-    }
-    printf("Value %d\n", board.value);
-}
-
-void TicScreen::keyPressed(uint8_t key) {
-    if(key == KEY_DOWN) {
-        this->sy = (this->sy < TIC_BOARDSIZE-1) ? this->sy+1 : this->sy;
-    } else if(key == KEY_UP) {
-        this->sy = (this->sy > 0) ? this->sy-1 : this->sy;
-    } else if(key == KEY_RIGHT) {
-        this->sx = (this->sx < TIC_BOARDSIZE-1) ? this->sx+1 : this->sx;
-    } else if(key == KEY_LEFT) {
-        this->sx = (this->sx > 0) ? this->sx-1 : this->sx;
-    } else if(key == KEY_A) {
-        if(this->gameState == PLAYING && turn == O_TIC && board.getCellValue(this->sx, this->sy) == E_TIC) {
-            board.setCellValue(this->sx, this->sy, O_TIC);
-            turn = X_TIC;
-            this->moveCount++;
-            if(checkGameOver())
-                this->gameState = LOST;
-        }
-    } else if(key == KEY_SELECT) {
-        this->returnCallBack(this->screenId, this->option);
-    }
-    // printBoard();
+void TicScreen::onKey(uint8_t key) {
+    if(key == KEY_UP)
+        this->sy = std::max(this->sy - 1, 0);
+    else if(key == KEY_DOWN)
+        this->sy = std::min(this->sy + 1, TIC_BOARDSIZE - 1);
+    else if(key == KEY_LEFT)
+        this->sx = std::max(this->sx - 1, 0);
+    else if(key == KEY_RIGHT)
+        this->sx = std::min(this->sx + 1, TIC_BOARDSIZE - 1);
+    else if(key == KEY_A && this->turn == O_TIC && this->board.getCellValue(this->sx, this->sy) == E_TIC)
+        this->play(this->sy * TIC_BOARDSIZE + this->sx, O_TIC);
 }

@@ -227,7 +227,7 @@ void Display::clear(Color c) {
     this->frameBuffer->clear(c);
 }
 
-void Display::setPixel(Vec2 pos, Color &c, uint8_t alpha) {
+void Display::setPixel(Vec2 pos, const Color &c, uint8_t alpha) {
     this->frameBuffer->setPixel(pos, c, alpha);
 }
 
@@ -235,18 +235,18 @@ void Display::drawBitmapRow(Vec2 pos, int width, Color *c) {
     this->frameBuffer->drawBitmapRow(pos, width, c);
 }
 
-void Display::fillRect(Rect2 rect, Color &c, uint8_t alpha) {
+void Display::fillRect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->frameBuffer->fillRect(rect, c, alpha);
 }
 
-void Display::hLine(Vec2 pos, int width, Color &c, uint8_t alpha) {
+void Display::hLine(Vec2 pos, int width, const Color &c, uint8_t alpha) {
     this->frameBuffer->hLine(pos, width, c, alpha);
 }
 
-void Display::vLine(Vec2 pos, int height, Color &c, uint8_t alpha) {
+void Display::vLine(Vec2 pos, int height, const Color &c, uint8_t alpha) {
     this->frameBuffer->vLine(pos, height, c, alpha);
 }
 
-void Display::rect(Rect2 rect, Color &c, uint8_t alpha) {
+void Display::rect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->frameBuffer->rect(rect, c, alpha);
 }

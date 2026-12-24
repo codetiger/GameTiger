@@ -13,8 +13,6 @@
 
 using timetype = uint32_t;
 
-enum GameState {WAITING, PLAYING, PAUSED, LOST};
-
 timetype getTime();
 uint16_t getTimeDiffMS(timetype start);
 

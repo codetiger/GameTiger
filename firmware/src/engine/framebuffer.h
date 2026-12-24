@@ -48,15 +48,15 @@ public:
     ~FrameBuffer();
     
     void clear(Color c);
-    void setPixel(Vec2 pos, Color &c, uint8_t alpha);
+    void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255);
     void drawBitmapRow(Vec2 pos, int width, Color *c);
-    void fillRect(Rect2 rect, Color &c, uint8_t alpha = 255);
-    void hLine(Vec2 pos, int width, Color &c, uint8_t alpha = 255);
-    void vLine(Vec2 pos, int height, Color &c, uint8_t alpha = 255);
-    void rect(Rect2 rect, Color &c, uint8_t alpha = 255);
-    void line(Vec2 p0, Vec2 p1, Color &c, uint8_t alpha = 255);
-    void triangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha = 255);
-    void fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, Color &c, uint8_t alpha = 255);
+    void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255);
+    void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255);
+    void vLine(Vec2 pos, int height, const Color &c, uint8_t alpha = 255);
+    void rect(Rect2 rect, const Color &c, uint8_t alpha = 255);
+    void line(Vec2 p0, Vec2 p1, const Color &c, uint8_t alpha = 255);
+    void triangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha = 255);
+    void fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha = 255);
 };
 
 #endif

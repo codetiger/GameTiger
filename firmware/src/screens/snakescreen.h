@@ -1,45 +1,31 @@
 #pragma once
 
-#include <array>
-#include <map>
+#include "engine/game.h"
 
-#include "drivers/keyboard.h"
-#include "engine/common.h"
-#include "engine/screen.h"
-
-class SnakeScreen : public Screen
+class SnakeScreen : public Game
 {
 private:
-    uint8_t snakeDir = KEY_RIGHT;
-    GameState gameState;
-    uint8_t gameSpeed = 1;
-    uint16_t highScore = 0;
-    
+    static constexpr int BOARD_WIDTH = 30, BOARD_HEIGHT = 20;
+    static constexpr int START_LENGTH = 3;
+
     Color dark = Color(31, 31, 31), light = Color(157, 195, 140);
 
-    const uint8_t BOARD_WIDTH = 30, BOARD_HEIGHT = 20;
-    std::map<uint8_t, std::array<int8_t, 2> > DIR_INFO = {
-        {KEY_UP, {{0, -1}}},
-        {KEY_DOWN, {{0, 1}}},
-        {KEY_LEFT, {{-1, 0}}},
-        {KEY_RIGHT, {{1, 0}}},
-    };
+    // Direction of the last step, and the one to take next
+    uint8_t snakeDir, nextDir;
+    uint8_t gameSpeed;
+    Vec2 foodPos;
+    uint16_t snakeLength;
+    Vec2 snakeBlocks[BOARD_WIDTH * BOARD_HEIGHT]; // Starts with the head
 
-    uint8_t foodPos[2] = {0, 0};
-    uint16_t snakeLength = 3;
-    uint8_t snakeBlocks[600][2];
-    timetype lastUpdate;
-
+    void setSpeed(uint8_t speed);
     void createNewFood();
-    bool checkFoodCaptured();
-    bool checkSnakeLoop();
-    void moveSnake();
-    void drawBlock(Display *display, uint16_t x, uint16_t y);
-public:
-    SnakeScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    ~SnakeScreen();
+    bool isOnSnake(Vec2 pos, int length);
+    void drawBlock(Display *display, Vec2 pos);
 
-    void update(uint16_t deltaTimeMS);
-    void draw(Display *display);
-    void keyPressed(uint8_t key);
+    void onStart() override;
+    void onTick() override;
+    void onDraw(Display *display) override;
+    void onKey(uint8_t key) override;
+public:
+    using Game::Game;
 };

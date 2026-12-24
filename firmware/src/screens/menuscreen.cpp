@@ -7,6 +7,7 @@
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
+#include "engine/text.h"
 #include "generated/menuSprite.h"
 #include "screens/registry.h"
 
@@ -58,13 +59,9 @@ void MenuScreen::draw(Display *display) {
     }
     if(!isAnimating) {
         const ScreenInfo &info = screenRegistry[this->currentMenuItem];
-        uint16_t width = alphanumfont.getTextWidth(info.name, 2);
-        alphanumfont.drawText(display, info.name, Vec2((DISPLAY_WIDTH - width)/2, 170), 255, 2);
-        if(this->currentOptionItem <= info.optionCount) {
-            const char *option = info.options[this->currentOptionItem-1];
-            width = alphanumfont.getTextWidth(option);
-            alphanumfont.drawText(display, option, Vec2((DISPLAY_WIDTH - width)/2, 200));
-        }
+        drawTextCentered(display, info.name, 170, 2);
+        if(this->currentOptionItem <= info.optionCount)
+            drawTextCentered(display, info.options[this->currentOptionItem-1], 200);
     }
 }
 

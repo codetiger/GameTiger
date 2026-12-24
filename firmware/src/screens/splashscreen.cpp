@@ -6,6 +6,7 @@
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
+#include "engine/text.h"
 #include "generated/logoSprite.h"
 
 SplashScreen::SplashScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
@@ -50,9 +51,7 @@ void SplashScreen::draw(Display *display) {
     this->bgLayer->draw(display, this->tileMoveX, this->tileMoveY+40);
     uint16_t width = logoSprite.getSpriteWidth(tigerFrame);
     logoSprite.drawSprite(display, tigerFrame, Vec2((DISPLAY_WIDTH - width)/2, 56), this->imageAlpha);
-    std::string title = "GameTiger";
-    width = alphanumfont.getTextWidth(title, 2);
-    alphanumfont.drawText(display, title, Vec2((DISPLAY_WIDTH - width)/2, 190), this->imageAlpha, 2);
+    drawTextCentered(display, "GameTiger", 190, 2, this->imageAlpha);
 }
 
 void SplashScreen::keyPressed(uint8_t key) {
