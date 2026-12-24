@@ -15,6 +15,7 @@
 #define private public
 #define protected public
 #include "drivers/keyboard.h"
+#include "engine/gamesave.h"
 #include "engine/text.h"
 #include "screens/aboutscreen.h"
 #include "screens/gameboyscreen.h"
@@ -28,6 +29,8 @@
 #define ENABLE_LCD 1
 #define WALNUT_GB_HEADER_ONLY
 #include "walnut-cgb/walnut_cgb.h"
+
+#include "gameflash.h"
 
 #define CHECK(condition) \
     do { if(!(condition)) { printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
@@ -199,12 +202,18 @@ static void testGameBoy() {
             CHECK(screen.gb->direct.joypad == all);
         }
 
-        // Holding Start and Select leaves the game
-        screen.keyPressed(KEY_START);
-        screen.keyPressed(KEY_SELECT);
-        run(screen, 30);
+        // Holding Select leaves the game, but pressing it does not
+        for (int i = 0; i < 5; i++) {
+            screen.keyPressed(KEY_SELECT);
+            run(screen, 60);
+            screen.keyReleased(KEY_SELECT);
+            run(screen, 1);
+        }
         CHECK(exits == 0);
-        run(screen, 30);
+        screen.keyPressed(KEY_SELECT);
+        run(screen, 85);
+        CHECK(exits == 0);
+        run(screen, 10);
         CHECK(exits > 0);
     }
     CHECK(!display.hasPicture());
@@ -230,6 +239,95 @@ static uint32_t hashDisplay() {
         for (int x = 0; x < DISPLAY_WIDTH; x++)
             hash = (hash ^ display.getPixel(x, y).value) * 16777619u;
     return hash;
+}
+
+// A copy of the game with another kind of save memory
+static std::vector<uint8_t> makeCartridge(const uint8_t *game, uint8_t type, uint8_t saveCode, char name) {
+    std::vector<uint8_t> rom(game, game + 32768);
+    rom[0x134] = name;
+    rom[0x147] = type;
+    rom[0x149] = saveCode;
+    rom[0x14d] = 0;
+    for (int i = 0x134; i <= 0x14c; i++)
+        rom[0x14d] -= rom[i] + 1;
+    return rom;
+}
+
+static void testSaves() {
+    memset(gameFlash, 0xff, sizeof(gameFlash));
+    const uint8_t *game = GameBoyScreen(onReturn, onHighScore, 0, 2).rom;
+    std::vector<uint8_t> first = makeCartridge(game, 0x1b, 2, 'A'), second = makeCartridge(game, 0x1b, 3, 'B');
+    std::vector<uint8_t> noBattery = makeCartridge(game, 0x1a, 2, 'C'), clock = makeCartridge(game, 0x10, 3, 'D');
+
+    // Starts a game, checks a byte of its save memory, changes it and leaves
+    auto play = [](std::vector<uint8_t> &rom, uint8_t expected, uint8_t value, int frames) {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        screen.rom = rom.data();
+        run(screen, 1);
+        CHECK(screen.errorText == NULL && screen.cartRam[0x1234] == expected);
+        screen.gb->gb_cart_ram_write(screen.gb, 0x1234, value);
+        run(screen, frames);
+        CHECK(screen.errorText == NULL);
+    };
+
+    // Leaving saves at once, and each game has its own save
+    play(first, 0, 11, 1);
+    play(second, 0, 22, 1);
+    play(first, 11, 12, 1);
+    play(second, 22, 22, 1);
+    play(noBattery, 0, 33, 200);
+    play(noBattery, 0, 33, 1);
+
+    {
+        // The power can go off a second after the last change
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        screen.rom = first.data();
+        run(screen, 1);
+        gameErases = 0;
+        for (int i = 0; i < 20; i++) {
+            screen.gb->gb_cart_ram_write(screen.gb, 0x1234, 50 + i);
+            run(screen, 30);
+        }
+        CHECK(gameErases == 0);
+        run(screen, 40);
+        CHECK(gameErases > 0);
+        uint8_t data[0x2000], none[GAME_CLOCK_SIZE];
+        CHECK(loadGameSave(screen.gameId, data, sizeof(data), none) && data[0x1234] == 69);
+
+        // Then there is nothing to save, also when the game writes the same again
+        gameErases = 0;
+        screen.gb->gb_cart_ram_write(screen.gb, 0x1234, 69);
+        run(screen, 300);
+        CHECK(gameErases == 0);
+
+        // A game that never stops is saved now and then
+        for (int i = 0; i < 3600; i++) {
+            screen.gb->gb_cart_ram_write(screen.gb, 0x1234, i);
+            run(screen, 1);
+        }
+        CHECK(gameErases > 0 && gameErases <= 4);
+
+        // Changes of a game that crashes are not saved
+        gameErases = 0;
+        run(screen, 100);
+        gameErases = 0;
+        std::vector<uint8_t> broken(32768, 0xd3);
+        screen.gb->gb_cart_ram_write(screen.gb, 0x1234, 99);
+        screen.rom = broken.data();
+        run(screen, 100);
+        CHECK(screen.errorText != NULL && gameErases == 0);
+    }
+    play(first, (uint8_t)3599, 0, 1);
+
+    // The clock of a cartridge continues
+    for (int i = 0; i < 3; i++) {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        screen.rom = clock.data();
+        run(screen, 1);
+        CHECK(screen.gb->rtc_real.reg.hour == 5 * i);
+        screen.gb->rtc_real.reg.hour += 5;
+    }
+    memset(gameFlash, 0xff, sizeof(gameFlash));
 }
 
 static void testGameBoyColor(const char *folder) {
@@ -290,9 +388,8 @@ static void testGameBoyColor(const char *folder) {
         screen.gb->hram_io[0x40] = lcd;
         run(screen, 10);
         CHECK(screen.errorText == NULL && screen.gb->cpu_reg.pc.reg == 0x200);
-        screen.keyPressed(KEY_START);
         screen.keyPressed(KEY_SELECT);
-        run(screen, 60);
+        run(screen, 95);
         CHECK(exits > 0);
     }
 
@@ -303,12 +400,7 @@ static void testGameBoyColor(const char *folder) {
     };
     for (auto &layout : layouts) {
         GameBoyScreen screen(onReturn, onHighScore, 0, 2);
-        std::vector<uint8_t> rom(screen.rom, screen.rom + 32768);
-        rom[0x147] = 0x1b; // With save memory
-        rom[0x149] = layout.saveCode;
-        rom[0x14d] = 0;
-        for (int i = 0x134; i <= 0x14c; i++)
-            rom[0x14d] -= rom[i] + 1;
+        std::vector<uint8_t> rom = makeCartridge(screen.rom, 0x1b, layout.saveCode, 'A');
         screen.rom = rom.data();
         freeMemory = layout.heap * 1024;
         run(screen, 1);
@@ -337,6 +429,7 @@ int main(int argc, char **argv) {
     testMenu();
     testAbout();
     testGameBoy();
+    testSaves();
     testGameBoyColor(argc > 1 ? argv[1] : NULL);
     printf("Screens passed\n");
     return 0;

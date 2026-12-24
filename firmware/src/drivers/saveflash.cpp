@@ -7,12 +7,13 @@
 #include "pico/platform.h"
 
 #define SAVE_AREA_OFFSET (PICO_FLASH_SIZE_BYTES - SAVE_AREA_SIZE)
+#define GAME_SAVE_AREA_OFFSET (SAVE_AREA_OFFSET - GAME_SAVE_AREA_SIZE)
 #define OLD_HIGHSCORE_OFFSET (1536 * 1024)
 
 static_assert(SAVE_PAGE_SIZE == FLASH_PAGE_SIZE, "Unexpected page size");
 static_assert(SAVE_PAGE_SIZE * SAVE_PAGES_PER_SECTOR == FLASH_SECTOR_SIZE, "Unexpected sector size");
-static_assert(SAVE_AREA_OFFSET == LINKER_FLASH_SIZE, "The flash size in CMakeLists.txt does not match the board");
-static_assert(SAVE_AREA_OFFSET % FLASH_SECTOR_SIZE == 0, "The save area must start at a sector");
+static_assert(GAME_SAVE_AREA_OFFSET == LINKER_FLASH_SIZE, "The flash size in CMakeLists.txt does not match the board");
+static_assert(SAVE_AREA_OFFSET % FLASH_SECTOR_SIZE == 0 && GAME_SAVE_AREA_OFFSET % FLASH_SECTOR_SIZE == 0, "The save areas must start at a sector");
 
 extern char __flash_binary_end;
 
@@ -46,6 +47,18 @@ void writeSavePage(int page, const uint8_t *data) {
 
 void eraseSaveSector(int sector) {
     run({SAVE_AREA_OFFSET + (uint32_t)sector * FLASH_SECTOR_SIZE, NULL});
+}
+
+const uint8_t *readGameSector(int sector) {
+    return (const uint8_t*)(XIP_NOCACHE_NOALLOC_BASE + GAME_SAVE_AREA_OFFSET + sector * SAVE_SECTOR_SIZE);
+}
+
+void writeGamePage(int sector, int page, const uint8_t *data) {
+    run({GAME_SAVE_AREA_OFFSET + (uint32_t)sector * SAVE_SECTOR_SIZE + page * SAVE_PAGE_SIZE, data});
+}
+
+void eraseGameSector(int sector) {
+    run({GAME_SAVE_AREA_OFFSET + (uint32_t)sector * SAVE_SECTOR_SIZE, NULL});
 }
 
 const uint32_t *readOldHighScores() {

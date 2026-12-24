@@ -3,6 +3,7 @@
 #include "engine/common.h"
 #include "engine/savedata.h"
 #include "engine/screen.h"
+#include "engine/storage.h"
 #include "engine/tilemap.h"
 
 class SettingsScreen : public Screen
@@ -14,6 +15,7 @@ private:
     enum {VOLUME, MUSIC, RESET, ROW_COUNT};
     int selectedRow;
     Settings settings;
+    StorageStatus storageStatus;
 
     void drawRow(Display *display, int16_t y, const char *label, const char *value, bool selected = false);
     void changeRow(int direction);

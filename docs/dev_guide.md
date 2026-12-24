@@ -82,7 +82,17 @@ python tools/genlevels.py
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Run the tests after changing this code:
+Saves of Game Boy games are in front of that area (`GAME_SAVE_AREA_SIZE`). There is space for 8 games with up to 64 KB each, and no way yet to delete a save on the console. The firmware saves about a second after a game has changed its save memory, and when you leave the game by holding Select. The code is in `firmware/src/engine/gamesave.cpp`.
+
+## microSD card
+
+`openStorage()` in `firmware/src/engine/storage.h` looks for a card. After that, files are read and written with [FatFs](https://elm-chan.org/fsw/ff/). The card must be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. The settings screen shows whether the card works.
+
+The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them with a PIO block. The tests replace `sdbus.cpp` with a simulated card.
+
+## Running the tests
+
+Run them after changing the code for saved data or the card:
 
 ```bash
 firmware/tests/run.sh

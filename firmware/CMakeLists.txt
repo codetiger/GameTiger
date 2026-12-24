@@ -10,7 +10,9 @@ list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
 # into it. The flash size must match the board header.
 set(FLASH_SIZE 8388608)
 set(SAVE_AREA_SIZE 65536)
-math(EXPR PICO_FLASH_SIZE_BYTES "${FLASH_SIZE} - ${SAVE_AREA_SIZE}")
+# Saves of up to 8 Game Boy games, in front of it
+set(GAME_SAVE_AREA_SIZE 1114112)
+math(EXPR PICO_FLASH_SIZE_BYTES "${FLASH_SIZE} - ${SAVE_AREA_SIZE} - ${GAME_SAVE_AREA_SIZE}")
 
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
@@ -37,8 +39,10 @@ add_executable(${PROJECT_NAME}
     src/engine/common.cpp
     src/engine/framebuffer.cpp
     src/engine/game.cpp
+    src/engine/gamesave.cpp
     src/engine/savedata.cpp
     src/engine/sound.cpp
+    src/engine/storage.cpp
     src/engine/text.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
@@ -46,6 +50,8 @@ add_executable(${PROJECT_NAME}
     src/drivers/battery.cpp
     src/drivers/keyboard.cpp
     src/drivers/saveflash.cpp
+    src/drivers/sdbus.cpp
+    src/drivers/sdcard.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
     ${SCREEN_SOURCES}
@@ -56,7 +62,11 @@ add_executable(${PROJECT_NAME}
 get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
 set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
 
+target_sources(${PROJECT_NAME} PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+
 pico_sdk_init()
+
+pico_generate_pio_header(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/src/drivers/sdbus.pio)
 
 target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
 target_link_libraries(${PROJECT_NAME} 
@@ -67,12 +77,14 @@ target_link_libraries(${PROJECT_NAME}
     hardware_adc 
     hardware_dma 
     hardware_flash 
+    hardware_pio
     pico_flash
     hardware_sync
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1
     SAVE_AREA_SIZE=${SAVE_AREA_SIZE}
+    GAME_SAVE_AREA_SIZE=${GAME_SAVE_AREA_SIZE}
     LINKER_FLASH_SIZE=${PICO_FLASH_SIZE_BYTES}
     GAMETIGER_VERSION="${GAMETIGER_VERSION}"
     PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1

@@ -1,0 +1,18 @@
+#ifndef _GAME_TIGER_SDBUS_H
+#define _GAME_TIGER_SDBUS_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+// The wires to the microSD card. Tests replace this with a simulated card.
+
+// Sets up the pins, at the low speed that cards need at the start
+void sdBusInit();
+void sdBusSetFast();
+void sdBusSelect(bool selected);
+// Sends and receives at the same time. Sends 0xff if out is NULL, and drops what
+// it receives if in is NULL.
+void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size);
+uint32_t sdBusTimeMS();
+
+#endif

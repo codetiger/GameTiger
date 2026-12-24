@@ -5,10 +5,17 @@
 #include <string.h>
 
 #include "drivers/keyboard.h"
+#include "engine/crc32.h"
+#include "engine/gamesave.h"
 #include "engine/text.h"
 
-// Hold Start and Select this long to return to the menu
-#define EXIT_HOLD_MS 1000
+// Hold Select this long to return to the menu
+#define EXIT_HOLD_MS 1500
+
+// Save once a game has not changed its save memory for this long. Some games
+// change it all the time, so do not wait forever.
+#define SAVE_QUIET_MS 1000
+#define SAVE_LIMIT_MS 60000
 
 // Memory to leave for small allocations
 #define SPARE_MEMORY (2 * 1024)
@@ -36,6 +43,10 @@ static const uint8_t *const games[] = {matrixrain_gb, colortest_gbc};
 
 // Position in a ROM of the flag of games that use the Game Boy Color
 #define ROM_COLOR_FLAG 0x143
+#define ROM_CARTRIDGE_TYPE 0x147
+// From the title to the checksum, which differ between all games
+#define ROM_ID_START 0x134
+#define ROM_ID_END 0x150
 
 struct GamePalette {
     uint8_t hash; // Of the title of the game
@@ -99,7 +110,10 @@ uint8_t __not_in_flash_func(gb_cart_ram_read)(struct gb_s *gb, const uint_fast32
 
 void gb_cart_ram_write(struct gb_s *gb, const uint_fast32_t addr, const uint8_t val) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
-    p->cartRam[addr] = val;
+    if(p->cartRam[addr] != val) {
+        p->cartRam[addr] = val;
+        p->cartRamChanged = true;
+    }
 }
 
 // The emulator must not continue after an error, so this does not return
@@ -201,12 +215,42 @@ void GameBoyScreen::load(Display *display) {
             this->fail("Not enough memory for this game");
             return;
         }
+        this->cartRamSize = cartRamSize;
+        this->loadSave();
     }
 
     gb_init_lcd(this->gb, &lcd_draw_line);
     if(!color)
         this->loadPalette();
     printf("[GameBoyScreen] Done\n");
+}
+
+void GameBoyScreen::loadSave() {
+    const uint8_t type = this->rom[ROM_CARTRIDGE_TYPE];
+    this->hasClock = type == 0x0f || type == 0x10;
+    this->hasBattery = this->hasClock || type == 0x03 || type == 0x06 || type == 0x09 || type == 0x13 || type == 0x1b || type == 0x1e;
+    if(!this->hasBattery)
+        return;
+    this->gameId = crc32(&this->rom[ROM_ID_START], ROM_ID_END - ROM_ID_START);
+    static_assert(sizeof(this->gb->rtc_real.bytes) == GAME_CLOCK_SIZE);
+    if(loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
+        printf("[GameBoyScreen] Loaded the save\n");
+}
+
+void GameBoyScreen::save() {
+    static const uint8_t noClock[GAME_CLOCK_SIZE] = {};
+    storeGameSave(this->gameId, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : noClock);
+    this->quietTime = this->unsavedTime = 0;
+}
+
+void GameBoyScreen::updateSave(uint16_t deltaTimeMS) {
+    if(!this->hasBattery || (!this->cartRamChanged && this->unsavedTime == 0))
+        return;
+    this->quietTime = this->cartRamChanged ? 0 : this->quietTime + deltaTimeMS;
+    this->cartRamChanged = false;
+    this->unsavedTime += deltaTimeMS > 0 ? deltaTimeMS : 1;
+    if(this->quietTime >= SAVE_QUIET_MS || this->unsavedTime >= SAVE_LIMIT_MS)
+        this->save();
 }
 
 // Shows the text instead of running the game
@@ -222,6 +266,7 @@ void GameBoyScreen::freeMemory() {
     while(this->heapBlockCount > 0)
         free(this->heapBlocks[--this->heapBlockCount]);
     this->cartRam = NULL;
+    this->hasBattery = false;
 
     // Give back the memory of the frame buffer
     if(this->display != NULL)
@@ -232,6 +277,9 @@ void GameBoyScreen::freeMemory() {
 }
 
 GameBoyScreen::~GameBoyScreen() {
+    // The clock of a cartridge changes all the time
+    if(this->gb != NULL && this->hasBattery && (this->cartRamChanged || this->unsavedTime > 0 || this->hasClock))
+        this->save();
     this->freeMemory();
 }
 
@@ -241,7 +289,7 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
 
     // The emulator clears the bit of a pressed button
     auto &joypad = this->gb->direct.joypad_bits;
-    if(joypad.start == 0 && joypad.select == 0) {
+    if(joypad.select == 0) {
         this->exitHoldTime += deltaTimeMS;
         if(this->exitHoldTime >= EXIT_HOLD_MS) {
             this->returnCallBack(this->screenId, this->option);
@@ -252,8 +300,12 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
 
     if(setjmp(this->errorExit) == 0)
         gb_run_frame(this->gb);
-    else
+    else {
+        // Its last changes may be wrong, so do not save them
         this->fail("The game has crashed");
+        return;
+    }
+    this->updateSave(deltaTimeMS);
 }
 
 void GameBoyScreen::draw(Display *display) {

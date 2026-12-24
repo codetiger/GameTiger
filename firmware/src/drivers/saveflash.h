@@ -19,6 +19,14 @@ const uint8_t *readSavePage(int page);
 void writeSavePage(int page, const uint8_t *data);
 void eraseSaveSector(int sector);
 
+// The area in front of it holds the saves of Game Boy games
+#define SAVE_SECTOR_SIZE (SAVE_PAGE_SIZE * SAVE_PAGES_PER_SECTOR)
+#define GAME_SAVE_SECTORS (GAME_SAVE_AREA_SIZE / SAVE_SECTOR_SIZE)
+
+const uint8_t *readGameSector(int sector);
+void writeGamePage(int sector, int page, const uint8_t *data);
+void eraseGameSector(int sector);
+
 // High scores of firmware up to v0.4.0, NULL if the firmware now covers them
 const uint32_t *readOldHighScores();
 

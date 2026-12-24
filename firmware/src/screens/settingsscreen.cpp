@@ -16,6 +16,7 @@ SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint3
     this->resetState = IDLE;
     this->selectedRow = VOLUME;
     this->settings = getSettings();
+    this->storageStatus = openStorage();
 
     uint16_t tileWidth = 32, tileHeight = 16;
     uint8_t xCount = (DISPLAY_WIDTH / tileWidth);
@@ -36,24 +37,28 @@ void SettingsScreen::draw(Display *display) {
     drawTextCentered(display, "Settings", 14, 2);
 
     const char *resetText[] = {"Press A", "Press A again", "Erased"};
-    this->drawRow(display, 52, "Volume", "", this->selectedRow == VOLUME);
+    this->drawRow(display, 48, "Volume", "", this->selectedRow == VOLUME);
     for (int i = 0; i < MAX_VOLUME; i++) {
         // One bar for each step, getting higher
         int height = 3 + i;
         Color color = i < this->settings.volume ? WHITECOLOR : Color(130, 96, 112);
-        display->fillRect(Rect2(DISPLAY_WIDTH - 24 - (MAX_VOLUME - i) * 8, 64 - height, 6, height), color);
+        display->fillRect(Rect2(DISPLAY_WIDTH - 24 - (MAX_VOLUME - i) * 8, 60 - height, 6, height), color);
     }
-    this->drawRow(display, 76, "Music", this->settings.music ? "On" : "Off", this->selectedRow == MUSIC);
-    this->drawRow(display, 100, "Reset high scores", resetText[this->resetState], this->selectedRow == RESET);
+    this->drawRow(display, 71, "Music", this->settings.music ? "On" : "Off", this->selectedRow == MUSIC);
+    this->drawRow(display, 94, "Reset high scores", resetText[this->resetState], this->selectedRow == RESET);
 
     Battery &battery = Battery::instance();
     char text[32];
     snprintf(text, sizeof(text), "%.2f V", battery.getVoltage());
-    this->drawRow(display, 132, "Battery", battery.isAttached() ? text : "Not attached");
-    this->drawRow(display, 156, "Power", battery.isCharging() ? "USB charging" : battery.isUsbConnected() ? "USB" : "Battery");
-    this->drawRow(display, 180, "Version", GAMETIGER_VERSION);
+    this->drawRow(display, 122, "Battery", battery.isAttached() ? text : "Not attached");
+    this->drawRow(display, 144, "Power", battery.isCharging() ? "USB charging" : battery.isUsbConnected() ? "USB" : "Battery");
+    const char *storageText[] = {"Not found", "Format as FAT32", "Read error", text};
+    uint32_t size = getStorageSize();
+    snprintf(text, sizeof(text), "%lu.%lu GB", (unsigned long)size / 10, (unsigned long)size % 10);
+    this->drawRow(display, 166, "SD card", storageText[this->storageStatus]);
+    this->drawRow(display, 188, "Version", GAMETIGER_VERSION);
 
-    drawTextCentered(display, "Press Select to go back", 212);
+    drawTextCentered(display, "Press Select to go back", 214);
 }
 
 void SettingsScreen::drawRow(Display *display, int16_t y, const char *label, const char *value, bool selected) {

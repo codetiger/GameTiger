@@ -1,0 +1,6 @@
+; SPI mode 0 for the microSD card. A built-in SPI block cannot reach its pins.
+; Sends and receives 8 bits at a time, highest bit first, in 4 cycles per bit.
+.program sdbus
+.side_set 1
+    out pins, 1 side 0 [1]
+    in pins, 1  side 1 [1]

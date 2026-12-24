@@ -20,10 +20,19 @@ private:
     void *heapBlocks[3]; // For work, video and cartridge memory
     uint8_t heapBlockCount = 0;
 
+    // Only for games that keep their memory without power
+    bool hasBattery = false, hasClock = false;
+    uint32_t gameId = 0, cartRamSize = 0;
+    uint16_t quietTime = 0; // Since the last change of the memory
+    uint16_t unsavedTime = 0;
+
     void load(Display *display);
     void loadPalette();
     uint8_t *allocate(size_t size);
     void freeMemory();
+    void loadSave();
+    void save();
+    void updateSave(uint16_t deltaTimeMS);
     void fail(const char *text);
 
 public:
@@ -34,6 +43,7 @@ public:
 
     const uint8_t *rom; // Not owned by this class
     uint8_t *cartRam = NULL;
+    bool cartRamChanged = false; // Since the last frame
     Display *display = NULL;
     // For games of the original Game Boy. Indexed by the pixel value of the
     // emulator: layer in bits 4 and 5, shade in bits 0 and 1

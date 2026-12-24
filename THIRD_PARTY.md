@@ -5,6 +5,7 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 | Component | Location | License |
 |---|---|---|
 | Walnut-CGB (based on Peanut-GB, includes code from SameBoy), with the changes listed in its `README.md` | `firmware/third_party/walnut-cgb` | MIT, see `LICENSE` there |
+| FatFs by ChaN, with the settings listed in its `README.md` | `firmware/third_party/fatfs` | BSD-1-Clause, see `LICENSE.txt` there |
 | cgb-acid2 test ROM by Matt Currie | `firmware/src/screens/gbgames/colortest.h` | MIT, https://github.com/mattcurrie/cgb-acid2 |
 | Raspberry Pi Pico SDK import script and board header | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause |
 

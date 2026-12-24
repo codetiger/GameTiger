@@ -25,6 +25,12 @@ constexpr uint8_t KEY_SELECT_PIN = 9;
 // Speaker, through a PAM8302A amplifier
 constexpr uint8_t AUDIO_PIN = 5;
 
+// microSD card. Its switch that detects a card (GPIO 21) is not used.
+constexpr uint8_t SD_CLK_PIN = 22;
+constexpr uint8_t SD_MISO_PIN = 23;
+constexpr uint8_t SD_MOSI_PIN = 24;
+constexpr uint8_t SD_CS_PIN = 25;
+
 // Battery
 #define ENABLE_BATTERY_MONITOR
 constexpr uint8_t BATTERY_VSYS_PIN = 26;

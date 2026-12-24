@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "drivers/saveflash.h"
+#include "engine/crc32.h"
 
 // Every save writes a complete record to the next free page, so the previous
 // record stays valid until the new one is complete. A sector is only erased when
@@ -39,16 +40,6 @@ static_assert(sizeof(Record) <= SAVE_PAGE_SIZE, "A record must fit into a page")
 static SaveData saveData;
 static uint32_t sequence;
 static int newestPage;
-
-static uint32_t crc32(const uint8_t *data, uint32_t size) {
-    uint32_t crc = 0xffffffff;
-    for (uint32_t i = 0; i < size; i++) {
-        crc ^= data[i];
-        for (int bit = 0; bit < 8; bit++)
-            crc = (crc >> 1) ^ ((crc & 1) ? 0xedb88320 : 0);
-    }
-    return ~crc;
-}
 
 static RecordHeader readHeader(const uint8_t *page) {
     RecordHeader header;
