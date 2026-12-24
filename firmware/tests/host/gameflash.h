@@ -59,3 +59,30 @@ void eraseGameSector(int sector) {
     if(done < SAVE_SECTOR_SIZE)
         longjmp(powerCut, 1);
 }
+
+// The area for the game that was copied from the SD card
+
+#ifdef ROM_AREA_SIZE
+static uint8_t romFlash[ROM_AREA_SIZE];
+static int romErases;
+static bool romFlashBroken;
+
+const uint8_t *getRomAddress() { return romFlash; }
+
+const uint8_t *readRomFlash(int sector) {
+    checkFlash(sector >= 0 && sector < ROM_AREA_SIZE / SAVE_SECTOR_SIZE);
+    return &romFlash[sector * SAVE_SECTOR_SIZE];
+}
+
+void eraseRomBlock(int block) {
+    checkFlash(block >= 0 && block < ROM_AREA_SIZE / ROM_BLOCK_SIZE);
+    romErases++;
+    memset(&romFlash[block * ROM_BLOCK_SIZE], 0xff, ROM_BLOCK_SIZE);
+}
+
+void writeRomSector(int sector, const uint8_t *data) {
+    checkFlash(sector >= 0 && sector < ROM_AREA_SIZE / SAVE_SECTOR_SIZE);
+    for (int i = 0; i < SAVE_SECTOR_SIZE; i++)
+        romFlash[sector * SAVE_SECTOR_SIZE + i] &= romFlashBroken ? 0 : data[i];
+}
+#endif

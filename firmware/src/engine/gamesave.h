@@ -17,6 +17,8 @@ bool loadGameSave(uint32_t gameId, uint8_t *data, uint32_t size, uint8_t *clock)
 // Stops everything for about 50 ms for each 4 KB that changed. Does nothing if
 // the newest save is the same. Returns false if all slots are used by other
 // games, or if the flash is broken.
+// False if all space is used by other games
+bool hasGameSaveSpace(uint32_t gameId);
 bool storeGameSave(uint32_t gameId, const uint8_t *data, uint32_t size, const uint8_t *clock);
 
 #endif

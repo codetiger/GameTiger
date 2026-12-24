@@ -37,7 +37,8 @@ void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
 #include "screens/gbgames/colortest.h"
 #include "screens/gbgames/demo.h"
 
-// In the order of the options in registry.cpp
+// In the order of the options in registry.cpp, after the one for the SD card
+#define FIRST_GAME_OPTION 2
 static const uint8_t *const games[] = {matrixrain_gb, colortest_gbc};
 #define GAME_COUNT (sizeof(games) / sizeof(games[0]))
 
@@ -152,7 +153,27 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(games[option >= 1 && option <= GAME_COUNT ? option - 1 : 0]) {
+    : GameBoyScreen(rcb, hscb, option, games[option >= FIRST_GAME_OPTION && option < FIRST_GAME_OPTION + GAME_COUNT ? option - FIRST_GAME_OPTION : 0]) {
+}
+
+GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom)
+    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
+}
+
+static bool isClockType(uint8_t type) {
+    return type == 0x0f || type == 0x10;
+}
+
+static bool isBatteryType(uint8_t type) {
+    return isClockType(type) || type == 0x03 || type == 0x06 || type == 0x09 || type == 0x13 || type == 0x1b || type == 0x1e;
+}
+
+static uint32_t getGameId(const uint8_t *rom) {
+    return crc32(&rom[ROM_ID_START], ROM_ID_END - ROM_ID_START);
+}
+
+bool GameBoyScreen::canSave(const uint8_t *rom) {
+    return !isBatteryType(rom[ROM_CARTRIDGE_TYPE]) || hasGameSaveSpace(getGameId(rom));
 }
 
 // Returns memory filled with zeros, or NULL if there is not enough
@@ -227,11 +248,11 @@ void GameBoyScreen::load(Display *display) {
 
 void GameBoyScreen::loadSave() {
     const uint8_t type = this->rom[ROM_CARTRIDGE_TYPE];
-    this->hasClock = type == 0x0f || type == 0x10;
-    this->hasBattery = this->hasClock || type == 0x03 || type == 0x06 || type == 0x09 || type == 0x13 || type == 0x1b || type == 0x1e;
+    this->hasClock = isClockType(type);
+    this->hasBattery = isBatteryType(type);
     if(!this->hasBattery)
         return;
-    this->gameId = crc32(&this->rom[ROM_ID_START], ROM_ID_END - ROM_ID_START);
+    this->gameId = getGameId(this->rom);
     static_assert(sizeof(this->gb->rtc_real.bytes) == GAME_CLOCK_SIZE);
     if(loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
         printf("[GameBoyScreen] Loaded the save\n");

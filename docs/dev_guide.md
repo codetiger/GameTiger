@@ -82,13 +82,23 @@ python tools/genlevels.py
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Saves of Game Boy games are in front of that area (`GAME_SAVE_AREA_SIZE`). There is space for 8 games with up to 64 KB each, and no way yet to delete a save on the console. The firmware saves about a second after a game has changed its save memory, and when you leave the game by holding Select. The code is in `firmware/src/engine/gamesave.cpp`.
+Saves of Game Boy games are in front of that area (`GAME_SAVE_AREA_SIZE`). There is space for 8 games with up to 64 KB each, and no way yet to delete a save on the console. The console warns before it starts a game from the SD card that has no space for its saves. The firmware saves about a second after a game has changed its save memory, and when you leave the game by holding Select. The code is in `firmware/src/engine/gamesave.cpp`.
 
 ## microSD card
 
 `openStorage()` in `firmware/src/engine/storage.h` looks for a card. After that, files are read and written with [FatFs](https://elm-chan.org/fsw/ff/). The card must be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. The settings screen shows whether the card works.
 
 The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them with a PIO block. The tests replace `sdbus.cpp` with a simulated card.
+
+### USB storage
+
+*USB storage* in the settings shows the card as a drive on a connected computer, to copy games or to format it. Eject the drive there before leaving the screen. While it is open, the console reconnects its USB with one more interface (`firmware/src/drivers/usbstorage.cpp`). The log and `picotool` keep working.
+
+### Game Boy games
+
+Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *SD card* below *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit.
+
+The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`.
 
 ## Running the tests
 

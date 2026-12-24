@@ -5,6 +5,7 @@
 #include "screens/gameboyscreen.h"
 #include "screens/minescreen.h"
 #include "screens/pa2screen.h"
+#include "screens/romlistscreen.h"
 #include "screens/settingsscreen.h"
 #include "screens/snakescreen.h"
 #include "screens/tetrisscreen.h"
@@ -22,9 +23,16 @@ static Screen *createGame(ReturnCallback rcb, HighScoreCallback hscb, uint32_t h
     return game;
 }
 
+// The first option lists the games on the SD card, the others are built in
+static Screen *createGameBoy(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option) {
+    if(option <= 1)
+        return new RomListScreen(rcb, hscb, highscore, option);
+    return new GameBoyScreen(rcb, hscb, highscore, option);
+}
+
 const ScreenInfo screenRegistry[] = {
     {SNAKESCREEN, "Snake", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
-    {GAMEBOYSCREEN, "Game Boy", 1, create<GameBoyScreen>, 2, {"Matrix Rain", "Color Test"}},
+    {GAMEBOYSCREEN, "Game Boy", 1, createGameBoy, 3, {"SD card", "Matrix Rain", "Color Test"}},
     {G2048SCREEN, "2048", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
     {TETRISSCREEN, "Tetris", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
     {MINESCREEN, "Minesweeper", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},

@@ -12,7 +12,10 @@ set(FLASH_SIZE 8388608)
 set(SAVE_AREA_SIZE 65536)
 # Saves of up to 8 Game Boy games, in front of it
 set(GAME_SAVE_AREA_SIZE 1114112)
-math(EXPR PICO_FLASH_SIZE_BYTES "${FLASH_SIZE} - ${SAVE_AREA_SIZE} - ${GAME_SAVE_AREA_SIZE}")
+# The Game Boy game that was copied from the SD card, in front of that. This
+# leaves 2 MB for the firmware.
+set(ROM_AREA_SIZE 5111808)
+math(EXPR PICO_FLASH_SIZE_BYTES "${FLASH_SIZE} - ${SAVE_AREA_SIZE} - ${GAME_SAVE_AREA_SIZE} - ${ROM_AREA_SIZE}")
 
 include($ENV{PICO_SDK_PATH}/external/pico_sdk_import.cmake)
 
@@ -40,6 +43,7 @@ add_executable(${PROJECT_NAME}
     src/engine/framebuffer.cpp
     src/engine/game.cpp
     src/engine/gamesave.cpp
+    src/engine/romstore.cpp
     src/engine/savedata.cpp
     src/engine/sound.cpp
     src/engine/storage.cpp
@@ -52,6 +56,7 @@ add_executable(${PROJECT_NAME}
     src/drivers/saveflash.cpp
     src/drivers/sdbus.cpp
     src/drivers/sdcard.cpp
+    src/drivers/usbstorage.cpp
     src/engine/tilemap.cpp
     src/engine/level.cpp
     ${SCREEN_SOURCES}
@@ -85,9 +90,17 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1
     SAVE_AREA_SIZE=${SAVE_AREA_SIZE}
     GAME_SAVE_AREA_SIZE=${GAME_SAVE_AREA_SIZE}
+    ROM_AREA_SIZE=${ROM_AREA_SIZE}
     LINKER_FLASH_SIZE=${PICO_FLASH_SIZE_BYTES}
     GAMETIGER_VERSION="${GAMETIGER_VERSION}"
     PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1
+    CFG_TUD_MSC=1
+    CFG_TUD_MSC_EP_BUFSIZE=2048
+)
+# usbstorage.cpp adds the SD card to the USB interfaces of the SDK
+target_link_options(${PROJECT_NAME} PRIVATE
+    LINKER:--wrap=tud_descriptor_device_cb
+    LINKER:--wrap=tud_descriptor_configuration_cb
 )
 
 pico_enable_stdio_usb(${PROJECT_NAME} 1)

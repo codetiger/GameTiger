@@ -74,6 +74,10 @@ static int findNewest(int slot, uint32_t gameId, GameSaveHeader &newest) {
     return result;
 }
 
+bool hasGameSaveSpace(uint32_t gameId) {
+    return findSlot(gameId) >= 0;
+}
+
 bool loadGameSave(uint32_t gameId, uint8_t *data, uint32_t size, uint8_t *clock) {
     int slot = findSlot(gameId);
     GameSaveHeader header;

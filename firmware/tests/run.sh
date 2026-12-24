@@ -47,17 +47,32 @@ for file in ff ffunicode; do
     ${CC:-cc} -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/$file.c -o "$BUILD/$file.o" &
     PIDS="$PIDS $!"
 done
-${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Isrc -Ithird_party -c tests/storage_test.cpp -o "$BUILD/storage_test.o" &
+${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Itests/host -Isrc -Ithird_party -c tests/storage_test.cpp -o "$BUILD/storage_test.o" &
+PIDS="$PIDS $!"
+${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -DGAMETIGER_VERSION='"v1.2.3"' -Itests/host -Isrc -Iassets -Ithird_party \
+    -c tests/usb_test.cpp -o "$BUILD/usb_test.o" &
+PIDS="$PIDS $!"
+# All in one file, so that it needs only one compiler run
+${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party \
+    -c tests/romlist_test.cpp -o "$BUILD/romlist_test.o" &
 PIDS="$PIDS $!"
 for file in drivers/sdcard engine/storage; do
     ${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Isrc -Ithird_party -c src/$file.cpp -o "$BUILD/$(basename $file).o" &
     PIDS="$PIDS $!"
 done
 wait_all $PIDS
-${CXX:-c++} $FLAGS "$BUILD/storage_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" -o "$BUILD/storage_test"
+${CXX:-c++} $FLAGS "$BUILD/romlist_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" -o "$BUILD/romlist_test" &
+PIDS="$!"
+${CXX:-c++} $FLAGS "$BUILD/usb_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" -o "$BUILD/usb_test" &
+PIDS="$PIDS $!"
+${CXX:-c++} $FLAGS "$BUILD/storage_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" -o "$BUILD/storage_test" &
+PIDS="$PIDS $!"
+wait_all $PIDS
 
 PIDS=""
 start storage "$BUILD/storage_test"
+start romlist "$BUILD/romlist_test"
+start usb "$BUILD/usb_test"
 start sound "$BUILD/sound_test"
 start screens "$BUILD/screens_test"
 start gamesave "$BUILD/gamesave_test"
@@ -74,5 +89,7 @@ if [ -n "$1" ]; then
     mkdir -p "$1"
     "$BUILD/games_test" "$1"
     "$BUILD/screens_test" "$1"
+    "$BUILD/romlist_test" "$1"
+    "$BUILD/usb_test" "$1"
     "$BUILD/sound_test" "$1"
 fi

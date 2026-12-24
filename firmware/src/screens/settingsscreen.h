@@ -5,6 +5,7 @@
 #include "engine/screen.h"
 #include "engine/storage.h"
 #include "engine/tilemap.h"
+#include "screens/usbscreen.h"
 
 class SettingsScreen : public Screen
 {
@@ -12,10 +13,11 @@ private:
     TileMap *bgLayer;
     enum {IDLE, CONFIRM, DONE} resetState;
     // Rows that can be changed
-    enum {VOLUME, MUSIC, RESET, ROW_COUNT};
+    enum {VOLUME, MUSIC, USB_STORAGE, RESET, ROW_COUNT};
     int selectedRow;
     Settings settings;
     StorageStatus storageStatus;
+    UsbScreen *usbScreen = NULL; // While it is open
 
     void drawRow(Display *display, int16_t y, const char *label, const char *value, bool selected = false);
     void changeRow(int direction);

@@ -18,6 +18,7 @@
 #define CMD_READ 17
 #define CMD_READ_MANY 18
 #define CMD_WRITE 24
+#define CMD_WRITE_MANY 25
 #define CMD_APP 55
 #define CMD_READ_OCR 58
 #define CMD_USE_CHECKSUMS 59
@@ -28,6 +29,9 @@
 #define RESPONSE_UNKNOWN_COMMAND 0x04
 
 #define DATA_START 0xfe
+// For writes of more than one sector
+#define DATA_START_MANY 0xfc
+#define DATA_STOP_MANY 0xfd
 
 static bool blockAddresses; // Cards of up to 2 GB count bytes instead
 static uint32_t sectorCount;
@@ -181,6 +185,13 @@ uint32_t sdGetSectorCount() {
     return sectorCount;
 }
 
+static void stopTransfer() {
+    uint8_t stop[7] = {0x40 | CMD_STOP, 0, 0, 0, 0, 0, 0xff};
+    stop[5] = checksum7(stop, 5);
+    sdBusTransfer(stop, NULL, sizeof(stop)); // Its last byte skips one that is not valid
+    readResponse();
+}
+
 // Returns how many sectors were read before an error
 static uint32_t tryRead(uint32_t sector, uint8_t *data, uint32_t count) {
     uint32_t done = 0;
@@ -189,30 +200,41 @@ static uint32_t tryRead(uint32_t sector, uint8_t *data, uint32_t count) {
             done++;
         if(count > 1) {
             // The card is still sending, so do not wait until it is ready
-            uint8_t stop[7] = {0x40 | CMD_STOP, 0, 0, 0, 0, 0, 0xff};
-            stop[5] = checksum7(stop, 5);
-            sdBusTransfer(stop, NULL, sizeof(stop)); // Its last byte skips one that is not valid
-            readResponse();
+            stopTransfer();
         }
     }
     release();
     return done;
 }
 
-static bool tryWrite(uint32_t sector, const uint8_t *data) {
-    bool ok = false;
-    if(sendCommand(CMD_WRITE, blockAddresses ? sector : sector * SD_SECTOR_SIZE) == 0) {
-        uint16_t crc = checksum16(data, SD_SECTOR_SIZE);
-        uint8_t begin[2] = {0xff, DATA_START}, end[2] = {(uint8_t)(crc >> 8), (uint8_t)crc};
-        sdBusTransfer(begin, NULL, sizeof(begin));
-        sdBusTransfer(data, NULL, SD_SECTOR_SIZE);
-        sdBusTransfer(end, NULL, sizeof(end));
-        ok = (receive() & 0x1f) == 0x05 && waitReady(WRITE_TIMEOUT_MS);
+static bool sendBlock(uint8_t token, const uint8_t *data) {
+    uint16_t crc = checksum16(data, SD_SECTOR_SIZE);
+    uint8_t begin[2] = {0xff, token}, end[2] = {(uint8_t)(crc >> 8), (uint8_t)crc};
+    sdBusTransfer(begin, NULL, sizeof(begin));
+    sdBusTransfer(data, NULL, SD_SECTOR_SIZE);
+    sdBusTransfer(end, NULL, sizeof(end));
+    return (receive() & 0x1f) == 0x05 && waitReady(WRITE_TIMEOUT_MS);
+}
+
+// Returns how many sectors were written before an error
+static uint32_t tryWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
+    uint32_t done = 0;
+    if(sendCommand(count > 1 ? CMD_WRITE_MANY : CMD_WRITE, blockAddresses ? sector : sector * SD_SECTOR_SIZE) == 0) {
+        while(done < count && sendBlock(count > 1 ? DATA_START_MANY : DATA_START, data + done * SD_SECTOR_SIZE))
+            done++;
+        if(count > 1 && done == count) {
+            uint8_t stop[2] = {DATA_STOP_MANY, 0xff};
+            sdBusTransfer(stop, NULL, sizeof(stop));
+        } else if(count > 1) {
+            waitReady(WRITE_TIMEOUT_MS);
+            stopTransfer();
+        }
         // Errors while it stores the data only show up here
-        ok = ok && sendCommand(CMD_STATUS, 0) == 0 && receive() == 0;
+        if(sendCommand(CMD_STATUS, 0) != 0 || receive() != 0)
+            done = 0;
     }
     release();
-    return ok;
+    return done;
 }
 
 bool sdRead(uint32_t sector, uint8_t *data, uint32_t count) {
@@ -232,11 +254,13 @@ bool sdRead(uint32_t sector, uint8_t *data, uint32_t count) {
 bool sdWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
     if(sector >= sectorCount || count > sectorCount - sector)
         return false;
-    for (; count > 0; sector++, data += SD_SECTOR_SIZE, count--) {
-        int attempt = 0;
-        while(!tryWrite(sector, data))
-            if(++attempt == ATTEMPTS)
-                return false;
+    for (int failures = 0; count > 0;) {
+        uint32_t done = tryWrite(sector, data, count);
+        sector += done;
+        data += done * SD_SECTOR_SIZE;
+        count -= done;
+        if(count > 0 && ++failures == ATTEMPTS)
+            return false;
     }
     return true;
 }

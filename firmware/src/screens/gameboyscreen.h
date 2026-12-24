@@ -37,7 +37,12 @@ private:
 
 public:
     GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
+    // Runs this game instead of a built-in one
+    GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint8_t option, const uint8_t *rom);
     ~GameBoyScreen();
+
+    // False if the game wants to save, but the space is used by other games
+    static bool canSave(const uint8_t *rom);
 
     // Used by the callbacks of the emulator
 
