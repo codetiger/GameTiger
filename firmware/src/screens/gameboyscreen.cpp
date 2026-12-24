@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "drivers/checksum.h"
 #include "drivers/keyboard.h"
 #include "engine/cardsave.h"
 #include "engine/crc32.h"
@@ -279,11 +280,11 @@ bool GameBoyScreen::loadSaveFile() {
     CardSaveResult result = loadCardSave(this->savePath, this->cartRam, this->cartRamSize, clock);
     if(result == CARD_SAVE_ERROR)
         return false;
-    uint32_t fileChecksum = crc32(this->cartRam, this->cartRamSize);
+    uint32_t fileChecksum = fastCrc32(this->cartRam, this->cartRamSize);
     if(!loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
         return true;
     // The player may have copied a different one to the card
-    bool different = result == CARD_SAVE_LOADED && crc32(this->cartRam, this->cartRamSize) != fileChecksum;
+    bool different = result == CARD_SAVE_LOADED && fastCrc32(this->cartRam, this->cartRamSize) != fileChecksum;
     if((!different || keepOldCardSave(this->savePath)) && this->storeSaveFile())
         printf("[GameBoyScreen] Moved the save to the SD card\n");
     return true;

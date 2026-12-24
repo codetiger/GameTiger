@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "drivers/checksum.h"
 #include "drivers/saveflash.h"
 #include "engine/crc32.h"
 
@@ -66,7 +67,7 @@ static int findNewest(int slot, uint32_t gameId, GameSaveHeader &newest) {
         GameSaveHeader header;
         if(!readHeader(slot, copy, header) || header.gameId != gameId || (result >= 0 && header.sequence < newest.sequence))
             continue;
-        if(crc32(readGameSector(firstSector(slot, copy) + 1), header.size) != header.dataChecksum)
+        if(fastCrc32(readGameSector(firstSector(slot, copy) + 1), header.size) != header.dataChecksum)
             continue;
         newest = header;
         result = copy;
@@ -126,7 +127,7 @@ bool storeGameSave(uint32_t gameId, const uint8_t *data, uint32_t size, const ui
             writeGamePage(dataSector, page, data + start + page * SAVE_PAGE_SIZE);
     }
 
-    GameSaveHeader header = {HEADER_MAGIC, 0, newestCopy >= 0 ? newest.sequence + 1 : 1, gameId, size, crc32(data, size), {}};
+    GameSaveHeader header = {HEADER_MAGIC, 0, newestCopy >= 0 ? newest.sequence + 1 : 1, gameId, size, fastCrc32(data, size), {}};
     memcpy(header.clock, clock, GAME_CLOCK_SIZE);
     header.checksum = headerChecksum(header);
     uint8_t page[SAVE_PAGE_SIZE];

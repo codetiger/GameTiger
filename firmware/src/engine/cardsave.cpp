@@ -4,6 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
+#include "drivers/checksum.h"
 #include "engine/crc32.h"
 #include "engine/gamesave.h"
 #include "fatfs/ff.h"
@@ -137,7 +138,7 @@ bool storeCardSave(const char *path, const uint8_t *data, uint32_t size, const u
     memset(&header, 0, sizeof(header));
     header.magic = JOURNAL_MAGIC;
     header.size = size + clockSize;
-    header.dataChecksum = crc32((const uint8_t*)&clockData, clockSize, crc32(data, size));
+    header.dataChecksum = fastCrc32((const uint8_t*)&clockData, clockSize, fastCrc32(data, size));
     strcpy(header.path, path);
     header.checksum = headerChecksum(header);
     ok = f_lseek(&file, SECTOR) == FR_OK && writeAll(file, data, size) && writeAll(file, &clockData, clockSize) && f_sync(&file) == FR_OK;
@@ -165,7 +166,7 @@ static bool copyJournal(FIL *files, uint8_t *buffer, const JournalHeader &header
     for (uint32_t done = 0; ok && done < header.size;) {
         uint32_t size = header.size - done < SECTOR ? header.size - done : SECTOR;
         ok = readAll(files[0], buffer, size) && (path == NULL || writeAll(files[1], buffer, size));
-        checksum = crc32(buffer, size, checksum);
+        checksum = fastCrc32(buffer, size, checksum);
         done += size;
     }
     if(path != NULL)

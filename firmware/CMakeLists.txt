@@ -54,6 +54,7 @@ add_executable(${PROJECT_NAME}
     src/engine/image.cpp
     src/drivers/audio.cpp
     src/drivers/battery.cpp
+    src/drivers/checksum.cpp
     src/drivers/keyboard.cpp
     src/drivers/saveflash.cpp
     src/drivers/sdbus.cpp
