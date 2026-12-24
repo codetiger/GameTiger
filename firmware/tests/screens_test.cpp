@@ -33,6 +33,8 @@
 #include "walnut-cgb/walnut_cgb.h"
 
 #include "gameflash.h"
+#include "gbgames/colortest.h"
+#include "gbgames/demo.h"
 
 #define CHECK(condition) \
     do { if(!(condition)) { printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
@@ -47,11 +49,12 @@ uint16_t getTimeDiffMS(timetype start) { return 0; }
 static size_t freeMemory = 64 * 1024;
 size_t getFreeMemory() { return freeMemory; }
 
-// Built-in games do not use the SD card. romlist_test.cpp runs those that do.
-CardSaveResult loadCardSave(const char *, uint8_t *, uint32_t, uint8_t *) { abort(); }
-bool storeCardSave(const char *, const uint8_t *, uint32_t, const uint8_t *) { abort(); }
+// The card fails when a game saves, so the saves go to the flash. romlist_test.cpp
+// runs games with a card that works.
+CardSaveResult loadCardSave(const char *, uint8_t *, uint32_t, uint8_t *) { return CARD_SAVE_NONE; }
+bool storeCardSave(const char *, const uint8_t *, uint32_t, const uint8_t *) { return false; }
 bool keepOldCardSave(const char *) { abort(); }
-StorageStatus openStorage() { abort(); }
+StorageStatus openStorage() { return STORAGE_NO_CARD; }
 
 // Replaces screens/registry.cpp
 const ScreenInfo screenRegistry[] = {
@@ -184,7 +187,7 @@ static void run(GameBoyScreen &screen, int frames) {
 static void testGameBoy() {
     exits = 0;
     {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        GameBoyScreen screen(onReturn, onHighScore, 1, matrixrain_gb, "/saves/Test.sav");
         run(screen, 600);
         CHECK(screen.errorText == NULL && display.hasPicture());
         CHECK(countPixels(BLACKCOLOR) < DISPLAY_WIDTH * DISPLAY_HEIGHT);
@@ -232,7 +235,7 @@ static void testGameBoy() {
 
     // An error in a game shows a text, and Select goes back
     exits = 0;
-    GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+    GameBoyScreen screen(onReturn, onHighScore, 1, matrixrain_gb, "/saves/Test.sav");
     run(screen, 10);
     std::vector<uint8_t> broken(32768, 0xd3); // Not an opcode
     screen.gb->rom = broken.data();
@@ -268,13 +271,13 @@ static std::vector<uint8_t> makeCartridge(const uint8_t *game, uint8_t type, uin
 
 static void testSaves() {
     memset(gameFlash, 0xff, sizeof(gameFlash));
-    const uint8_t *game = GameBoyScreen(onReturn, onHighScore, 0, 3).rom;
+    const uint8_t *game = colortest_gbc;
     std::vector<uint8_t> first = makeCartridge(game, 0x1b, 2, 'A'), second = makeCartridge(game, 0x1b, 3, 'B');
     std::vector<uint8_t> noBattery = makeCartridge(game, 0x1a, 2, 'C'), clock = makeCartridge(game, 0x10, 3, 'D');
 
     // Starts a game, checks a byte of its save memory, changes it and leaves
     auto play = [](std::vector<uint8_t> &rom, uint8_t expected, uint8_t value, int frames) {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         screen.rom = rom.data();
         run(screen, 1);
         CHECK(screen.errorText == NULL && screen.cartRam[0x1234] == expected);
@@ -293,7 +296,7 @@ static void testSaves() {
 
     {
         // The power can go off a second after the last change
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         screen.rom = first.data();
         run(screen, 1);
         gameErases = 0;
@@ -335,7 +338,7 @@ static void testSaves() {
 
     // The clock of a cartridge continues
     for (int i = 0; i < 3; i++) {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         screen.rom = clock.data();
         run(screen, 1);
         CHECK(screen.gb->rtc_real.reg.hour == 5 * i);
@@ -347,7 +350,7 @@ static void testSaves() {
 static void testGameBoyColor(const char *folder) {
     {
         // cgb-acid2 draws a face that is only right if all parts of the picture are
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         run(screen, 60);
         CHECK(screen.errorText == NULL && screen.gb->cgb.cgbMode);
         if(folder != NULL) {
@@ -373,7 +376,7 @@ static void testGameBoyColor(const char *folder) {
 
     // Every change of a bank changes what the emulator reads and writes
     {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         std::vector<uint8_t> rom = makeCartridge(screen.rom, 0x1b, 3, 'E');
         rom.resize(8 * 0x4000);
         rom[0x148] = 2;
@@ -404,7 +407,7 @@ static void testGameBoyColor(const char *folder) {
 
     // Clock registers that do not exist are not accessed
     {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         run(screen, 1);
         gb_s *gb = screen.gb;
         gb->mbc = 3;
@@ -423,7 +426,7 @@ static void testGameBoyColor(const char *folder) {
     // A game that waits for an interrupt that can not come can still be left
     for (uint8_t lcd : {0x00, 0x80}) {
         exits = 0;
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         run(screen, 10);
         std::vector<uint8_t> halted(32768, 0x76);
         screen.gb->rom = halted.data();
@@ -445,7 +448,7 @@ static void testGameBoyColor(const char *folder) {
         {3, 64, true}, {3, 4, true}, {3, 1, false}, {5, 64, true}, {5, 20, true}, {5, 4, false}, {4, 64, false},
     };
     for (auto &layout : layouts) {
-        GameBoyScreen screen(onReturn, onHighScore, 0, 3);
+        GameBoyScreen screen(onReturn, onHighScore, 1, colortest_gbc, "/saves/Test.sav");
         std::vector<uint8_t> rom = makeCartridge(screen.rom, 0x1b, layout.saveCode, 'A');
         screen.rom = rom.data();
         freeMemory = layout.heap * 1024;

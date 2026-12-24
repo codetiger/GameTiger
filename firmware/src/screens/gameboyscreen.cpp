@@ -38,14 +38,6 @@ void __not_in_flash("gb") __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_
 #define WALNUT_GB_FAST_DATA __not_in_flash("gbdata")
 #include "walnut-cgb/walnut_cgb.h"
 
-#include "screens/gbgames/colortest.h"
-#include "screens/gbgames/demo.h"
-
-// In the order of the options in registry.cpp, after the one for the SD card
-#define FIRST_GAME_OPTION 2
-static const uint8_t *const games[] = {matrixrain_gb, colortest_gbc};
-#define GAME_COUNT (sizeof(games) / sizeof(games[0]))
-
 // Position in a ROM of the flag of games that use the Game Boy Color
 #define ROM_COLOR_FLAG 0x143
 #define ROM_CARTRIDGE_TYPE 0x147
@@ -154,16 +146,10 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
     }
 }
 
-GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : GameBoyScreen(rcb, hscb, option, games[option >= FIRST_GAME_OPTION && option < FIRST_GAME_OPTION + GAME_COUNT ? option - FIRST_GAME_OPTION : 0], NULL) {
-}
-
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
     : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
-    if(savePath != NULL) {
-        this->savePath = new char[strlen(savePath) + 1];
-        strcpy(this->savePath, savePath);
-    }
+    this->savePath = new char[strlen(savePath) + 1];
+    strcpy(this->savePath, savePath);
 }
 
 static bool isClockType(uint8_t type) {
@@ -260,9 +246,7 @@ void GameBoyScreen::loadSave() {
         return;
     this->gameId = getGameId(this->rom);
     static_assert(sizeof(this->gb->rtc_real.bytes) == GAME_CLOCK_SIZE);
-    if(this->savePath == NULL)
-        loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes);
-    else if(!this->loadSaveFile())
+    if(!this->loadSaveFile())
         // Starting without the save would replace it
         this->fail("Cannot read the save of this game");
 }
@@ -294,7 +278,7 @@ bool GameBoyScreen::storeSaveFile() {
 void GameBoyScreen::save() {
     static const uint8_t noClock[GAME_CLOCK_SIZE] = {};
     // Try again with a card that was taken out and put back
-    bool ok = this->savePath != NULL && (this->storeSaveFile() || (openStorage() == STORAGE_READY && this->storeSaveFile()));
+    bool ok = this->storeSaveFile() || (openStorage() == STORAGE_READY && this->storeSaveFile());
     if(!ok)
         ok = storeGameSave(this->gameId, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : noClock);
     this->saveFailed = !ok;

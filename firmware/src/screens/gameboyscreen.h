@@ -22,7 +22,7 @@ private:
 
     // Only for games that keep their memory without power
     bool hasBattery = false, hasClock = false;
-    char *savePath = NULL; // On the SD card, or NULL for built-in games
+    char *savePath; // On the SD card
     bool saveFailed = false;
     uint32_t gameId = 0, cartRamSize = 0;
     uint16_t quietTime = 0; // Since the last change of the memory
@@ -40,8 +40,6 @@ private:
     void fail(const char *text);
 
 public:
-    GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
-    // Runs this game of the SD card instead of a built-in one
     GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint8_t option, const uint8_t *rom, const char *savePath);
     ~GameBoyScreen();
 

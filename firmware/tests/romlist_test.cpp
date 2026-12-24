@@ -32,6 +32,7 @@
     do { if(!(condition)) { fprintf(stderr, "%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
 
 #include "gameflash.h"
+#include "gbgames/demo.h"
 #include "simcard.h"
 
 // Replaces engine/common.cpp
