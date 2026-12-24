@@ -9,7 +9,6 @@
 AboutScreen::AboutScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::ABOUTSCREEN, rcb, hscb, option) {
     printf("[AboutScreen] loading...\n");
-    this->scroll = 0;
 
     uint16_t tileWidth = 40, tileHeight = 48;
     uint8_t xCount = (DISPLAY_WIDTH / tileWidth);
@@ -23,29 +22,22 @@ AboutScreen::~AboutScreen() {
 }
 
 void AboutScreen::update(uint16_t deltaTimeMS) {
-    uint16_t timeDiff = getTimeDiffMS(this->lastUpdate);
-    if(timeDiff > 20) {
-        this->scroll++;
-        if(this->scroll >= 1000)
-            this->scroll = 0;
-        this->lastUpdate = getTime();
-    }
+    // Moves by one pixel every 33 ms
+    this->scrollTime += deltaTimeMS;
+    this->scroll = (this->scroll + this->scrollTime / 33) % 1000;
+    this->scrollTime %= 33;
 }
 
 void AboutScreen::draw(Display *display) {
     this->bgLayer->draw(display, 0, 0);
 
-    int16_t y = DISPLAY_HEIGHT;
-    for (int i = 0; i < 10; i++) {
-        std::string title = aboutText[i][0];
-        drawTextCentered(display, title, y - scroll, 2);
+    int y = DISPLAY_HEIGHT - this->scroll;
+    for (auto &section : aboutText) {
+        drawTextCentered(display, section[0], y, 2);
         y += 36;
-        for (int j = 1; j < 5; j++) {
-            std::string text = aboutText[i][j];
-            if(text.length() > 0) {
-                drawTextCentered(display, text, y - scroll);
-                y += 24;
-            }
+        for (int i = 1; i < LINES && section[i] != NULL; i++) {
+            drawTextCentered(display, section[i], y);
+            y += 24;
         }
         y += 48;
     }

@@ -26,6 +26,7 @@ constexpr uint8_t KEY_SELECT_PIN = 9;
 constexpr uint8_t AUDIO_PIN = 5;
 
 // Battery
+#define ENABLE_BATTERY_MONITOR
 constexpr uint8_t BATTERY_VSYS_PIN = 26;
 constexpr uint8_t BATTERY_POWER_PIN = 16;
 // The battery voltage is halved by two 100K resistors before it reaches the ADC

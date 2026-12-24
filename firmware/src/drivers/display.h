@@ -106,7 +106,6 @@ private:
     void sendData(const uint8_t cmd, const uint8_t data);
     void sendData(const uint8_t cmd);
     void setWindow(const uint16_t x, const uint16_t y, const uint16_t width, const uint16_t height);
-    void setCursor(const uint16_t x, const uint16_t y);
 
     void initHardware();
     void reset();
@@ -143,7 +142,7 @@ public:
 
     void clear(Color c);
     void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255);
-    void drawBitmapRow(Vec2 pos, int width, Color *c);
+    void drawBitmapRow(Vec2 pos, int width, const Color *c);
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255);
     void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255);
     void vLine(Vec2 pos, int height, const Color &c, uint8_t alpha = 255);

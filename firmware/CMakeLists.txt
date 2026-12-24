@@ -36,6 +36,7 @@ file(GLOB SCREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/screens
 
 add_executable(${PROJECT_NAME} 
     src/engine/assets.cpp
+    src/engine/batteryicon.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
     src/engine/game.cpp
@@ -54,6 +55,10 @@ add_executable(${PROJECT_NAME}
     src/main.cpp
 )
 
+# Only for our own files, as the SDK is built as part of the same target
+get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
+set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
+
 if(GAMETIGER_ENABLE_LORA)
     target_sources(${PROJECT_NAME} PRIVATE
         src/drivers/lora/sx126x_hal.cpp
@@ -67,17 +72,14 @@ pico_sdk_init()
 target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
 target_link_libraries(${PROJECT_NAME} 
     pico_stdlib 
-    pico_multicore 
     pico_rand
     hardware_spi 
-    hardware_i2c 
     hardware_pwm 
     hardware_adc 
     hardware_dma 
     hardware_flash 
     pico_flash
     hardware_sync
-    hardware_pll
 )
 target_compile_definitions(${PROJECT_NAME} PRIVATE
     RP2040=1

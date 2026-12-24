@@ -1,0 +1,182 @@
+// Checks the frame buffer, the menu and the Game Boy screen on a computer.
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <memory>
+#include <vector>
+
+#include <setjmp.h>
+#include <string_view>
+
+// The tests look at the inside of the screens
+#define private public
+#define protected public
+#include "drivers/keyboard.h"
+#include "screens/aboutscreen.h"
+#include "screens/gameboyscreen.h"
+#include "screens/menuscreen.h"
+#include "screens/registry.h"
+#undef private
+#undef protected
+
+// Only the types of the emulator, with the same settings as in gameboyscreen.cpp
+#define ENABLE_SOUND 0
+#define ENABLE_LCD 1
+#define PEANUT_GB_HEADER_ONLY
+#include "peanut-gb/peanut_gb.h"
+
+#define CHECK(condition) \
+    do { if(!(condition)) { printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
+
+#define FRAME_MS 17
+
+// Replaces engine/common.cpp
+timetype getTime() { return 0; }
+uint16_t getTimeDiffMS(timetype start) { return 0; }
+size_t getFreeMemory() { return 64 * 1024; }
+
+// Replaces screens/registry.cpp
+const ScreenInfo screenRegistry[] = {
+    {SNAKESCREEN, "Snake", 0, NULL, 0, {}},
+    {TETRISSCREEN, "Tetris", 3, NULL, 3, {"Easy", "Medium", "Hard"}},
+};
+const uint8_t screenCount = 2;
+
+static Display display;
+static int exits;
+static void onReturn(int8_t, uint8_t) { exits++; }
+static void onHighScore(uint32_t) {}
+
+static int countPixels(Color color) {
+    int count = 0;
+    for (int y = 0; y < DISPLAY_HEIGHT; y++)
+        for (int x = 0; x < DISPLAY_WIDTH; x++)
+            count += display.getPixel(x, y).value == color.value;
+    return count;
+}
+
+static void testFrameBuffer() {
+    // An outline lies inside of its area, also at the edges of the screen
+    const Rect2 areas[] = {Rect2(0, 0, 16, 16), Rect2(304, 224, 16, 16), Rect2(100, 50, 40, 10), Rect2(5, 5, 1, 1)};
+    for (const Rect2 &area : areas) {
+        display.clear(BLACKCOLOR);
+        display.rect(area, WHITECOLOR);
+        int right = area.x + area.w - 1, bottom = area.y + area.h - 1;
+        for (int y = 0; y < DISPLAY_HEIGHT; y++)
+            for (int x = 0; x < DISPLAY_WIDTH; x++) {
+                bool inside = x >= area.x && x <= right && y >= area.y && y <= bottom;
+                bool edge = x == area.x || x == right || y == area.y || y == bottom;
+                CHECK(display.getPixel(x, y).value == (inside && edge ? 0xffff : 0));
+            }
+    }
+    display.clear(BLACKCOLOR);
+    display.rect(Rect2(5, 5, 0, 10), WHITECOLOR);
+    CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT);
+
+    // Areas are cut off at each side of the screen
+    struct { Rect2 area; int pixels; } cuts[] = {
+        {Rect2(-10, 20, 30, 5), 20 * 5}, {Rect2(310, 20, 30, 5), 10 * 5}, {Rect2(20, -3, 5, 10), 5 * 7},
+        {Rect2(20, 235, 50, 10), 50 * 5}, {Rect2(-20, 0, 20, 10), 0}, {Rect2(320, 0, 20, 10), 0},
+        {Rect2(-5, -5, 400, 300), DISPLAY_WIDTH * DISPLAY_HEIGHT},
+    };
+    for (auto &cut : cuts)
+        for (int alpha : {255, 128}) {
+            display.clear(BLACKCOLOR);
+            display.fillRect(cut.area, WHITECOLOR, alpha);
+            CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT - cut.pixels);
+        }
+    for (Vec2 pos : {Vec2(-1, 0), Vec2(320, 0), Vec2(0, -1), Vec2(0, 240)})
+        display.setPixel(pos, WHITECOLOR);
+}
+
+static void testMenu() {
+    // The last option stays selected
+    CHECK(MenuScreen(onReturn, onHighScore, 1, 3).currentOptionItem == 3);
+    CHECK(MenuScreen(onReturn, onHighScore, 1, 0).currentOptionItem == 1);
+    CHECK(MenuScreen(onReturn, onHighScore, 1, 9).currentOptionItem == 3);
+    CHECK(MenuScreen(onReturn, onHighScore, 0, 1).currentOptionItem == 1);
+}
+
+static void testAbout() {
+    AboutScreen about(onReturn, onHighScore, 0, 1);
+    for (int i = 0; i < 2100; i++) {
+        about.update(FRAME_MS);
+        if(i % 20 == 0)
+            about.draw(&display);
+    }
+    CHECK(about.scroll == 2100 * FRAME_MS / 33 % 1000);
+}
+
+static void run(GameBoyScreen &screen, int frames) {
+    for (int i = 0; i < frames; i++) {
+        screen.update(FRAME_MS);
+        screen.draw(&display);
+    }
+}
+
+static void testGameBoy() {
+    exits = 0;
+    {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 1);
+        run(screen, 600);
+        CHECK(screen.errorText == NULL && display.activeWidth < DISPLAY_WIDTH);
+        CHECK(countPixels(BLACKCOLOR) < DISPLAY_WIDTH * DISPLAY_HEIGHT);
+
+        // Whatever the battery icon left behind is removed
+        display.fillRect(Rect2(280, 6, 40, 16), REDCOLOR);
+        run(screen, 2);
+        for (int y = 0; y < 24; y++)
+            for (int x = 280; x < DISPLAY_WIDTH; x++)
+                CHECK(display.getPixel(x, y).value != REDCOLOR.value);
+
+        // Each key changes only its own button
+        auto &joypad = screen.gb->direct.joypad_bits;
+        uint8_t all = screen.gb->direct.joypad;
+        screen.keyPressed(KEY_UP);
+        CHECK(joypad.up == 0 && joypad.down == 1);
+        screen.keyPressed(KEY_DOWN);
+        screen.keyReleased(KEY_UP);
+        CHECK(joypad.up == 1 && joypad.down == 0);
+        screen.keyReleased(KEY_DOWN);
+        for (uint8_t key = 0; key < KEY_COUNT; key++) {
+            screen.keyPressed(key);
+            CHECK((key == KEY_LEFT) == (joypad.left == 0) && (key == KEY_RIGHT) == (joypad.right == 0));
+            CHECK((key == KEY_A) == (joypad.a == 0) && (key == KEY_B) == (joypad.b == 0));
+            CHECK((key == KEY_START) == (joypad.start == 0) && (key == KEY_SELECT) == (joypad.select == 0));
+            screen.keyReleased(key);
+            CHECK(screen.gb->direct.joypad == all);
+        }
+
+        // Holding Start and Select leaves the game
+        screen.keyPressed(KEY_START);
+        screen.keyPressed(KEY_SELECT);
+        run(screen, 30);
+        CHECK(exits == 0);
+        run(screen, 30);
+        CHECK(exits > 0);
+    }
+    CHECK(display.activeX == 0 && display.activeWidth == DISPLAY_WIDTH);
+
+    // An error in a game shows a text, and Select goes back
+    exits = 0;
+    GameBoyScreen screen(onReturn, onHighScore, 0, 1);
+    run(screen, 10);
+    std::vector<uint8_t> broken(32768, 0xd3); // Not an opcode
+    screen.rom = broken.data();
+    run(screen, 10);
+    CHECK(screen.errorText != NULL && screen.gb == NULL && display.activeWidth == DISPLAY_WIDTH);
+    screen.keyPressed(KEY_A);
+    screen.keyReleased(KEY_A);
+    CHECK(exits == 0);
+    screen.keyPressed(KEY_SELECT);
+    CHECK(exits == 1);
+}
+
+int main() {
+    testFrameBuffer();
+    testMenu();
+    testAbout();
+    testGameBoy();
+    printf("Screens passed\n");
+    return 0;
+}

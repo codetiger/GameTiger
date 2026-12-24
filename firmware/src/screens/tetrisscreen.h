@@ -1,6 +1,6 @@
 #pragma once
 
-#include <string.h>
+#include <utility>
 
 #include "engine/game.h"
 
@@ -17,106 +17,52 @@ enum BLOCKTYPE {
 #define BLOCK_SIZE 4
 #define totalBlockTypes 7
 
-struct Block{
-    bool cells[16];
-    uint8_t size;
-    BLOCKTYPE type;
-    
-    Block() {
-        size = 4;
-        bool ca[16] = {
-            0, 0, 0, 0,
-            0, 0, 0, 0,
-            0, 0, 0, 0,
-            0, 0, 0, 0
+struct Block {
+    bool cells[BLOCK_SIZE * BLOCK_SIZE] = {};
+    uint8_t size = BLOCK_SIZE; // Turning moves the cells within a square of this size
+    BLOCKTYPE type = T_BLOCK;
+
+    Block() {}
+
+    Block(BLOCKTYPE t) : type(t) {
+        static constexpr struct { uint8_t size; const char *cells; } shapes[totalBlockTypes] = {
+            {3, "###."
+                ".#.."}, // T
+            {4, "#..."
+                "#..."
+                "#..."
+                "#..."}, // I
+            {2, "##.."
+                "##.."}, // O
+            {3, ".#.."
+                ".#.."
+                "##.."}, // J
+            {3, "#..."
+                "#..."
+                "##.."}, // L
+            {3, "##.."
+                ".##."}, // Z
+            {3, ".##."
+                "##.."}, // S
         };
-        memcpy(cells, ca, sizeof(ca));
+        this->size = shapes[t - 1].size;
+        const char *shape = shapes[t - 1].cells;
+        for (int i = 0; shape[i] != 0; i++)
+            this->cells[i] = shape[i] == '#';
     }
 
-    Block(BLOCKTYPE t) {
-        type = t; 
-        if(type == T_BLOCK) {
-            size = 3;
-            bool ca[16] = {
-                1, 1, 1, 0,
-                0, 1, 0, 0,
-                0, 0, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == I_BLOCK) {
-            size = 4;
-            bool ca[16] = {
-                1, 0, 0, 0,
-                1, 0, 0, 0,
-                1, 0, 0, 0,
-                1, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == O_BLOCK) {
-            size = 2;
-            bool ca[16] = {
-                1, 1, 0, 0,
-                1, 1, 0, 0,
-                0, 0, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == J_BLOCK) {
-            size = 3;
-            bool ca[16] = {
-                0, 1, 0, 0,
-                0, 1, 0, 0,
-                1, 1, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == L_BLOCK) {
-            size = 3;
-            bool ca[16] = {
-                1, 0, 0, 0,
-                1, 0, 0, 0,
-                1, 1, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == Z_BLOCK) {
-            size = 3;
-            bool ca[16] = {
-                1, 1, 0, 0,
-                0, 1, 1, 0,
-                0, 0, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        } else if(type == S_BLOCK) {
-            size = 3;
-            bool ca[16] = {
-                0, 1, 1, 0,
-                1, 1, 0, 0,
-                0, 0, 0, 0,
-                0, 0, 0, 0
-            };
-            memcpy(cells, ca, sizeof(ca));
-        }
-    }
-    
     void rotate() {
         //Transpose
         for (int r = 0; r < size; r++) {
             for (int c = r; c < size; c++) {
-                int temp = cells[r * BLOCK_SIZE + c];
-                cells[r * BLOCK_SIZE + c] = cells[c * BLOCK_SIZE + r];
-                cells[c * BLOCK_SIZE + r] = temp;
+                std::swap(cells[r * BLOCK_SIZE + c], cells[c * BLOCK_SIZE + r]);
             }
         }
 
         //Reverse elements on row order
         for (int r = 0; r < size; r++) {
             for (int c = 0; c < size/2; c++) {
-                int temp = cells[r * BLOCK_SIZE + c];
-                cells[r * BLOCK_SIZE + c] = cells[r * BLOCK_SIZE + (size-c-1)];
-                cells[r * BLOCK_SIZE + (size-c-1)] = temp;
+                std::swap(cells[r * BLOCK_SIZE + c], cells[r * BLOCK_SIZE + (size-c-1)]);
             }
         }
     }
@@ -142,7 +88,7 @@ private:
 
         Color(25, 135, 212),
         Color(243, 164, 141),
-        Color(169, 238, 88),
+        Color(30, 130, 76),
         Color(173, 239, 89),
     };
 

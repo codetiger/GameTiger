@@ -15,26 +15,15 @@ typedef struct Color {
         } Colors;
     };
 
-    Color() {
-        Colors.red = 0; Colors.green = 0; Colors.blue = 0;
-    }
+    constexpr Color() : value(0) {}
 
-    Color(uint8_t r, uint8_t g, uint8_t b) {
-        Colors.red = r >> 3; Colors.green = g >> 2; Colors.blue = b >> 3;
-    }
+    // Red is in the lowest bits, as in Colors
+    constexpr Color(uint8_t r, uint8_t g, uint8_t b) : value((r >> 3) | (g >> 2) << 5 | (b >> 3) << 11) {}
 
-    Color(uint16_t v) {
-        value = v;
-    }
+    constexpr Color(uint16_t v) : value(v) {}
 
-    Color(uint32_t v) {
-        uint8_t r = (v & 0xFF0000) >> 16;
-        uint8_t g = (v & 0x00FF00) >> 8;
-        uint8_t b = (v & 0x0000FF) >> 0;
-        Colors.red = r >> 3; 
-        Colors.green = g >> 2; 
-        Colors.blue = b >> 3;
-    }
+    // From 0xRRGGBB
+    constexpr Color(uint32_t v) : Color((uint8_t)(v >> 16), (uint8_t)(v >> 8), (uint8_t)v) {}
 
     Color& operator=(const uint16_t &v) {
         value = v;

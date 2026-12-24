@@ -8,8 +8,6 @@
 class SettingsScreen : public Screen
 {
 private:
-    uint16_t scroll;
-    timetype lastUpdate;    
     TileMap *bgLayer;
     enum {IDLE, CONFIRM, DONE} resetState;
     // Rows that can be changed
@@ -23,7 +21,7 @@ public:
     SettingsScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~SettingsScreen();
 
-    void update(uint16_t deltaTimeMS);
+    void update(uint16_t deltaTimeMS) {}
     void draw(Display *display);
     void keyPressed(uint8_t key);
 };

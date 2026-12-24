@@ -8,19 +8,18 @@
 #include "engine/tilemap.h"
 
 enum GameItemState {IDLE, MOVING, HIT, DISAPPEAR};
-enum GameItemMoveType {STATIC_MT, HORIZONTAL_MT, VERTICAL_MT};
+enum GameItemMoveType {STATIC_MT, HORIZONTAL_MT};
 enum GameItemType {FRIEND, ENEMY};
 
 struct GameItem {
     uint8_t width, height;
     uint8_t speed;
-    int8_t deltaHealth, deltaScore;
     Image *sprite;
     GameItemType type;
     GameItemMoveType movementType;
     GameItemState state;
     uint8_t numIdleFrames, numHitFrames, numRunFrames;
-    uint16_t *idleSeq, *hitSeq, *runSeq;
+    const uint16_t *idleSeq, *hitSeq, *runSeq;
 
     bool direction;
     uint8_t curFrameIndex;
@@ -35,7 +34,7 @@ struct Hero {
     Image *sprite;
     HeroState state;
     uint8_t numStandingFrames, numHurtFrames, numWalkFrames, jumpFrame, fallFrame, numDoubleJumpFrames;
-    uint16_t *standingSeq, *hurtSeq, *walkSeq, *doubleJumpSeq;
+    const uint16_t *standingSeq, *hurtSeq, *walkSeq, *doubleJumpSeq;
 
     bool direction;
     uint8_t curFrameIndex, inertia;
@@ -54,7 +53,6 @@ private:
     // the last two steps.
     static constexpr uint16_t STEP_MS = 52;
     uint16_t stepTime;
-    bool started;
     std::vector<GameItem> gameItems;
 
     const uint8_t JUMPINERTIA = 6;
@@ -69,7 +67,7 @@ private:
     void step();
     int16_t between(uint16_t prev, uint16_t current);
 public:
-    Hero hero;
+    Hero hero = {};
 
     Level();
     ~Level();
@@ -80,6 +78,8 @@ public:
     void setGameLayer(Image *sprite, uint8_t xCount, uint8_t yCount, uint16_t *ts, uint16_t emptyTileIndex);
     void addGameItem(GameItem &gi);
 
+    // Call this once the hero and all items are in place
+    void start();
     void update(uint16_t deltaTimeMS);
     // True once the hero was hit and has fallen off the level
     bool isHeroLost();

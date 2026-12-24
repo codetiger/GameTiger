@@ -113,17 +113,15 @@ void Display::reset() {
 }
 
 void Display::setWindow(const uint16_t sx, const uint16_t sy, const uint16_t ex, const uint16_t ey){
-    uint8_t buf1[] = {sx >> 8, sx & 0xFF, (ex-1) >> 8, (ex-1) & 0xFF};
+    // The controller wants the last column and row, high byte first
+    const uint16_t lastX = ex - 1, lastY = ey - 1;
+    uint8_t buf1[] = {(uint8_t)(sx >> 8), (uint8_t)sx, (uint8_t)(lastX >> 8), (uint8_t)lastX};
     this->sendData(ST7789_CASET, buf1);
 
-    uint8_t buf2[] = {sy >> 8, sy & 0xFF, (ey-1) >> 8, (ey-1) & 0xFF};
+    uint8_t buf2[] = {(uint8_t)(sy >> 8), (uint8_t)sy, (uint8_t)(lastY >> 8), (uint8_t)lastY};
     this->sendData(ST7789_RASET, buf2);
 
     this->sendData(ST7789_RAMWR);
-}
-
-void Display::setCursor(const uint16_t x, const uint16_t y) {
-    this->setWindow(x, y, x+1, y+1);
 }
 
 void Display::sendData(const uint8_t cmd, const uint8_t data) {
@@ -231,7 +229,7 @@ void Display::setPixel(Vec2 pos, const Color &c, uint8_t alpha) {
     this->frameBuffer->setPixel(pos, c, alpha);
 }
 
-void Display::drawBitmapRow(Vec2 pos, int width, Color *c) {
+void Display::drawBitmapRow(Vec2 pos, int width, const Color *c) {
     this->frameBuffer->drawBitmapRow(pos, width, c);
 }
 

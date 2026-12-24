@@ -9,8 +9,6 @@
 #define DISPLAY_WIDTH 320
 #define DISPLAY_HEIGHT 240
 
-#define ENABLE_BATTERY_MONITOR
-
 using timetype = uint32_t;
 
 timetype getTime();
@@ -20,9 +18,9 @@ uint16_t getTimeDiffMS(timetype start);
 // check this before large allocations.
 size_t getFreeMemory();
 
-extern Color BLACKCOLOR;
-extern Color WHITECOLOR;
-extern Color REDCOLOR;
-extern Color GREENCOLOR;
+constexpr Color BLACKCOLOR = Color((uint16_t)0x0);
+constexpr Color WHITECOLOR = Color((uint16_t)0xffff);
+constexpr Color REDCOLOR = Color(255, 0, 0);
+constexpr Color GREENCOLOR = Color(0, 255, 0);
 
 #endif

@@ -16,56 +16,34 @@ TileMap::~TileMap() {
     delete[] this->tiles;
 }
 
-void TileMap::addTileInfo(uint16_t index, TileInfo tinfo) {
+void TileMap::addTileInfo(uint16_t index, const TileInfo &tinfo) {
+    if(index >= this->tileInfoList.size())
+        this->tileInfoList.resize(index + 1);
     this->tileInfoList[index] = tinfo;
 }
 
-void TileMap::update(uint16_t deltaTimeMS) {
-    for (auto const& x : animationFrame) {
-        uint16_t frameIndex = x.second;
-        animationFrame[x.first] = frameIndex+1;
-    }
-}
-
 TileCollisionType TileMap::getCollisionTile(uint16_t x, uint16_t y) {
-    uint16_t index = (y/this->tileHeight) * this->xCount + (x/this->tileWidth);
-    uint16_t tile = this->tiles[index];
+    // This includes negative positions, which arrive here as large numbers
+    if(x >= this->width || y >= this->height)
+        return NOPASS;
+    uint16_t tile = this->tiles[(y / this->tileHeight) * this->xCount + x / this->tileWidth];
     return this->tileInfoList[tile].collisionType;
 }
 
 void TileMap::draw(Display *display, uint16_t screenx, uint16_t screeny) {
-    TileInfo *tinfo = NULL;
-    uint16_t lastIndex = 0;
     for (int y = 0; y < yCount; y++) {
         int16_t ty = y * this->tileHeight - screeny;
-        if(ty + tileHeight >= 0 && ty < DISPLAY_HEIGHT) {
-            for (int x = 0; x < xCount; x++) {
-                int16_t tx = x * this->tileWidth - screenx;
-                if(tx + tileWidth >= 0 && tx < DISPLAY_WIDTH) {
-                    uint16_t index = this->tiles[y*xCount+x];
-                    // Neighbours are often the same, so only look up changes
-                    if(tinfo == NULL || index != lastIndex) {
-                        tinfo = &this->tileInfoList[index];
-                        lastIndex = index;
-                    }
-                    if(tinfo->type == COLORFILL) {
-                        display->fillRect(Rect2(tx, ty, this->tileWidth, this->tileHeight), tinfo->color);
-                    } else if(tinfo->type == SPRITE) {
-                        tinfo->sprite->drawSprite(display, tinfo->textureID, Vec2(tx, ty));
-                    } else if(tinfo->type == ANIMATEDSPRITE) {
-                        uint16_t index = y*xCount+x;
-                        if ( animationFrame.find(index) == animationFrame.end() )
-                            animationFrame[index] = 0;
-                        uint16_t frameIndex = animationFrame[index];
-                        if(frameIndex >= tinfo->numFrames) {
-                            animationFrame[index] = 0;
-                            frameIndex = 0;
-                        }
-                        char frame = tinfo->animationFrames[frameIndex];
-                        tinfo->sprite->drawSprite(display, frame, Vec2(tx, ty));
-                    }
-                }
-            }
+        if(ty + tileHeight <= 0 || ty >= DISPLAY_HEIGHT)
+            continue;
+        for (int x = 0; x < xCount; x++) {
+            int16_t tx = x * this->tileWidth - screenx;
+            if(tx + tileWidth <= 0 || tx >= DISPLAY_WIDTH)
+                continue;
+            const TileInfo &tinfo = this->tileInfoList[this->tiles[y*xCount+x]];
+            if(tinfo.type == COLORFILL)
+                display->fillRect(Rect2(tx, ty, this->tileWidth, this->tileHeight), tinfo.color);
+            else if(tinfo.type == SPRITE)
+                tinfo.sprite->drawSprite(display, tinfo.textureID, Vec2(tx, ty));
         }
     }
 }

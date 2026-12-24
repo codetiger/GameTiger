@@ -11,10 +11,8 @@ Level::Level() {
     this->gameScrollX = 0;
     this->gameScrollY = 0;
     this->stepTime = 0;
-    this->started = false;
     this->bgLayer = 0;
     this->gameLayer = 0;
-    hero.inertia = 0;
 }
 
 Level::~Level() {
@@ -32,7 +30,7 @@ void Level::updateGameItem(GameItem &item) {
         item.state = DISAPPEAR;
     } else if(item.state == IDLE && item.curFrameIndex >= item.numIdleFrames) {
         item.curFrameIndex = 0;
-        if(item.movementType == HORIZONTAL_MT || item.movementType == VERTICAL_MT) {
+        if(item.movementType == HORIZONTAL_MT) {
             item.state = MOVING;
             item.direction = !item.direction;
         }
@@ -215,12 +213,12 @@ void Level::step() {
         this->updateHeroCollision();
 }
 
-void Level::update(uint16_t deltaTimeMS) {
-    if(!this->started) {
-        this->savePositions();
-        this->started = true;
-    }
+void Level::start() {
+    // The level can be drawn before its first step
+    this->savePositions();
+}
 
+void Level::update(uint16_t deltaTimeMS) {
     // After a long break continue with a single step
     this->stepTime += std::min(deltaTimeMS, STEP_MS);
     if(this->stepTime >= STEP_MS) {
@@ -347,5 +345,7 @@ void Level::keyReleased(uint8_t key) {
 }
 
 void Level::keyDown(uint8_t key) {
-    this->keyPressed(key);
+    // Holding Up does not jump again, as it would always become a double jump
+    if(key == KEY_LEFT || key == KEY_RIGHT)
+        this->keyPressed(key);
 }

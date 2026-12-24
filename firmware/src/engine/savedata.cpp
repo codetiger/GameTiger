@@ -21,14 +21,18 @@ struct __attribute__((packed)) SaveData {
     Settings settings;
 };
 
-struct __attribute__((packed)) Record {
+struct RecordHeader {
     uint32_t magic;
     uint32_t checksum; // Of everything that follows, up to the end of the data
     uint32_t sequence;
     uint32_t size;
+};
+
+struct __attribute__((packed)) Record {
+    RecordHeader header;
     SaveData data;
 };
-#define CHECKSUM_START offsetof(Record, sequence)
+#define CHECKSUM_START offsetof(RecordHeader, sequence)
 #define DATA_START offsetof(Record, data)
 static_assert(sizeof(Record) <= SAVE_PAGE_SIZE, "A record must fit into a page");
 
@@ -46,9 +50,14 @@ static uint32_t crc32(const uint8_t *data, uint32_t size) {
     return ~crc;
 }
 
+static RecordHeader readHeader(const uint8_t *page) {
+    RecordHeader header;
+    memcpy(&header, page, sizeof(header));
+    return header;
+}
+
 static bool isValid(const uint8_t *page) {
-    Record header;
-    memcpy(&header, page, DATA_START);
+    RecordHeader header = readHeader(page);
     return header.magic == RECORD_MAGIC && header.size <= SAVE_PAGE_SIZE - DATA_START
         && header.checksum == crc32(page + CHECKSUM_START, DATA_START - CHECKSUM_START + header.size);
 }
@@ -63,8 +72,8 @@ static bool isBlank(const uint8_t *page) {
 static bool writeSaveData() {
     uint8_t buffer[SAVE_PAGE_SIZE];
     memset(buffer, 0xff, sizeof(buffer));
-    Record record = {RECORD_MAGIC, 0, sequence + 1, sizeof(SaveData), saveData};
-    record.checksum = crc32((const uint8_t*)&record + CHECKSUM_START, sizeof(record) - CHECKSUM_START);
+    Record record = {{RECORD_MAGIC, 0, sequence + 1, sizeof(SaveData)}, saveData};
+    record.header.checksum = crc32((const uint8_t*)&record + CHECKSUM_START, sizeof(record) - CHECKSUM_START);
     memcpy(buffer, &record, sizeof(record));
 
     int page = (newestPage + 1) % SAVE_PAGES;
@@ -99,18 +108,16 @@ void loadSaveData() {
         const uint8_t *data = readSavePage(page);
         if(!isValid(data))
             continue;
-        Record header;
-        memcpy(&header, data, DATA_START);
-        if(newestPage < 0 || header.sequence > sequence) {
-            sequence = header.sequence;
+        uint32_t pageSequence = readHeader(data).sequence;
+        if(newestPage < 0 || pageSequence > sequence) {
+            sequence = pageSequence;
             newestPage = page;
         }
     }
 
     if(newestPage >= 0) {
         const uint8_t *data = readSavePage(newestPage);
-        uint32_t size;
-        memcpy(&size, data + offsetof(Record, size), sizeof(size));
+        uint32_t size = readHeader(data).size;
         memcpy(&saveData, data + DATA_START, size < sizeof(SaveData) ? size : sizeof(SaveData));
     } else {
         // Older firmware marked its high scores with 64 and 128 in the first two entries

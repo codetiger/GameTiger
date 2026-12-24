@@ -1,7 +1,6 @@
 #include "engine/framebuffer.h"
 
 #include <stdio.h>
-#include <stdlib.h>
 #include <algorithm>
 
 #include "hardware/irq.h"
@@ -40,6 +39,7 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
 }
 
 FrameBuffer::~FrameBuffer() {
+    delete[] this->buffer;
 }
 
 void FrameBuffer::startSend(uint dataChannel, uint listChannel, const Color **list, int top, int bottom) {
@@ -112,7 +112,7 @@ void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, const Color &c, uint8_
         this->buffer[index].mix(c, alpha);
 }
 
-void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, Color *c) {
+void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, const Color *c) {
     this->copyRow(this->getRow(pos.y) + pos.x, c, width);
 }
 
@@ -150,80 +150,10 @@ void FrameBuffer::vLine(Vec2 pos, int height, const Color &c, uint8_t alpha) {
 }
 
 void FrameBuffer::rect(Rect2 rect, const Color &c, uint8_t alpha) {
+    if(rect.w == 0 || rect.h == 0)
+        return;
     this->hLine(Vec2(rect.x, rect.y), rect.w, c, alpha);
-    this->hLine(Vec2(rect.x, rect.y + rect.h), rect.w, c, alpha);
+    this->hLine(Vec2(rect.x, rect.y + rect.h - 1), rect.w, c, alpha);
     this->vLine(Vec2(rect.x, rect.y), rect.h, c, alpha);
-    this->vLine(Vec2(rect.x + rect.w, rect.y), rect.h, c, alpha);
-}
-
-void FrameBuffer::line(Vec2 p0, Vec2 p1, const Color &c, uint8_t alpha) {
-   	bool yLonger = false;
-	int shortLen = p1.y - p0.y;
-	int longLen = p1.x - p0.x;
-	if(abs(shortLen) > abs(longLen)) {
-		int temp = shortLen;
-		shortLen = longLen;
-		longLen = temp;
-		yLonger = true;
-	}
-
-	int decInc = (longLen == 0) ? 0 : ((shortLen << 16) / longLen);
-	if (yLonger) {
-		if (longLen > 0) {
-			longLen += p0.y;
-			for (int j = 0x8000 + (p0.x<<16); p0.y <= longLen; ++p0.y) {
-                this->setPixel(Vec2(j >> 16, p0.y), c, alpha);
-				j += decInc;
-			}
-			return;
-		}
-		longLen += p0.y;
-		for (int j = 0x8000 + (p0.x<<16); p0.y >= longLen; --p0.y) {
-            this->setPixel(Vec2(j >> 16, p0.y), c, alpha);
-			j -= decInc;
-		}
-		return;	
-	}
-
-	if (longLen > 0) {
-		longLen += p0.x;
-		for (int j = 0x8000 + (p0.y<<16); p0.x <= longLen; ++p0.x) {
-            this->setPixel(Vec2(p0.x, j >> 16), c, alpha);
-			j += decInc;
-		}
-		return;
-	}
-	longLen += p0.x;
-	for (int j = 0x8000 + (p0.y<<16); p0.x >= longLen; --p0.x) {
-        this->setPixel(Vec2(p0.x, j >> 16), c, alpha);
-		j -= decInc;
-	}
-}
-
-void FrameBuffer::triangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha) {
-    this->line(p0, p1, c, alpha);
-    this->line(p1, p2, c, alpha);
-    this->line(p2, p0, c, alpha);
-}
-
-void FrameBuffer::fillTriangle(Vec2 p0, Vec2 p1, Vec2 p2, const Color &c, uint8_t alpha) {
-    if(p0.y == p1.y && p0.y == p2.y) return;
-    if(p0.y > p1.y) std::swap(p0, p1);
-    if(p0.y > p2.y) std::swap(p0, p2);
-    if(p1.y > p2.y) std::swap(p1, p2);
-
-    Unit total_height = p2.y - p0.y;
-    for (Unit i = 0; i < total_height; i++) { 
-        bool second_half = i > p1.y-p0.y || p1.y == p0.y; 
-        Unit segment_height = second_half ? p2.y-p1.y : p1.y-p0.y;
-        Vec2 A = p0 + ((p2-p0) * i) / total_height;
-        Vec2 B; 
-        if(second_half)
-            B = p1 + ((p2-p1) * (i-p1.y+p0.y)) / segment_height;
-        else
-            B = p0 + ((p1-p0) * i) / segment_height;
-
-        if (A.x > B.x) std::swap(A, B); 
-        this->hLine(Vec2(A.x, p0.y+i), B.x - A.x, c, alpha);
-    } 
+    this->vLine(Vec2(rect.x + rect.w - 1, rect.y), rect.h, c, alpha);
 }

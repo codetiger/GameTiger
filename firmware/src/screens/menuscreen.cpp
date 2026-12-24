@@ -19,7 +19,8 @@ MenuScreen::MenuScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t selec
     this->selectedMenuItem = selectedItem;
     this->isAnimating = false;
     this->animationCounter = 0;
-    this->currentOptionItem = 1;
+    // The option that was used last, if the screen has options
+    this->currentOptionItem = std::max(std::min(option, screenRegistry[selectedItem].optionCount), (uint8_t)1);
 
     uint16_t tileWidth = 40, tileHeight = 40;
     uint8_t xCount = (DISPLAY_WIDTH / tileWidth);

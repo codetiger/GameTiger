@@ -6,34 +6,24 @@
 
 #include "engine/common.h"
 
-// Characters in the order of the font sprite sheet
-static const std::string ref = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz ";
-
-Image::Image(Size2 s, uint16_t cc, Color *plt, uint8_t *alphas, uint8_t *pd) {
-    this->hasIndexedColors = true;
-    this->size = s;
-    this->colorCount = cc;
-    this->palette = plt;
-    this->alphas = alphas;
-    this->pixelData = pd;
+// Position of a character in the font sprite sheet, or -1 if it is not there
+static int findChar(char c) {
+    if(c >= '0' && c <= '9')
+        return c - '0';
+    if(c >= 'A' && c <= 'Z')
+        return 10 + c - 'A';
+    if(c >= 'a' && c <= 'z')
+        return 36 + c - 'a';
+    return c == ' ' ? 62 : -1;
 }
 
-Image::Image(Size2 s, uint16_t cc, Color *plt, uint8_t *alphas, uint8_t *pd, uint16_t *sd) {
-    this->hasIndexedColors = true;
-    this->size = s;
-    this->colorCount = cc;
-    this->palette = plt;
-    this->alphas = alphas;
-    this->pixelData = pd;
-    this->spriteData = sd;
-}
+Image::Image(Size2 size, const Color *palette, const uint8_t *alphas, const uint8_t *pixelData, const uint16_t *spriteData)
+    : hasIndexedColors(true), palette(palette), alphas(alphas), pixelData(pixelData), spriteData(spriteData), size(size) {}
 
-Image::Image(Size2 s, Color *pd, uint16_t *sd) {
-    this->hasIndexedColors = false;
-    this->size = s;
-    this->palette = pd;
-    this->spriteData = sd;
-}
+Image::Image(Size2 size, const uint16_t *pixelData, const uint16_t *spriteData)
+    : hasIndexedColors(false), palette((const Color*)pixelData), spriteData(spriteData), size(size) {}
+
+static_assert(sizeof(Color) == sizeof(uint16_t), "Pixels are read as colors");
 
 // Runs from RAM, as the flash is slow
 void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV) {
@@ -62,7 +52,7 @@ void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 sp
         int offset = (spriteRect.y + row) * this->size.w + spriteRect.x;
 
         if(copy) {
-            display->drawBitmapRow(Vec2(left, y), width, (Color*)&colors[offset + (xStart >> 16)]);
+            display->drawBitmapRow(Vec2(left, y), width, &colors[offset + (xStart >> 16)]);
             continue;
         }
 
@@ -128,24 +118,16 @@ uint16_t Image::getSpriteHeight(uint16_t index) {
     return this->spriteData[index*4+3];
 }
 
-void Image::drawText(Display *display, std::string text, Vec2 destPos) {
-    this->drawText(display, text, destPos, 255);
-}
-
-void Image::drawText(Display *display, std::string text, Vec2 destPos, uint8_t alpha) {
-    this->drawText(display, text, destPos, alpha, 1);
-}
-
-void Image::drawText(Display *display, std::string text, Vec2 destPos, uint8_t alpha, uint8_t scaleRatio) {
-    for(char& c : text) {
-        size_t i = ref.find(c);
+void Image::drawText(Display *display, std::string_view text, Vec2 destPos, uint8_t alpha, uint8_t scaleRatio) {
+    for (char c : text) {
+        int i = findChar(c);
         if(c == '.' || c == '-') {
             // White with a black outline, like the font
             uint8_t w = c == '.' ? 2 : 4;
             uint8_t y = c == '.' ? 9 : 6;
             display->fillRect(Rect2(destPos.x, destPos.y + (y - 1) * scaleRatio, (w + 2) * scaleRatio, 4 * scaleRatio), BLACKCOLOR, alpha);
             display->fillRect(Rect2(destPos.x + scaleRatio, destPos.y + y * scaleRatio, w * scaleRatio, 2 * scaleRatio), WHITECOLOR, alpha);
-        } else if(c != ' ' && i != std::string::npos) {
+        } else if(c != ' ' && i >= 0) {
             Size2 spriteSize = Size2(this->getSpriteWidth(i), this->getSpriteHeight(i));
             this->drawSprite(display, i, Rect2(destPos, spriteSize*scaleRatio), alpha);
         }
@@ -160,22 +142,13 @@ uint16_t Image::getCharWidth(char c) {
         return 3;
     if(c == '-')
         return 5;
-    size_t i = ref.find(c);
-    return this->getSpriteWidth(i != std::string::npos ? i : ref.find(' ')) - 1;
+    int i = findChar(c);
+    return this->getSpriteWidth(i >= 0 ? i : findChar(' ')) - 1;
 }
 
-uint16_t Image::getTextWidth(std::string text) {
+uint16_t Image::getTextWidth(std::string_view text, uint8_t scaleRatio) {
     uint16_t width = 0;
-    for(char& c : text) {
-        width += this->getCharWidth(c);
-    }
-    return width;
-}
-
-uint16_t Image::getTextWidth(std::string text, uint8_t scaleRatio) {
-    uint16_t width = 0;
-    for(char& c : text) {
+    for (char c : text)
         width += this->getCharWidth(c) * scaleRatio;
-    }
     return width;
 }

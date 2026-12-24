@@ -1,7 +1,5 @@
 #pragma once
 
-#include <string>
-
 #include "engine/common.h"
 #include "engine/screen.h"
 #include "engine/tilemap.h"
@@ -9,11 +7,12 @@
 class AboutScreen : public Screen
 {
 private:
-    uint16_t scroll;
-    timetype lastUpdate;    
+    uint16_t scroll = 0, scrollTime = 0;
     TileMap *bgLayer;
 
-    std::string aboutText[10][5] = {
+    // A title, followed by lines of text
+    static constexpr int SECTIONS = 6, LINES = 5;
+    static constexpr const char *aboutText[SECTIONS][LINES] = {
         {"GameTiger", "Retro style game console built using RPi Pico"},
         {"Design", "Harishankar Narayanan"},
         {"Programmer", "Harishankar Narayanan"},

@@ -2,9 +2,12 @@
 // game, and plays every game with random keys to find crashes and hangs.
 //
 // Usage: games_test [folder for screenshots]
+//        games_test --part number count    Only a part of the tests, to run all
+//                                          parts at the same time. 0 is the first.
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <map>
 #include <memory>
 #include <string>
@@ -31,8 +34,6 @@
 using State = Game::State;
 
 // Replaces engine/common.cpp
-Color BLACKCOLOR = Color((uint16_t)0x0), WHITECOLOR = Color((uint16_t)0xffff);
-Color REDCOLOR = Color(255, 0, 0), GREENCOLOR = Color(0, 255, 0);
 static timetype now = 0;
 timetype getTime() { return now; }
 uint16_t getTimeDiffMS(timetype start) { return now - start; }
@@ -297,6 +298,95 @@ static void testMinesweeper() {
     CHECK(game->state == State::OVER);
 }
 
+// No two blocks look the same
+static void testTetrisColors() {
+    auto game = createGame<TetrisScreen>();
+    for (int i = 0; i <= totalBlockTypes; i++)
+        for (int j = 0; j < i; j++)
+            CHECK(game->blockColors[i].value != game->blockColors[j].value);
+}
+
+static void testNinjaFrog() {
+    for (int option = 1; option <= 2; option++) {
+        auto game = createGame<PixelAdventureScreen>(option);
+        // A level can be drawn right after it was loaded, also when trying again
+        for (int round = 0; round < 2; round++) {
+            Hero &hero = game->level->hero;
+            CHECK(hero.prevX == hero.x && hero.prevY == hero.y);
+            for (GameItem &item : game->level->gameItems)
+                CHECK(item.prevX == item.x && item.prevY == item.y);
+            game->draw(&display);
+            wait(*game, 500);
+            game->start();
+        }
+
+        // Everything outside of the map is solid
+        TileMap *map = game->level->gameLayer;
+        CHECK(map->getCollisionTile(-1, 50) == NOPASS && map->getCollisionTile(map->width, 50) == NOPASS);
+        CHECK(map->getCollisionTile(50, -1) == NOPASS && map->getCollisionTile(50, map->height) == NOPASS);
+
+        // Holding Up jumps only once
+        wait(*game, 1000);
+        Hero &hero = game->level->hero;
+        CHECK(hero.state == STANDING);
+        game->keyPressed(KEY_UP);
+        CHECK(hero.state == JUMPING);
+        for (int i = 0; i < 100; i++) {
+            game->update(FRAME_MS);
+            game->keyDown(KEY_UP);
+            CHECK(hero.state != DOUBLEJUMPING);
+        }
+    }
+}
+
+// Looks at all moves, unlike the game, which leaves out those that cannot matter
+static int searchAll(TicScreen &game, int depth, bool isAI) {
+    if(game.board.getWinner() != E_TIC)
+        return isAI ? -1 : 1;
+    if(depth == game.maxDepth || game.board.isFull())
+        return 0;
+    int best = isAI ? -2 : 2;
+    for (TICTYPE &cell : game.board.cells) {
+        if(cell != E_TIC)
+            continue;
+        cell = isAI ? X_TIC : O_TIC;
+        int score = searchAll(game, depth + 1, !isAI);
+        cell = E_TIC;
+        best = isAI ? std::max(best, score) : std::min(best, score);
+    }
+    return best;
+}
+
+// The computer picks the first of the best moves
+static void testTicTacToeMoves() {
+    for (int round = 0; round < 300; round++) {
+        auto game = createGame<TicScreen>(1 + round % 3);
+        int moves = 1 + randomInt(8);
+        for (int i = 0; i < moves; i++) {
+            int index;
+            do
+                index = randomInt(9);
+            while(game->board.cells[index] != E_TIC);
+            game->board.cells[index] = i % 2 ? X_TIC : O_TIC;
+        }
+        if(game->board.getWinner() != E_TIC)
+            continue;
+        int bestScore = -2, bestIndex = 0;
+        for (uint8_t index : game->pInd) {
+            if(game->board.cells[index] != E_TIC)
+                continue;
+            game->board.cells[index] = X_TIC;
+            int score = searchAll(*game, 1, false);
+            game->board.cells[index] = E_TIC;
+            if(score > bestScore) {
+                bestScore = score;
+                bestIndex = index;
+            }
+        }
+        CHECK(game->bestMove() == bestIndex);
+    }
+}
+
 // The computer never loses on the highest difficulty
 static void testTicTacToe() {
     std::map<std::string, int> results;
@@ -313,9 +403,13 @@ static void testTicTacToe() {
     CHECK(results["You won"] == 0 && results["Computer won"] > 0);
 }
 
+static int part = 0, partCount = 1, sessions = 0;
+
 // Presses random keys. Memory errors and hangs stop the test.
 template <class T>
 static void playRandomly(const char *name, uint8_t option, int minutes) {
+    if(sessions++ % partCount != part)
+        return;
     auto game = createGame<T>(option);
     int rounds = 0, repeatTime = 0, nextKey = 0;
     int held = -1;
@@ -372,7 +466,11 @@ static void saveScreenshots(const std::string &folder, const char *name, uint8_t
 
 int main(int argc, char *argv[]) {
     srand(1);
-    if(argc > 1) {
+    if(argc == 4 && strcmp(argv[1], "--part") == 0) {
+        part = atoi(argv[2]);
+        partCount = atoi(argv[3]);
+        CHECK(partCount > 0 && part >= 0 && part < partCount);
+    } else if(argc > 1) {
         saveScreenshots<ExampleGame>(argv[1], "example");
         saveScreenshots<SnakeScreen>(argv[1], "snake");
         saveScreenshots<G2048Screen>(argv[1], "2048");
@@ -383,14 +481,19 @@ int main(int argc, char *argv[]) {
         return 0;
     }
 
-    testHelpers();
-    testGameClass();
-    testSnake();
-    testTetris();
-    test2048();
-    testMinesweeper();
-    testTicTacToe();
-    printf("Rules passed\n");
+    if(part == 0) {
+        testHelpers();
+        testGameClass();
+        testSnake();
+        testTetris();
+        test2048();
+        testMinesweeper();
+        testTicTacToe();
+        testTicTacToeMoves();
+        testTetrisColors();
+        testNinjaFrog();
+        printf("Rules passed\n");
+    }
 
     playRandomly<ExampleGame>("Example", 1, 10);
     playRandomly<SnakeScreen>("Snake", 1, 10);
@@ -398,11 +501,10 @@ int main(int argc, char *argv[]) {
     for (int option = 1; option <= 3; option++) {
         playRandomly<TetrisScreen>("Tetris", option, 10);
         playRandomly<MineScreen>("Minesweeper", option, 10);
-        // The computer thinks longer on the highest difficulty
-        playRandomly<TicScreen>("Tic Tac Toe", option, option == 3 ? 1 : 10);
+        playRandomly<TicScreen>("Tic Tac Toe", option, 10);
     }
     for (int option = 1; option <= 2; option++)
         playRandomly<PixelAdventureScreen>("Ninja Frog", option, 10);
-    printf("All games passed\n");
+    printf("Games part %d of %d passed\n", part + 1, partCount);
     return 0;
 }

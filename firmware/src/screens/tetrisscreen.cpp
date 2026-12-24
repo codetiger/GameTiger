@@ -80,7 +80,7 @@ void TetrisScreen::removeRow(int row) {
 
 void TetrisScreen::drawCell(Display *display, int x, int y, uint8_t type) {
     display->fillRect(Rect2(x, y, 11, 11), this->blockColors[type]);
-    display->rect(Rect2(x, y, 12, 12), WHITECOLOR);
+    display->rect(Rect2(x, y, 13, 13), WHITECOLOR);
 }
 
 void TetrisScreen::onDraw(Display *display) {

@@ -10,6 +10,7 @@
 #include "drivers/battery.h"
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
+#include "engine/batteryicon.h"
 #include "engine/common.h"
 #include "engine/savedata.h"
 #include "engine/sound.h"
@@ -62,7 +63,9 @@ int main(int argc, char *argv[]) {
     sleep_ms(50);
 
     stdio_init_all();
-    sleep_ms(1000);
+#ifndef NDEBUG
+    sleep_ms(1000); // Time for a computer to connect and see the first messages
+#endif
 
     printf("[Main] Starting\n");
     srand(get_rand_32());
@@ -91,8 +94,8 @@ int main(int argc, char *argv[]) {
         keyboard->checkKeyState(screen);
         screen->draw(display);
 
-        battery.drawLevel(display);
-        // printf("[Main] FPS: %d\n", int(1000 / deltaTimeMS));
+        battery.sample();
+        drawBatteryIcon(display);
         display->update();
         checkScreenSwitch();
 

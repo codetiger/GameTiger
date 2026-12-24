@@ -2,7 +2,7 @@
 #define _GAME_TIGER_IMAGE_H
 
 #include <stdint.h>
-#include <string>
+#include <string_view>
 
 #include "drivers/display.h"
 #include "engine/color.h"
@@ -12,11 +12,10 @@ typedef struct Image
 {
 private:
     bool hasIndexedColors;
-    Color *palette;
-    uint8_t *alphas;
-    uint8_t *pixelData;
-    uint16_t colorCount;
-    uint16_t *spriteData;
+    const Color *palette; // The pixels themselves, without indexed colors
+    const uint8_t *alphas = nullptr;
+    const uint8_t *pixelData = nullptr;
+    const uint16_t *spriteData;
     Size2 size;
 
     uint16_t getCharWidth(char c);
@@ -24,16 +23,13 @@ private:
     uint16_t getSpriteY(uint16_t index);
     void draw(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV);
 public:
+    // With indexed colors
+    Image(Size2 size, const Color *palette, const uint8_t *alphas, const uint8_t *pixelData, const uint16_t *spriteData);
+    // With RGB565 pixels
+    Image(Size2 size, const uint16_t *pixelData, const uint16_t *spriteData);
 
-    Image(Size2 size, uint16_t colorCount, Color *palette, uint8_t *alphas, uint8_t *pixelData);
-    Image(Size2 size, uint16_t colorCount, Color *palette, uint8_t *alphas, uint8_t *pixelData, uint16_t *spriteData);
-    Image(Size2 size, Color *pixelData, uint16_t *spriteData);
-
-    void drawText(Display *display, std::string text, Vec2 destPos);
-    void drawText(Display *display, std::string text, Vec2 destPos, uint8_t alpha);
-    void drawText(Display *display, std::string text, Vec2 destPos, uint8_t alpha, uint8_t scaleRatio);
-    uint16_t getTextWidth(std::string text);
-    uint16_t getTextWidth(std::string text, uint8_t scaleRatio);
+    void drawText(Display *display, std::string_view text, Vec2 destPos, uint8_t alpha = 255, uint8_t scaleRatio = 1);
+    uint16_t getTextWidth(std::string_view text, uint8_t scaleRatio = 1);
 
     void drawSprite(Display *display, uint16_t index, Vec2 destPos, bool flipH = false, bool flipV = false);
     void drawSprite(Display *display, uint16_t index, Vec2 destPos, uint8_t alpha, bool flipH = false, bool flipV = false);

@@ -8,8 +8,6 @@
 #include "pico/time.h"
 
 #include "board_config.h"
-#include "engine/assets.h"
-#include "engine/common.h"
 
 Battery::Battery() {
     printf("[Battery] driver loading...\n");
@@ -79,52 +77,4 @@ bool Battery::isAttached() {
 // the battery is full
 bool Battery::isCharging() {
     return this->isUsbConnected() && this->isAttached();
-}
-
-// White lightning bolt with a black outline
-void Battery::drawBolt(Display* display, Vec2 pos) {
-    static const char *rows[] = {
-        "....###.",
-        "...#oo#.",
-        "..#oo#..",
-        ".#oo###.",
-        "#oooooo#",
-        ".###oo#.",
-        "..#oo#..",
-        ".#oo#...",
-        ".###....",
-    };
-    for (uint8_t y = 0; y < 9; y++)
-        for (uint8_t x = 0; x < 8; x++)
-            if(rows[y][x] != '.')
-                display->setPixel(Vec2(pos.x + x, pos.y + y), rows[y][x] == 'o' ? WHITECOLOR : BLACKCOLOR, 255);
-}
-
-void Battery::drawLevel(Display* display) {
-#ifdef ENABLE_BATTERY_MONITOR
-    this->sample();
-    if(!this->isAttached()) {
-        alphanumfont.drawText(display, "USB", Vec2(DISPLAY_WIDTH - 8 - alphanumfont.getTextWidth("USB"), 6));
-        return;
-    }
-
-    Color c = Color(0, 0, 0);
-    display->fillRect(Rect2(310, 11, 4, 6), c);
-    display->rect(Rect2(280, 8, 30, 12), c);
-    uint8_t level = this->getLevel();
-    if(this->isCharging())
-        c = Color(30, 195, 6);
-    else if(level < 20)
-        c = Color(180, 0, 8);
-    else if(level < 50)
-        c = Color(220, 116, 8);
-
-    display->fillRect(Rect2(282, 10, 27 * level / 100, 9), c);
-    if(this->isCharging())
-        this->drawBolt(display, Vec2(291, 10));
-#endif
-}
-
-Battery::~Battery()
-{
 }

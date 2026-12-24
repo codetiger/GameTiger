@@ -33,16 +33,15 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
     this->level->setGameLayer(&allGameSprite, xCount, yCount, levelMap, EMPTY_TILE);
 
     for (int i = fruitStartIndex; i < fruitStartIndex+fruitCounts[level]; i++) {
-        uint16_t *anim = 0;
+        const uint16_t *anim = AppleAnimSeq;
         switch (fruitIndex[i]) {
-        case 0:anim = (uint16_t*)AppleAnimSeq;break;
-        case 1:anim = (uint16_t*)BananasAnimSeq;break;
-        case 2:anim = (uint16_t*)CherriesAnimSeq;break;
-        case 3:anim = (uint16_t*)KiwiAnimSeq;break;
-        case 4:anim = (uint16_t*)MelonAnimSeq;break;
-        case 5:anim = (uint16_t*)OrangeAnimSeq;break;
-        case 6:anim = (uint16_t*)PineappleAnimSeq;break;
-        case 7:anim = (uint16_t*)StrawberryAnimSeq;break;
+        case 1:anim = BananasAnimSeq;break;
+        case 2:anim = CherriesAnimSeq;break;
+        case 3:anim = KiwiAnimSeq;break;
+        case 4:anim = MelonAnimSeq;break;
+        case 5:anim = OrangeAnimSeq;break;
+        case 6:anim = PineappleAnimSeq;break;
+        case 7:anim = StrawberryAnimSeq;break;
         }
         GameItem item;
         item.state = IDLE;
@@ -53,12 +52,10 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
         item.width = allGameAlphaSprite.getSpriteWidth(anim[0]);
         item.height = allGameAlphaSprite.getSpriteHeight(anim[0]);
         item.sprite = &allGameAlphaSprite;
-        item.deltaHealth = 10;
-        item.deltaScore = 0;
         item.numIdleFrames = 17;
         item.idleSeq = anim;
         item.numHitFrames = 6;
-        item.hitSeq = (uint16_t*)CollectedAnimSeq;
+        item.hitSeq = CollectedAnimSeq;
         item.curFrameIndex = 0;
         this->level->addGameItem(item);
     }
@@ -73,27 +70,25 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
         item.minAxis = enemyLimits[i*2 + 0];
         item.maxAxis = enemyLimits[i*2 + 1];
         item.sprite = &allGameAlphaSprite;
-        item.deltaHealth = -100;
-        item.deltaScore = 0;
         
         switch (enemyIndex[i]) {
         case 0: 
             item.speed = 2;
             item.numIdleFrames = 14; 
-            item.idleSeq = (uint16_t*)mushroomIdleAnimSeq;
+            item.idleSeq = mushroomIdleAnimSeq;
             item.numRunFrames = 16;
-            item.runSeq = (uint16_t*)mushroomRunAnimSeq;
+            item.runSeq = mushroomRunAnimSeq;
             item.numHitFrames = 5;
-            item.hitSeq = (uint16_t*)mushroomHitAnimSeq;
+            item.hitSeq = mushroomHitAnimSeq;
             break;
         case 1: 
             item.speed = 8;
             item.numIdleFrames = 11; 
-            item.idleSeq = (uint16_t*)rinoIdleAnimSeq;
+            item.idleSeq = rinoIdleAnimSeq;
             item.numRunFrames = 6;
-            item.runSeq = (uint16_t*)rinoRunAnimSeq;
+            item.runSeq = rinoRunAnimSeq;
             item.numHitFrames = 5;
-            item.hitSeq = (uint16_t*)rinoHitAnimSeq;
+            item.hitSeq = rinoHitAnimSeq;
             break;
         }
         item.width = allGameAlphaSprite.getSpriteWidth(item.idleSeq[0]);
@@ -114,13 +109,13 @@ void PixelAdventureScreen::loadLevel(uint8_t level) {
     this->level->hero.fallFrame = heroFallFrame;
     this->level->hero.numDoubleJumpFrames = 7;
     this->level->hero.direction = false;
-    this->level->hero.standingSeq = (uint16_t*)heroIdleAnimSeq;
-    this->level->hero.hurtSeq = (uint16_t*)heroHitAnimSeq;
-    this->level->hero.walkSeq = (uint16_t*)heroRunAnimSeq;
-    this->level->hero.doubleJumpSeq = (uint16_t*)heroDoubleJumpAnimSeq;
+    this->level->hero.standingSeq = heroIdleAnimSeq;
+    this->level->hero.hurtSeq = heroHitAnimSeq;
+    this->level->hero.walkSeq = heroRunAnimSeq;
+    this->level->hero.doubleJumpSeq = heroDoubleJumpAnimSeq;
     this->level->hero.curFrameIndex = 0;
     this->level->hero.state = STANDING;
-    this->level->hero.direction = false;
+    this->level->start();
 }
 
 void PixelAdventureScreen::onUpdate(uint16_t deltaTimeMS) {

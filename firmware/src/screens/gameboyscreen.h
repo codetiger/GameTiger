@@ -1,31 +1,35 @@
 #pragma once
 
+#include <setjmp.h>
+
 #include "engine/common.h"
 #include "engine/screen.h"
+
+struct gb_s;
 
 class GameBoyScreen : public Screen
 {
 private:
-    timetype lastUpdate;
+    gb_s *gb = NULL;
+    const char *errorText = NULL;
+    uint16_t exitHoldTime = 0;
 
-    void* gb_ptr;
-    const char *errorText;
-    uint16_t exitHoldTime;
-
+    void loadPalette();
     void fail(const char *text);
 
 public:
     GameBoyScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~GameBoyScreen();
 
-	/* Pointer to the GB ROM image. Not owned by this class. */
-    uint8_t *rom;
-	/* Pointer to allocated memory holding save file. */
-	uint8_t *cart_ram;
+    // Used by the callbacks of the emulator
 
-    Display *display;
-    
-    Color *palette;
+    const uint8_t *rom; // Not owned by this class
+    uint8_t *cartRam = NULL;
+    Display *display = NULL;
+    // Indexed by the pixel value of the emulator: layer in bits 4 and 5, shade in bits 0 and 1
+    Color palette[0x34];
+    // Where to continue after an error, as the emulator cannot
+    jmp_buf errorExit;
 
     void update(uint16_t deltaTimeMS);
     void draw(Display *display);

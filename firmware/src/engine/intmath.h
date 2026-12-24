@@ -2,10 +2,9 @@
 #define _GAME_TIGER_INTMATH_H
 
 #include <stdint.h>
-#include <stdio.h>
 
-#define Unit int16_t
-#define Index uint16_t
+using Unit = int16_t;
+using Index = uint16_t;
 
 typedef struct Vec2 {
     Unit x, y;
@@ -40,14 +39,6 @@ typedef struct Vec2 {
 
     bool operator==(const Vec2 &v) const {
         return x == v.x && y == v.y;
-    }
-
-    int32_t dot(const Vec2 &v) {
-        return (x * v.x) + (y * v.y);
-    }
-
-    void print() {
-        printf("%d, %d\n", x, y);
     }
 } Vec2;
 

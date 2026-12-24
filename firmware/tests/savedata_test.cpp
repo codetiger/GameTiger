@@ -1,4 +1,6 @@
 // Runs the save storage on a computer, with simulated flash and power cuts.
+//
+// Usage: savedata_test [seed]    (each seed cuts the power at other moments)
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -158,12 +160,13 @@ static void testShorterRecord() {
 // Cuts the power at random moments. Afterwards either the old or the new value
 // must be there, and saving must still work.
 static void testPowerCuts() {
+    const uint32_t SAVES = 50000;
     clearFlash();
     loadSaveData();
     static volatile uint32_t saved, saving;
     static volatile int cuts;
     saved = cuts = 0;
-    for (saving = 1; saving <= 200000; saving = saving + 1) {
+    for (saving = 1; saving <= SAVES; saving = saving + 1) {
         stepsToPowerCut = rand() % 3 == 0 ? rand() % (rand() % 2 ? SAVE_PAGE_SIZE : SECTOR_SIZE + SAVE_PAGE_SIZE) : -1;
         if(setjmp(powerCut) == 0) {
             saveHighScore(2, saving);
@@ -177,12 +180,12 @@ static void testPowerCuts() {
             saved = getHighScore(2);
         }
     }
-    CHECK(cuts > 10000);
+    CHECK(cuts > (int)SAVES / 20);
     fprintf(stderr, "%d power cuts\n", cuts);
 }
 
-int main() {
-    srand(1);
+int main(int argc, char *argv[]) {
+    srand(argc > 1 ? atoi(argv[1]) : 1);
     testDefaults();
     testSaveAndReset();
     testOldHighScores();

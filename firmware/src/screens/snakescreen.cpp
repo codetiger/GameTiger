@@ -64,13 +64,13 @@ void SnakeScreen::onTick() {
 
 void SnakeScreen::drawBlock(Display *display, Vec2 pos) {
     int x = 10 + pos.x * 10, y = 30 + pos.y * 10;
-    display->rect(Rect2(x, y, 10, 10), this->dark);
+    display->rect(Rect2(x, y, 11, 11), this->dark);
     display->fillRect(Rect2(x+2, y+2, 7, 7), this->dark);
 }
 
 void SnakeScreen::onDraw(Display *display) {
     display->clear(this->light);
-    display->rect(Rect2(10, 30, BOARD_WIDTH*10, BOARD_HEIGHT*10), this->dark);
+    display->rect(Rect2(10, 30, BOARD_WIDTH*10 + 1, BOARD_HEIGHT*10 + 1), this->dark);
     for (int i = 0; i < this->snakeLength; i++)
         this->drawBlock(display, this->snakeBlocks[i]);
     this->drawBlock(display, this->foodPos);

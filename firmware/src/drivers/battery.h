@@ -2,8 +2,6 @@
 
 #include <stdint.h>
 
-#include "drivers/display.h"
-
 class Battery {
 private:
     static constexpr float FULL_BATTERY = 4.2f;
@@ -19,17 +17,15 @@ private:
     float swing = 0;
 
     Battery();
-    void sample();
-    void drawBolt(Display* display, Vec2 pos);
 public:
     // The driver is started on first use
     static Battery &instance();
-    ~Battery();
-    
+
+    // Takes one sample. Call it on every frame.
+    void sample();
     float getVoltage();
     uint8_t getLevel();
     bool isUsbConnected();
     bool isAttached();
     bool isCharging();
-    void drawLevel(Display* display);
 };

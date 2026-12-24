@@ -7,24 +7,12 @@
 
 extern char __StackLimit; // End of the heap, set by the linker
 
-Color BLACKCOLOR = Color((uint16_t)0x0);
-Color WHITECOLOR = Color((uint16_t)0xffff);
-Color REDCOLOR = Color(255, 0, 0);
-Color GREENCOLOR = Color(0, 255, 0);
-
 timetype getTime() {
-    timetype now;
-    now = to_ms_since_boot(get_absolute_time());
-    // printf("Time: %d\n", now);
-    return now;
+    return to_ms_since_boot(get_absolute_time());
 }
 
 uint16_t getTimeDiffMS(timetype start) {
-    timetype end = getTime();
-    uint16_t timeDiffMS = 0;
-    timeDiffMS = (end - start);
-    // printf("Time diff: %d\n", timeDiffMS);
-    return timeDiffMS;
+    return getTime() - start;
 }
 
 size_t getFreeMemory() {

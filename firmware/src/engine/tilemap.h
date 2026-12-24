@@ -2,21 +2,19 @@
 #define _GAME_TIGER_TILEMAP_H
 
 #include <stdint.h>
-#include <map>
+#include <vector>
 
 #include "engine/image.h"
 
-enum TileType {EMPTY, COLORFILL, SPRITE, ANIMATEDSPRITE};
+enum TileType {EMPTY, COLORFILL, SPRITE};
 enum TileCollisionType {HALLOW, NOPASS, ONEWAY};
 
 struct TileInfo {
-    uint16_t textureID;
-    TileType type;
-    TileCollisionType collisionType;
+    Image *sprite = nullptr;
+    uint16_t textureID = 0;
     Color color;
-    Image *sprite;
-    uint8_t numFrames;
-    char *animationFrames;
+    TileType type = EMPTY;
+    TileCollisionType collisionType = HALLOW;
 };
 
 class TileMap
@@ -25,8 +23,7 @@ private:
     uint8_t xCount, yCount;
     uint8_t tileWidth, tileHeight;
     uint16_t *tiles;
-    std::map<uint16_t, TileInfo> tileInfoList;
-    std::map<uint16_t, uint8_t> animationFrame;
+    std::vector<TileInfo> tileInfoList; // By the value in tiles
 public:
     uint16_t width, height;
     
@@ -35,10 +32,10 @@ public:
     ~TileMap();
     TileMap(const TileMap&) = delete;
     TileMap& operator=(const TileMap&) = delete;
-    void addTileInfo(uint16_t index, TileInfo tinfo);
+    void addTileInfo(uint16_t index, const TileInfo &tinfo);
+    // Everything outside of the map is solid
     TileCollisionType getCollisionTile(uint16_t x, uint16_t y);
     void draw(Display *display, uint16_t screenx, uint16_t screeny);
-    void update(uint16_t deltaTimeMS);
 };
 
 // Creates a map alternating between two colors. The caller owns the result.

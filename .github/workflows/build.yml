@@ -32,6 +32,8 @@ jobs:
           export PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"
           cmake -S firmware -B build
           cmake --build build -j"$(nproc)"
+      - name: Check memory budget
+        run: firmware/tests/memory.sh build/GameTiger.elf
       - name: Build with LoRa driver
         run: |
           export PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk"

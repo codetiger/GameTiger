@@ -13,7 +13,6 @@
 SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::SETTINGSSCREEN, rcb, hscb, option) {
     printf("[SettingsScreen] loading...\n");
-    this->scroll = 0;
     this->resetState = IDLE;
     this->selectedRow = VOLUME;
     this->settings = getSettings();
@@ -28,16 +27,6 @@ SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint3
 
 SettingsScreen::~SettingsScreen() {
     delete this->bgLayer;
-}
-
-void SettingsScreen::update(uint16_t deltaTimeMS) {
-    uint16_t timeDiff = getTimeDiffMS(this->lastUpdate);
-    if(timeDiff > 20) {
-        this->scroll++;
-        if(this->scroll >= 800)
-            this->scroll = 0;
-        this->lastUpdate = getTime();
-    }
 }
 
 void SettingsScreen::draw(Display *display) {
