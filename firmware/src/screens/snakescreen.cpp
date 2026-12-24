@@ -1,6 +1,5 @@
 #include "screens/snakescreen.h"
 
-#include <string>
 
 void SnakeScreen::onStart() {
     this->snakeDir = this->nextDir = KEY_RIGHT;
@@ -75,8 +74,8 @@ void SnakeScreen::onDraw(Display *display) {
         this->drawBlock(display, this->snakeBlocks[i]);
     this->drawBlock(display, this->foodPos);
 
-    drawText(display, "Best " + std::to_string(this->highScore()), 12, 8);
-    drawText(display, "Score " + std::to_string(this->score()), 200, 8);
+    drawText(display, NumberText("Best ", this->highScore()), 12, 8);
+    drawText(display, NumberText("Score ", this->score()), 200, 8);
 }
 
 void SnakeScreen::onKey(uint8_t key) {

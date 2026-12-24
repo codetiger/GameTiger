@@ -9,20 +9,31 @@
 // Hold Start and Select this long to return to the menu
 #define EXIT_HOLD_MS 1000
 
+// Memory to leave for small allocations
+#define SPARE_MEMORY (2 * 1024)
+
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
 
 // Run the busiest parts of the emulator from RAM, as the flash is slow
 #include "pico/platform.h"
 struct gb_s;
-void __not_in_flash("gb") __gb_step_cpu(struct gb_s *gb);
+void __not_in_flash("gb") __gb_step_cpu_x(struct gb_s *gb);
 void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
-#include "peanut-gb/peanut_gb.h"
+#include "walnut-cgb/walnut_cgb.h"
 
 #define PICTURE_X 16
 #define PICTURE_WIDTH 267
 
+#include "screens/gbgames/colortest.h"
 #include "screens/gbgames/demo.h"
+
+// In the order of the options in registry.cpp
+static const uint8_t *const games[] = {matrixrain_gb, colortest_gbc};
+#define GAME_COUNT (sizeof(games) / sizeof(games[0]))
+
+// Position in a ROM of the flag of games that use the Game Boy Color
+#define ROM_COLOR_FLAG 0x143
 
 struct GamePalette {
     uint8_t hash; // Of the title of the game
@@ -70,6 +81,15 @@ uint8_t __not_in_flash_func(gb_rom_read)(struct gb_s *gb, const uint_fast32_t ad
     return p->rom[addr];
 }
 
+// The emulator does not use these with the settings in walnut_cgb.h
+static uint16_t gb_rom_read_16bit(struct gb_s *gb, const uint_fast32_t addr) {
+    return gb_rom_read(gb, addr) | gb_rom_read(gb, addr + 1) << 8;
+}
+
+static uint32_t gb_rom_read_32bit(struct gb_s *gb, const uint_fast32_t addr) {
+    return gb_rom_read_16bit(gb, addr) | (uint32_t)gb_rom_read_16bit(gb, addr + 2) << 16;
+}
+
 uint8_t __not_in_flash_func(gb_cart_ram_read)(struct gb_s *gb, const uint_fast32_t addr) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     return p->cartRam[addr];
@@ -103,35 +123,57 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
     Color *start = p->display->getRow(row) + PICTURE_X;
     Color *dest = start;
     const Color *palette = p->palette;
+    uint8_t mask = 0x33;
+    if(gb->cgb.cgbMode) {
+        // The game sets these colors, which are in the format of the display
+        static_assert(sizeof(Color) == sizeof(gb->cgb.fixPalette[0]));
+        palette = (const Color*)gb->cgb.fixPalette;
+        mask = 0x3f;
+    }
     const uint8_t *end = pixels + 159;
     for(const uint8_t *src = pixels; src < end; src += 3, dest += 5) {
-        dest[0] = dest[1] = palette[src[0] & 0x33];
-        dest[2] = dest[3] = palette[src[1] & 0x33];
-        dest[4] = palette[src[2] & 0x33];
+        dest[0] = dest[1] = palette[src[0] & mask];
+        dest[2] = dest[3] = palette[src[1] & mask];
+        dest[4] = palette[src[2] & mask];
     }
-    dest[0] = dest[1] = palette[*end & 0x33];
+    dest[0] = dest[1] = palette[*end & mask];
 
     if(nextRow > row + 1)
         p->display->drawBitmapRow(Vec2(PICTURE_X, row + 1), PICTURE_WIDTH, start);
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(matrixrain_gb) {
+    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(games[option >= 1 && option <= GAME_COUNT ? option - 1 : 0]) {
     printf("[GameBoyScreen] loading...\n");
+    bool color = this->rom[ROM_COLOR_FLAG] & 0x80;
+    size_t wramSize = color ? WRAM_SIZE : 0x2000;
+    size_t vramSize = color ? VRAM_SIZE : 0x2000;
+    if(sizeof(gb_s) + wramSize + vramSize + SPARE_MEMORY > getFreeMemory()) {
+        this->fail("Not enough memory for this game");
+        return;
+    }
     this->gb = new gb_s();
+    this->gb->wram = (uint8_t*)calloc(wramSize, 1);
+    this->gb->vram = (uint8_t*)calloc(vramSize, 1);
 
-    enum gb_init_error_e ret = gb_init(this->gb, &gb_rom_read, &gb_cart_ram_read, &gb_cart_ram_write, &gb_error, this);
+    enum gb_init_error_e ret = gb_init(this->gb, &gb_rom_read, &gb_rom_read_16bit, &gb_rom_read_32bit, &gb_cart_ram_read, &gb_cart_ram_write, &gb_error, this);
     if(ret != GB_INIT_NO_ERROR) {
         printf("Error: %d\n", ret);
         this->fail("This game is not supported");
         return;
     }
 
-    uint32_t cartRamSize = gb_get_save_size(this->gb);
+    size_t cartRamSize;
+    if(gb_get_save_size_s(this->gb, &cartRamSize) != 0) {
+        this->fail("This game is not supported");
+        return;
+    }
+    // The emulator addresses at least one bank of memory
+    if(cartRamSize > 0 && cartRamSize < CRAM_BANK_SIZE)
+        cartRamSize = CRAM_BANK_SIZE;
     printf("[GameBoyScreen] Cartridge memory: %lu\n", (unsigned long)cartRamSize);
     if(cartRamSize > 0) {
-        // Leave some memory for the emulator's own small allocations
-        if(cartRamSize + 2 * 1024 > getFreeMemory()) {
+        if(cartRamSize + SPARE_MEMORY > getFreeMemory()) {
             this->fail("Not enough memory for this game");
             return;
         }
@@ -139,7 +181,8 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
     }
 
     gb_init_lcd(this->gb, &lcd_draw_line);
-    this->loadPalette();
+    if(!color)
+        this->loadPalette();
     printf("[GameBoyScreen] Done\n");
 }
 
@@ -147,17 +190,26 @@ GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_
 void GameBoyScreen::fail(const char *text) {
     printf("[GameBoyScreen] %s\n", text);
     this->errorText = text;
-    delete this->gb;
-    this->gb = NULL;
+    this->freeMemory();
     if(this->display != NULL)
         this->display->setActiveColumns(0, DISPLAY_WIDTH);
+}
+
+void GameBoyScreen::freeMemory() {
+    if(this->gb != NULL) {
+        free(this->gb->wram);
+        free(this->gb->vram);
+    }
+    delete this->gb;
+    this->gb = NULL;
+    free(this->cartRam);
+    this->cartRam = NULL;
 }
 
 GameBoyScreen::~GameBoyScreen() {
     if(this->display != NULL)
         this->display->setActiveColumns(0, DISPLAY_WIDTH);
-    delete this->gb;
-    free(this->cartRam);
+    this->freeMemory();
 }
 
 void GameBoyScreen::update(uint16_t deltaTimeMS) {

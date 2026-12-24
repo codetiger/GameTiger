@@ -56,5 +56,6 @@ echo "All tests passed"
 if [ -n "$1" ]; then
     mkdir -p "$1"
     "$BUILD/games_test" "$1"
+    "$BUILD/screens_test" "$1"
     "$BUILD/sound_test" "$1"
 fi

@@ -1,6 +1,5 @@
 #include "screens/g2048screen.h"
 
-#include <string>
 
 void G2048Screen::onStart() {
     this->board.fill(0);
@@ -90,8 +89,8 @@ void G2048Screen::onDraw(Display *display) {
             Color color = value < 12 ? this->colors[value] : Color(32, 32, 32);
             display->fillRect(Rect2(5 + 80*x, 5 + 60*y, 70, 50), color);
             if(value != 0) {
-                std::string text = std::to_string(1 << value);
-                bool isLong = text.length() > 5;
+                NumberText text("", 1 << value);
+                bool isLong = value > 16; // More than 5 digits
                 drawText(display, text, 40 + 80*x, (isLong ? 26 : 22) + 60*y, Align::CENTER, isLong ? 1 : 2);
             }
         }

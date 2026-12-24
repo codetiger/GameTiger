@@ -8,6 +8,18 @@
 
 enum class Align { LEFT, CENTER, RIGHT };
 
+// A text that ends in a number. Use this instead of std::string, as the library
+// code for that brings in exceptions, which take several KB of RAM.
+class NumberText
+{
+private:
+    char text[32];
+
+public:
+    NumberText(const char *prefix, uint32_t number);
+    operator std::string_view() const { return this->text; }
+};
+
 // Draws text with its left side, center or right side at x. The font has
 // letters, digits, dots and dashes. Other characters leave a space.
 void drawText(Display *display, std::string_view text, int x, int y, Align align = Align::LEFT, uint8_t scale = 1, uint8_t alpha = 255);

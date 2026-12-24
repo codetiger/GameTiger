@@ -1,6 +1,5 @@
 #include "screens/tetrisscreen.h"
 
-#include <string>
 
 // Korobeiniki, a Russian folk song
 static const char *MELODY = "Korobeiniki:d=8,o=4,b=140:"
@@ -105,9 +104,9 @@ void TetrisScreen::onDraw(Display *display) {
         }
 
     drawText(display, "Score", 255, 124, Align::CENTER);
-    drawText(display, std::to_string(this->score()), 255, 142, Align::CENTER, 2);
+    drawText(display, NumberText("", this->score()), 255, 142, Align::CENTER, 2);
     drawText(display, "Best", 255, 180, Align::CENTER);
-    drawText(display, std::to_string(this->highScore()), 255, 198, Align::CENTER, 2);
+    drawText(display, NumberText("", this->highScore()), 255, 198, Align::CENTER, 2);
 }
 
 void TetrisScreen::onKey(uint8_t key) {

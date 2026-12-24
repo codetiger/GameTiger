@@ -3,6 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include <setjmp.h>
@@ -22,18 +23,21 @@
 // Only the types of the emulator, with the same settings as in gameboyscreen.cpp
 #define ENABLE_SOUND 0
 #define ENABLE_LCD 1
-#define PEANUT_GB_HEADER_ONLY
-#include "peanut-gb/peanut_gb.h"
+#define WALNUT_GB_HEADER_ONLY
+#include "walnut-cgb/walnut_cgb.h"
 
 #define CHECK(condition) \
     do { if(!(condition)) { printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
 
 #define FRAME_MS 17
+// Of a picture that was compared with the reference of cgb-acid2
+#define COLOR_TEST_HASH 0xdd6616b0u
 
 // Replaces engine/common.cpp
 timetype getTime() { return 0; }
 uint16_t getTimeDiffMS(timetype start) { return 0; }
-size_t getFreeMemory() { return 64 * 1024; }
+static size_t freeMemory = 64 * 1024;
+size_t getFreeMemory() { return freeMemory; }
 
 // Replaces screens/registry.cpp
 const ScreenInfo screenRegistry[] = {
@@ -172,11 +176,91 @@ static void testGameBoy() {
     CHECK(exits == 1);
 }
 
-int main() {
+static uint32_t hashDisplay() {
+    uint32_t hash = 2166136261u;
+    for (int y = 0; y < DISPLAY_HEIGHT; y++)
+        for (int x = 0; x < DISPLAY_WIDTH; x++)
+            hash = (hash ^ display.getPixel(x, y).value) * 16777619u;
+    return hash;
+}
+
+static void testGameBoyColor(const char *folder) {
+    {
+        // cgb-acid2 draws a face that is only right if all parts of the picture are
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        run(screen, 60);
+        CHECK(screen.errorText == NULL && screen.gb->cgb.cgbMode);
+        if(folder != NULL) {
+            FILE *file = fopen((std::string(folder) + "/colortest.ppm").c_str(), "wb");
+            CHECK(file != NULL);
+            fprintf(file, "P6 %d %d 255\n", DISPLAY_WIDTH, DISPLAY_HEIGHT);
+            for (int y = 0; y < DISPLAY_HEIGHT; y++)
+                for (int x = 0; x < DISPLAY_WIDTH; x++) {
+                    Color c = display.getPixel(x, y);
+                    uint8_t rgb[] = {(uint8_t)(c.Colors.red << 3), (uint8_t)(c.Colors.green << 2), (uint8_t)(c.Colors.blue << 3)};
+                    fwrite(rgb, 1, 3, file);
+                }
+            fclose(file);
+        }
+        if(hashDisplay() != COLOR_TEST_HASH)
+            printf("Color test hash: 0x%08x\n", hashDisplay());
+        CHECK(hashDisplay() == COLOR_TEST_HASH);
+
+        // Sound registers are read with their own masks
+        screen.gb->hram_io[0x11] = screen.gb->hram_io[0x3f] = 0;
+        CHECK(__gb_read(screen.gb, 0xff11) == 0x3f && __gb_read(screen.gb, 0xff3f) == 0);
+    }
+
+    // Clock registers that do not exist are not accessed
+    {
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        gb_s *gb = screen.gb;
+        gb->mbc = 3;
+        __gb_write(gb, 0x4000, 0x0c);
+        __gb_write(gb, 0xa000, 0xff);
+        CHECK(gb->rtc_real.bytes[4] == 0xc1);
+        uint16_t pc = gb->cpu_reg.pc.reg;
+        for (int bank = 0x0d; bank < 0x100; bank++) {
+            __gb_write(gb, 0x4000, bank);
+            __gb_write(gb, 0xa000, 0x55);
+            CHECK(__gb_read(gb, 0xa000) == 0xff);
+        }
+        CHECK(gb->cpu_reg.pc.reg == pc && gb->rtc_real.bytes[4] == 0xc1);
+    }
+
+    // A game that waits for an interrupt that can not come can still be left
+    for (uint8_t lcd : {0x00, 0x80}) {
+        exits = 0;
+        GameBoyScreen screen(onReturn, onHighScore, 0, 2);
+        run(screen, 10);
+        std::vector<uint8_t> halted(32768, 0x76);
+        screen.rom = halted.data();
+        screen.gb->cpu_reg.pc.reg = 0x200;
+        screen.gb->hram_io[0xff] = lcd ? 0x10 : 0; // Only the joypad, or nothing
+        screen.gb->hram_io[0x0f] = 0;
+        screen.gb->hram_io[0x40] = lcd;
+        run(screen, 10);
+        CHECK(screen.errorText == NULL && screen.gb->cpu_reg.pc.reg == 0x200);
+        screen.keyPressed(KEY_START);
+        screen.keyPressed(KEY_SELECT);
+        run(screen, 60);
+        CHECK(exits > 0);
+    }
+
+    // Color games need more memory
+    freeMemory = 40 * 1024;
+    CHECK(GameBoyScreen(onReturn, onHighScore, 0, 1).errorText == NULL);
+    CHECK(GameBoyScreen(onReturn, onHighScore, 0, 2).errorText != NULL);
+    freeMemory = 64 * 1024;
+}
+
+// Usage: screens_test [folder for a screenshot]
+int main(int argc, char **argv) {
     testFrameBuffer();
     testMenu();
     testAbout();
     testGameBoy();
+    testGameBoyColor(argc > 1 ? argv[1] : NULL);
     printf("Screens passed\n");
     return 0;
 }

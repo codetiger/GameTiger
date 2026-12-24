@@ -15,6 +15,7 @@ private:
     uint16_t exitHoldTime = 0;
 
     void loadPalette();
+    void freeMemory();
     void fail(const char *text);
 
 public:
@@ -26,7 +27,8 @@ public:
     const uint8_t *rom; // Not owned by this class
     uint8_t *cartRam = NULL;
     Display *display = NULL;
-    // Indexed by the pixel value of the emulator: layer in bits 4 and 5, shade in bits 0 and 1
+    // For games of the original Game Boy. Indexed by the pixel value of the
+    // emulator: layer in bits 4 and 5, shade in bits 0 and 1
     Color palette[0x34];
     // Where to continue after an error, as the emulator cannot
     jmp_buf errorExit;

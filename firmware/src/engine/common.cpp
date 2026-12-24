@@ -3,7 +3,7 @@
 #include <malloc.h>
 #include <unistd.h>
 
-#include "pico/time.h"
+#include "pico/stdlib.h"
 
 extern char __StackLimit; // End of the heap, set by the linker
 
@@ -22,4 +22,10 @@ size_t getFreeMemory() {
     malloc_trim(0);
     int32_t free = (&__StackLimit - (char*)sbrk(0)) - 4096 - 32;
     return free > 0 ? free : 0;
+}
+
+// std::vector calls this. The version of the C++ library throws an exception,
+// which this firmware does not use, and that code takes several KB of RAM.
+namespace std {
+[[noreturn]] void __throw_length_error(const char *text) { panic("%s", text); }
 }

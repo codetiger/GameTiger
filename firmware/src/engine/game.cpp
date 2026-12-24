@@ -1,7 +1,7 @@
 #include "engine/game.h"
 
+#include <stdio.h>
 #include <algorithm>
-#include <string>
 
 Game::Game(const GameSetup &setup)
     : Screen(setup.id, setup.returnCallBack, setup.highScoreCallBack, setup.option), savedScore(setup.highScore) {
@@ -168,8 +168,11 @@ void Game::drawPanel(Display *display, const char *title, bool showScore, const 
         y += 28;
     }
     if(showScore) {
-        std::string text = "Score " + std::to_string(this->currentScore);
-        text += this->newHighScore ? " - New high score" : " - Best " + std::to_string(this->savedScore);
+        char text[48];
+        if(this->newHighScore)
+            snprintf(text, sizeof(text), "Score %lu - New high score", (unsigned long)this->currentScore);
+        else
+            snprintf(text, sizeof(text), "Score %lu - Best %lu", (unsigned long)this->currentScore, (unsigned long)this->savedScore);
         drawTextCentered(display, text, y);
         y += 24;
     }

@@ -3,9 +3,9 @@
 # Usage: memory.sh GameTiger.elf
 set -e
 
-# The frame buffer (150 KB) and a Game Boy game (about 50 KB with 32 KB of save
-# memory) must fit into the heap
-MIN_HEAP=$((212 * 1024))
+# The frame buffer (150 KB) and a Game Boy Color game with 8 KB of save memory
+# (about 58 KB) must fit into the heap, next to the smaller allocations
+MIN_HEAP=$((220 * 1024))
 # High scores of old firmware are here, and are taken over at the first start
 MAX_FLASH=$((1536 * 1024))
 

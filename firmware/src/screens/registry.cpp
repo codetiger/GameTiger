@@ -24,7 +24,7 @@ static Screen *createGame(ReturnCallback rcb, HighScoreCallback hscb, uint32_t h
 
 const ScreenInfo screenRegistry[] = {
     {SNAKESCREEN, "Snake", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
-    {GAMEBOYSCREEN, "Game Boy", 1, create<GameBoyScreen>, 1, {"Matrix Rain"}},
+    {GAMEBOYSCREEN, "Game Boy", 1, create<GameBoyScreen>, 2, {"Matrix Rain", "Color Test"}},
     {G2048SCREEN, "2048", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
     {TETRISSCREEN, "Tetris", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
     {MINESCREEN, "Minesweeper", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
