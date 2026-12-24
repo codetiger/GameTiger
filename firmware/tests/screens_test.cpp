@@ -15,7 +15,9 @@
 #define private public
 #define protected public
 #include "drivers/keyboard.h"
+#include "engine/cardsave.h"
 #include "engine/gamesave.h"
+#include "engine/storage.h"
 #include "engine/text.h"
 #include "screens/aboutscreen.h"
 #include "screens/gameboyscreen.h"
@@ -44,6 +46,12 @@ timetype getTime() { return 0; }
 uint16_t getTimeDiffMS(timetype start) { return 0; }
 static size_t freeMemory = 64 * 1024;
 size_t getFreeMemory() { return freeMemory; }
+
+// Built-in games do not use the SD card. romlist_test.cpp runs those that do.
+CardSaveResult loadCardSave(const char *, uint8_t *, uint32_t, uint8_t *) { abort(); }
+bool storeCardSave(const char *, const uint8_t *, uint32_t, const uint8_t *) { abort(); }
+bool keepOldCardSave(const char *) { abort(); }
+StorageStatus openStorage() { abort(); }
 
 // Replaces screens/registry.cpp
 const ScreenInfo screenRegistry[] = {

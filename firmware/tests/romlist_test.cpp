@@ -14,6 +14,7 @@
 #define private public
 #define protected public
 #include "../src/engine/assets.cpp"
+#include "../src/engine/cardsave.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/gamesave.cpp"
 #undef HEADER_MAGIC
@@ -74,10 +75,10 @@ static std::vector<uint8_t> makeRom(int sizeCode, uint8_t type, uint8_t name) {
     return rom;
 }
 
-static void formatCard() {
+static void formatCard(uint32_t sectors = CARD_SECTORS) {
     static uint8_t work[4096];
     MKFS_PARM format = {FM_FAT | FM_FAT32, 0, 0, 0, 0};
-    card.insert(CARD_LARGE, CARD_SECTORS);
+    card.insert(CARD_LARGE, sectors);
     CHECK(openStorage() == STORAGE_UNKNOWN_FORMAT);
     CHECK(f_mkfs("", &format, work, sizeof(work)) == FR_OK && openStorage() == STORAGE_READY);
 }
@@ -311,41 +312,265 @@ static void testGames() {
         }
     }
 
-    // Warns when there is no space for saves, but only for games that save
     CHECK(exits == 0);
-    for (uint8_t &byte : gameFlash)
-        byte = 0xff;
-    std::vector<uint8_t> save(8192, 1);
-    uint8_t clock[GAME_CLOCK_SIZE] = {};
-    for (uint32_t id = 1; id <= 8; id++)
-        CHECK(storeGameSave(id, save.data(), save.size(), clock));
-    select(screen, "Other");
-    press(screen, KEY_A);
-    waitForCopy(screen);
-    leaveGame(screen);
-    select(screen, "Tigers Quest - Ete");
-    press(screen, KEY_A);
-    waitForCopy(screen);
-    CHECK(screen.state == RomListScreen::WARNING);
-    show(screen, "warning");
-    press(screen, KEY_SELECT);
-    CHECK(screen.state == RomListScreen::LIST);
-    press(screen, KEY_A);
-    press(screen, KEY_A);
-    leaveGame(screen);
-    press(screen, KEY_B);
-    CHECK(exits == 1);
 }
 
-// Usage: romlist_test [folder for screenshots]
+static std::vector<uint8_t> makeSave(uint32_t size, uint32_t number) {
+    std::vector<uint8_t> data(size);
+    for (uint32_t i = 0; i < size; i++)
+        data[i] = (number * 7919 + i) * 2654435761u >> 24;
+    return data;
+}
+
+static std::vector<uint8_t> readFile(const char *path) {
+    FIL file;
+    UINT size;
+    if(f_open(&file, path, FA_READ) != FR_OK)
+        return {};
+    std::vector<uint8_t> data(f_size(&file));
+    CHECK(f_read(&file, data.data(), data.size(), &size) == FR_OK && size == data.size());
+    f_close(&file);
+    return data;
+}
+
+static void restartCard() {
+    card.type = CARD_LARGE;
+    card.writesToPowerCut = -1;
+    CHECK(openStorage() == STORAGE_READY);
+}
+
+// The number of the save in the file, 0 for none
+static int findSave(const char *path, uint32_t size, int count) {
+    std::vector<uint8_t> data(size);
+    uint8_t clock[GAME_CLOCK_SIZE] = {};
+    CardSaveResult result = loadCardSave(path, data.data(), size, clock);
+    CHECK(result != CARD_SAVE_ERROR);
+    if(result == CARD_SAVE_NONE)
+        return 0;
+    for (int i = 1; i <= count; i++)
+        if(data == makeSave(size, i)) {
+            CHECK(clock[0] == i && clock[4] == 1);
+            return i;
+        }
+    CHECK(!"the save is damaged");
+}
+
+static bool store(const char *path, uint32_t size, uint8_t number) {
+    uint8_t clock[GAME_CLOCK_SIZE] = {number, 0, 0, 0, 1};
+    return storeCardSave(path, makeSave(size, number).data(), size, clock);
+}
+
+// Cuts the power after every number of written sectors. Can be split into parts
+// that run at the same time.
+static void testPowerCuts(int part, int parts) {
+    int cuts = 0, finished = 0;
+    for (uint32_t size : {8 * 1024, 32 * 1024}) {
+        for (int before : {0, 1}) { // Without and with an old save
+            formatCard(16 * 1024);
+            CHECK(store("/saves/Other.sav", size, 9));
+            if(before)
+                CHECK(store("/saves/Game.sav", size, 1));
+            const std::vector<uint8_t> start = card.data;
+            bool done = false;
+            for (int writes = part; !done; writes += parts) {
+                card.data = start;
+                restartCard();
+                card.writesToPowerCut = writes;
+                done = store("/saves/Game.sav", size, 2);
+                if(!done) {
+                    CHECK(card.type == CARD_NONE);
+                    cuts++;
+                }
+                restartCard();
+                // The power also fails while the save is finished
+                if(writes % 3 > 0) {
+                    card.writesToPowerCut = writes * 7 % 40;
+                    finishCardSave();
+                    restartCard();
+                }
+                CHECK(finishCardSave());
+                int found = findSave("/saves/Game.sav", size, 2);
+                CHECK(done ? found == 2 : found == 2 || found == before);
+                finished += !done && found == 2;
+                CHECK(findSave("/saves/Other.sav", size, 9) == 9);
+                CHECK(store("/saves/Game.sav", size, 3) && store("/saves/Other.sav", size, 4));
+                CHECK(findSave("/saves/Game.sav", size, 3) == 3 && findSave("/saves/Other.sav", size, 4) == 4);
+            }
+        }
+    }
+    CHECK(cuts > 200 / parts && finished > 100 / parts);
+}
+
+static void testUnfinishedSave() {
+    // An unfinished save of one game is not lost when another one saves
+    formatCard();
+    CHECK(store("/saves/Game.sav", 8192, 1));
+    card.writesToPowerCut = 25;
+    CHECK(!store("/saves/Game.sav", 8192, 2));
+    restartCard();
+    CHECK(!store("/saves/Other.sav", 8192, 3));
+    CHECK(finishCardSave() && findSave("/saves/Game.sav", 8192, 2) == 2 && store("/saves/Other.sav", 8192, 3));
+}
+
+// Files that other emulators wrote
+static void testOtherFiles() {
+    formatCard();
+    CHECK(f_mkdir("/saves") == FR_OK);
+    std::vector<uint8_t> file = makeSave(8192, 5), data(8192);
+    uint8_t clock[GAME_CLOCK_SIZE] = {9, 9, 9, 9, 9};
+    writeFile("/saves/a.sav", std::vector<uint8_t>(file.begin(), file.begin() + 2048));
+    CHECK(loadCardSave("/saves/a.sav", data.data(), 8192, clock) == CARD_SAVE_LOADED && clock[0] == 9);
+    CHECK(memcmp(data.data(), file.data(), 2048) == 0 && data[2048] == 0);
+    writeFile("/saves/b.sav", {});
+    CHECK(loadCardSave("/saves/b.sav", data.data(), 8192, clock) == CARD_SAVE_NONE);
+    for (int footer : {44, 48}) {
+        std::vector<uint8_t> withClock = file;
+        withClock.resize(8192 + footer);
+        for (int i = 0; i < 5; i++)
+            withClock[8192 + i * 4] = i + 1;
+        withClock[8192 + 40] = 77; // The time
+        writeFile("/saves/c.sav", withClock);
+        CHECK(loadCardSave("/saves/c.sav", data.data(), 8192, clock) == CARD_SAVE_LOADED && data == file);
+        CHECK(clock[0] == 1 && clock[4] == 5);
+    }
+    clock[0] = 33;
+    CHECK(storeCardSave("/saves/c.sav", data.data(), 8192, clock));
+    std::vector<uint8_t> written = readFile("/saves/c.sav");
+    CHECK(written.size() == 8192 + 48 && written[8192] == 33 && written[8192 + 20] == 33 && written[8192 + 40] == 77);
+    CHECK(storeCardSave("/saves/d.sav", data.data(), 8192, NULL) && readFile("/saves/d.sav") == data);
+}
+
+static void startGame(RomListScreen &screen, const char *title) {
+    select(screen, title);
+    press(screen, KEY_A);
+    waitForCopy(screen);
+    CHECK(screen.state == RomListScreen::PLAYING);
+    screen.draw(&display);
+    screen.draw(&display);
+}
+
+static void change(RomListScreen &screen, uint8_t value) {
+    screen.game->cartRam[5] = value;
+    screen.game->cartRamChanged = true;
+}
+
+#define SAVE_FILE "/saves/Save.sav"
+
+static uint8_t savedValue() {
+    std::vector<uint8_t> file = readFile(SAVE_FILE);
+    CHECK(file.size() == 8192);
+    return file[5];
+}
+
+static void testCardSaves() {
+    formatCard();
+    CHECK(f_mkdir("/roms") == FR_OK);
+    std::vector<uint8_t> rom = makeRom(1, 0x1b, 'S'), flashSave(8192);
+    writeFile("/roms/Save.gbc", rom);
+    uint32_t id = getGameId(rom.data());
+    uint8_t clock[GAME_CLOCK_SIZE] = {};
+    auto inFlash = [&] { return loadGameSave(id, flashSave.data(), 8192, clock); };
+    for (uint8_t &byte : gameFlash)
+        byte = 0xff;
+
+    // A save of older firmware moves to the card
+    flashSave[5] = 10;
+    CHECK(storeGameSave(id, flashSave.data(), 8192, clock));
+    flashSave[5] = 11;
+    CHECK(storeGameSave(id, flashSave.data(), 8192, clock));
+    RomListScreen screen(onReturn, NULL, 0, 1);
+    startGame(screen, "Save");
+    CHECK(screen.game->cartRam[5] == 11 && savedValue() == 11 && !inFlash());
+
+    // Saves about a second after the last change
+    change(screen, 12);
+    for (int i = 0; i < 50; i++)
+        screen.update(17);
+    CHECK(savedValue() == 11);
+    for (int i = 0; i < 20; i++)
+        screen.update(17);
+    CHECK(savedValue() == 12 && !inFlash());
+
+    // The card was out for a moment
+    card.type = CARD_NONE;
+    CHECK(!storeCardSave(SAVE_FILE, flashSave.data(), 8192, NULL));
+    card.type = CARD_LARGE;
+    card.idle = true;
+    change(screen, 13);
+    leaveGame(screen);
+    CHECK(savedValue() == 13 && !inFlash());
+
+    // Without the card it goes to the flash, and later to the card
+    startGame(screen, "Save");
+    CHECK(screen.game->cartRam[5] == 13);
+    change(screen, 14);
+    card.type = CARD_NONE;
+    screen.keyPressed(KEY_SELECT);
+    for (int i = 0; i < 100; i++)
+        screen.update(17);
+    CHECK(shows(screen, "No SD card found") && inFlash() && flashSave[5] == 14);
+    card.type = CARD_LARGE;
+    press(screen, KEY_A);
+    CHECK(savedValue() == 13);
+    startGame(screen, "Save");
+    CHECK(screen.game->cartRam[5] == 14 && savedValue() == 14 && !inFlash());
+    CHECK(readFile(SAVE_FILE ".old")[5] == 13);
+    leaveGame(screen);
+
+    // A file that was changed on a computer is used
+    std::vector<uint8_t> file = readFile(SAVE_FILE);
+    file[5] = 15;
+    writeFile(SAVE_FILE, file);
+    startGame(screen, "Save");
+    CHECK(screen.game->cartRam[5] == 15);
+
+    // Tells the player if nothing works
+    std::vector<uint8_t> other(8192, 1);
+    for (uint32_t i = 1; i <= 8; i++)
+        CHECK(storeGameSave(i, other.data(), 8192, clock));
+    change(screen, 16);
+    card.type = CARD_NONE;
+    screen.keyPressed(KEY_SELECT);
+    for (int i = 0; i < 100; i++)
+        screen.update(17);
+    CHECK(shows(screen, "The game could not be saved"));
+    card.type = CARD_LARGE;
+    press(screen, KEY_A);
+    CHECK(savedValue() == 15);
+
+    // Does not start a game when its save cannot be read, as that would replace it
+    select(screen, "Save");
+    press(screen, KEY_A);
+    CHECK(screen.state == RomListScreen::PLAYING);
+    // The first draw after the start loads the save
+    delete screen.game;
+    screen.game = new GameBoyScreen(onGameLeft, NULL, 1, RomCopy::getRom(), SAVE_FILE);
+    card.corruptReads = 1000;
+    screen.draw(&display);
+    CHECK(screen.game->errorText != NULL && strcmp(screen.game->errorText, "Cannot read the save of this game") == 0);
+    card.corruptReads = 0;
+    press(screen, KEY_SELECT);
+    screen.update(17);
+    CHECK(screen.state == RomListScreen::LIST && savedValue() == 15);
+}
+
+// Usage: romlist_test [folder for screenshots], or romlist_test --power-cuts part parts
 int main(int argc, char **argv) {
-    folder = argc > 1 ? argv[1] : "";
     if(!freopen("/dev/null", "w", stdout))
         return 1;
+    if(argc == 4 && strcmp(argv[1], "--power-cuts") == 0) {
+        testPowerCuts(atoi(argv[2]), atoi(argv[3]));
+        fprintf(stderr, "Saves on the SD card, part %s passed\n", argv[2]);
+        return 0;
+    }
+    folder = argc > 1 ? argv[1] : "";
     testMessages();
     testList();
     testManyGames();
     testGames();
+    testUnfinishedSave();
+    testOtherFiles();
+    testCardSaves();
     fprintf(stderr, "Game list passed\n");
     return 0;
 }

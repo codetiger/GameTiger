@@ -6,6 +6,7 @@
 
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
+#include "engine/cardsave.h"
 #include "engine/common.h"
 #include "engine/sound.h"
 #include "engine/storage.h"
@@ -43,6 +44,10 @@ void RomListScreen::openList() {
     if(status != STORAGE_READY) {
         const char *texts[] = {"No SD card found", "Format the SD card as FAT32", "Cannot read the SD card"};
         this->showMessage(texts[status], true);
+        return;
+    }
+    if(!finishCardSave()) {
+        this->showMessage("Cannot write to the SD card", true);
         return;
     }
     this->count = std::min(listRoms(NULL, 0), std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))));
@@ -94,15 +99,12 @@ void RomListScreen::startCopy() {
 void RomListScreen::handleCopy(RomCopy::Status status) {
     if(status == RomCopy::COPYING)
         return;
+    if(status == RomCopy::READY)
+        this->play(this->copy->getSavePath());
     delete this->copy;
     this->copy = NULL;
     switch(status) {
-        case RomCopy::READY:
-            if(GameBoyScreen::canSave(RomCopy::getRom()))
-                this->play();
-            else
-                this->state = WARNING;
-            break;
+        case RomCopy::READY: break;
         case RomCopy::NOT_A_GAME: this->showMessage("This is not a Game Boy game", false); break;
         case RomCopy::INCOMPLETE: this->showMessage("The file is incomplete", false); break;
         case RomCopy::TOO_LARGE: this->showMessage("This game is too large", false); break;
@@ -111,10 +113,10 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
     }
 }
 
-void RomListScreen::play() {
+void RomListScreen::play(const char *savePath) {
     this->closeList();
     gameLeft = false;
-    this->game = new GameBoyScreen(onGameLeft, this->highScoreCallBack, this->option, RomCopy::getRom());
+    this->game = new GameBoyScreen(onGameLeft, this->highScoreCallBack, this->option, RomCopy::getRom(), savePath);
     this->state = PLAYING;
 }
 
@@ -124,9 +126,12 @@ void RomListScreen::update(uint16_t deltaTimeMS) {
     else if(this->state == PLAYING) {
         this->game->update(deltaTimeMS);
         if(gameLeft) {
+            bool saved = this->game->finishSave();
             delete this->game;
             this->game = NULL;
             this->openList();
+            if(!saved)
+                this->showMessage("The game could not be saved", true);
         }
     }
 }
@@ -171,16 +176,10 @@ void RomListScreen::draw(Display *display) {
             drawTextCentered(display, "Press Select to leave", 146);
     } else {
         drawTextCentered(display, fitText(this->title, DISPLAY_WIDTH - 2 * MARGIN), 70);
-        if(this->state == WARNING) {
-            drawTextCentered(display, "No space left for its saves", 100);
-            drawTextCentered(display, "Press A to play without saving", 132);
-            drawTextCentered(display, "Press Select to go back", 154);
-        } else {
-            drawTextCentered(display, "Copying to the console", 100);
-            display->rect(Rect2(60, 126, 200, 14), WHITECOLOR);
-            display->fillRect(Rect2(62, 128, 196 * this->copy->getPercent() / 100, 10), WHITECOLOR);
-            drawTextCentered(display, "Press Select to cancel", 158);
-        }
+        drawTextCentered(display, "Copying to the console", 100);
+        display->rect(Rect2(60, 126, 200, 14), WHITECOLOR);
+        display->fillRect(Rect2(62, 128, 196 * this->copy->getPercent() / 100, 10), WHITECOLOR);
+        drawTextCentered(display, "Press Select to cancel", 158);
     }
 }
 
@@ -204,12 +203,6 @@ void RomListScreen::keyPressed(uint8_t key) {
         delete this->copy;
         this->copy = NULL;
         this->state = LIST;
-        return;
-    } else if(this->state == WARNING) {
-        if(key == KEY_A)
-            this->play();
-        else if(back)
-            this->state = LIST;
         return;
     } else if(this->state == MESSAGE) {
         if(!this->cardProblem && (back || key == KEY_A)) {

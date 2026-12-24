@@ -58,6 +58,24 @@ static void testSlots() {
             CHECK(storeGameSave(game, makeSave(SMALL, game * 10 + round).data(), SMALL, noClock));
     // One more game does not replace the save of another one
     CHECK(!storeGameSave(99, makeSave(SMALL, 99).data(), SMALL, noClock));
+    // Unless one is deleted, also if the power fails while that happens
+    for (int steps = 0; steps <= 2 * SAVE_SECTOR_SIZE; steps += 1000) {
+        std::vector<uint8_t> flash(gameFlash, gameFlash + sizeof(gameFlash));
+        stepsToPowerCut = steps;
+        if(setjmp(powerCut) == 0)
+            deleteGameSave(5);
+        stepsToPowerCut = -1;
+        std::vector<uint8_t> data(SMALL);
+        uint8_t clock[GAME_CLOCK_SIZE];
+        CHECK(!loadGameSave(5, data.data(), SMALL, clock) || data == makeSave(SMALL, 5 * 10 + 2));
+        memcpy(gameFlash, flash.data(), flash.size());
+    }
+    deleteGameSave(5);
+    deleteGameSave(1234);
+    CHECK(storeGameSave(99, makeSave(SMALL, 99).data(), SMALL, noClock) && holds(99, makeSave(SMALL, 99)));
+    CHECK(holds(4, makeSave(SMALL, 42)) && holds(6, makeSave(SMALL, 62)));
+    deleteGameSave(99);
+    CHECK(storeGameSave(5, makeSave(SMALL, 52).data(), SMALL, noClock));
     for (uint32_t game = 1; game <= SLOTS; game++)
         CHECK(holds(game, makeSave(SMALL, game * 10 + 2)));
 }

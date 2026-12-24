@@ -10,7 +10,8 @@ list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
 # into it. The flash size must match the board header.
 set(FLASH_SIZE 8388608)
 set(SAVE_AREA_SIZE 65536)
-# Saves of up to 8 Game Boy games, in front of it
+# Saves of up to 8 Game Boy games, in front of it. Only used when the SD card
+# fails, and by saves of older firmware.
 set(GAME_SAVE_AREA_SIZE 1114112)
 # The Game Boy game that was copied from the SD card, in front of that. This
 # leaves 2 MB for the firmware.
@@ -39,6 +40,7 @@ file(GLOB SCREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/screens
 add_executable(${PROJECT_NAME} 
     src/engine/assets.cpp
     src/engine/batteryicon.cpp
+    src/engine/cardsave.cpp
     src/engine/common.cpp
     src/engine/framebuffer.cpp
     src/engine/game.cpp

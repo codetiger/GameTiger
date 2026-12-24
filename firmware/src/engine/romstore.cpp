@@ -5,6 +5,7 @@
 #include <strings.h>
 
 #include "drivers/saveflash.h"
+#include "engine/cardsave.h"
 #include "engine/crc32.h"
 
 static const char *const folders[] = {"/roms", "/"};
@@ -118,6 +119,7 @@ RomCopy::Status RomCopy::check(const RomEntry &entry) {
     if(!isGame(info) || f_open(&this->file, path, FA_READ) != FR_OK)
         return READ_ERROR;
     this->isOpen = true;
+    snprintf(this->savePath, sizeof(this->savePath), "%s/%.*s.sav", CARD_SAVE_FOLDER, (int)(strrchr(info.fname, '.') - info.fname), info.fname);
 
     // The file system does not notice when a file is replaced, but its date changes
     uint32_t id[] = {crc32((const uint8_t*)path, strlen(path)), (uint32_t)info.fsize, info.fdate, info.ftime};

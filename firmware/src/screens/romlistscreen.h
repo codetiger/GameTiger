@@ -9,7 +9,7 @@
 class RomListScreen : public Screen
 {
 private:
-    enum {LIST, COPYING, MESSAGE, WARNING, PLAYING} state = LIST;
+    enum {LIST, COPYING, MESSAGE, PLAYING} state = LIST;
     TileMap *bgLayer = NULL;
     // Freed while a game runs, as it needs the memory
     RomEntry *entries = NULL;
@@ -27,7 +27,7 @@ private:
     void move(int distance);
     void startCopy();
     void handleCopy(RomCopy::Status status);
-    void play();
+    void play(const char *savePath);
     void drawList(Display *display);
 
 public:

@@ -5,8 +5,10 @@
 #include <string.h>
 
 #include "drivers/keyboard.h"
+#include "engine/cardsave.h"
 #include "engine/crc32.h"
 #include "engine/gamesave.h"
+#include "engine/storage.h"
 #include "engine/text.h"
 
 // Hold Select this long to return to the menu
@@ -153,11 +155,15 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : GameBoyScreen(rcb, hscb, option, games[option >= FIRST_GAME_OPTION && option < FIRST_GAME_OPTION + GAME_COUNT ? option - FIRST_GAME_OPTION : 0]) {
+    : GameBoyScreen(rcb, hscb, option, games[option >= FIRST_GAME_OPTION && option < FIRST_GAME_OPTION + GAME_COUNT ? option - FIRST_GAME_OPTION : 0], NULL) {
 }
 
-GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom)
+GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
     : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
+    if(savePath != NULL) {
+        this->savePath = new char[strlen(savePath) + 1];
+        strcpy(this->savePath, savePath);
+    }
 }
 
 static bool isClockType(uint8_t type) {
@@ -170,10 +176,6 @@ static bool isBatteryType(uint8_t type) {
 
 static uint32_t getGameId(const uint8_t *rom) {
     return crc32(&rom[ROM_ID_START], ROM_ID_END - ROM_ID_START);
-}
-
-bool GameBoyScreen::canSave(const uint8_t *rom) {
-    return !isBatteryType(rom[ROM_CARTRIDGE_TYPE]) || hasGameSaveSpace(getGameId(rom));
 }
 
 // Returns memory filled with zeros, or NULL if there is not enough
@@ -238,6 +240,8 @@ void GameBoyScreen::load(Display *display) {
         }
         this->cartRamSize = cartRamSize;
         this->loadSave();
+        if(this->errorText != NULL)
+            return;
     }
 
     gb_init_lcd(this->gb, &lcd_draw_line);
@@ -254,13 +258,44 @@ void GameBoyScreen::loadSave() {
         return;
     this->gameId = getGameId(this->rom);
     static_assert(sizeof(this->gb->rtc_real.bytes) == GAME_CLOCK_SIZE);
-    if(loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
-        printf("[GameBoyScreen] Loaded the save\n");
+    if(this->savePath == NULL)
+        loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes);
+    else if(!this->loadSaveFile())
+        // Starting without the save would replace it
+        this->fail("Cannot read the save of this game");
+}
+
+// The flash only has a save if it is newer than the one on the card. Either the card
+// failed, or older firmware wrote it. Then it moves to the card.
+bool GameBoyScreen::loadSaveFile() {
+    uint8_t *clock = this->hasClock ? this->gb->rtc_real.bytes : NULL;
+    CardSaveResult result = loadCardSave(this->savePath, this->cartRam, this->cartRamSize, clock);
+    if(result == CARD_SAVE_ERROR)
+        return false;
+    uint32_t fileChecksum = crc32(this->cartRam, this->cartRamSize);
+    if(!loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
+        return true;
+    // The player may have copied a different one to the card
+    bool different = result == CARD_SAVE_LOADED && crc32(this->cartRam, this->cartRamSize) != fileChecksum;
+    if((!different || keepOldCardSave(this->savePath)) && this->storeSaveFile())
+        printf("[GameBoyScreen] Moved the save to the SD card\n");
+    return true;
+}
+
+bool GameBoyScreen::storeSaveFile() {
+    if(!storeCardSave(this->savePath, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : NULL))
+        return false;
+    deleteGameSave(this->gameId);
+    return true;
 }
 
 void GameBoyScreen::save() {
     static const uint8_t noClock[GAME_CLOCK_SIZE] = {};
-    storeGameSave(this->gameId, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : noClock);
+    // Try again with a card that was taken out and put back
+    bool ok = this->savePath != NULL && (this->storeSaveFile() || (openStorage() == STORAGE_READY && this->storeSaveFile()));
+    if(!ok)
+        ok = storeGameSave(this->gameId, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : noClock);
+    this->saveFailed = !ok;
     this->quietTime = this->unsavedTime = 0;
 }
 
@@ -297,11 +332,19 @@ void GameBoyScreen::freeMemory() {
     this->pictureFreeSize = 0;
 }
 
-GameBoyScreen::~GameBoyScreen() {
+bool GameBoyScreen::finishSave() {
     // The clock of a cartridge changes all the time
-    if(this->gb != NULL && this->hasBattery && (this->cartRamChanged || this->unsavedTime > 0 || this->hasClock))
+    if(this->gb != NULL && this->hasBattery && (this->cartRamChanged || this->unsavedTime > 0 || this->hasClock || this->saveFailed))
         this->save();
+    this->cartRamChanged = false;
+    return !this->saveFailed;
+}
+
+GameBoyScreen::~GameBoyScreen() {
+    if(!this->saveFailed)
+        this->finishSave();
     this->freeMemory();
+    delete[] this->savePath;
 }
 
 void GameBoyScreen::update(uint16_t deltaTimeMS) {

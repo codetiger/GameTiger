@@ -19,6 +19,7 @@ struct SimulatedCard {
     int corruptReads = 0, corruptWrites = 0;
     int removeAfter = -1; // Bytes
     bool neverStarts = false;
+    long writesToPowerCut = -1; // Sectors, -1 for never
 
     bool selected = false, idle = true, appCommand = false, checksums = false;
     int startCommands = 0, clocks = 0, multiReads = 0, multiWrites = 0;
@@ -156,6 +157,15 @@ struct SimulatedCard {
         this->packet.push_back(in);
         if(this->packet.size() < 1 + 512 + 2)
             return;
+        if(this->writesToPowerCut == 0) {
+            this->type = CARD_NONE;
+            this->writing = this->writingMany = false;
+            this->idle = true;
+            this->packet.clear();
+            return;
+        }
+        if(this->writesToPowerCut > 0)
+            this->writesToPowerCut--;
         if(this->corruptWrites > 0) {
             this->corruptWrites--;
             this->packet[200] ^= 1;

@@ -72,6 +72,9 @@ wait_all $PIDS
 PIDS=""
 start storage "$BUILD/storage_test"
 start romlist "$BUILD/romlist_test"
+for part in 0 1 2 3; do
+    start "cardsave$part" "$BUILD/romlist_test" --power-cuts $part 4
+done
 start usb "$BUILD/usb_test"
 start sound "$BUILD/sound_test"
 start screens "$BUILD/screens_test"

@@ -82,7 +82,7 @@ python tools/genlevels.py
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Saves of Game Boy games are in front of that area (`GAME_SAVE_AREA_SIZE`). There is space for 8 games with up to 64 KB each, and no way yet to delete a save on the console. The console warns before it starts a game from the SD card that has no space for its saves. The firmware saves about a second after a game has changed its save memory, and when you leave the game by holding Select. The code is in `firmware/src/engine/gamesave.cpp`.
+Saves of Game Boy games are on the microSD card, see below. The flash has space for 8 of them in front of that area (`GAME_SAVE_AREA_SIZE`), with up to 64 KB each. It is only used if the card fails during a game, and by firmware before saves were on the card. When such a game starts the next time, its save moves to the card. The code is in `firmware/src/engine/gamesave.cpp`.
 
 ## microSD card
 
@@ -97,6 +97,8 @@ The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them wi
 ### Game Boy games
 
 Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *SD card* below *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit.
+
+Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 
 The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`.
 

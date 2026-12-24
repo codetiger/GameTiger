@@ -74,8 +74,17 @@ static int findNewest(int slot, uint32_t gameId, GameSaveHeader &newest) {
     return result;
 }
 
-bool hasGameSaveSpace(uint32_t gameId) {
-    return findSlot(gameId) >= 0;
+void deleteGameSave(uint32_t gameId) {
+    int slot = findSlot(gameId);
+    GameSaveHeader newest;
+    int last = slot >= 0 ? findNewest(slot, gameId, newest) : -1;
+    // The newest one last, so that an old one cannot come back
+    for (int i = 1; i <= COPIES && slot >= 0; i++) {
+        int copy = (last + i + COPIES) % COPIES;
+        GameSaveHeader header;
+        if(readHeader(slot, copy, header) && header.gameId == gameId)
+            eraseGameSector(firstSector(slot, copy));
+    }
 }
 
 bool loadGameSave(uint32_t gameId, uint8_t *data, uint32_t size, uint8_t *clock) {
