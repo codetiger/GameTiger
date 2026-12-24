@@ -125,7 +125,7 @@ private:
 
     void startPixels(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY);
     void sendBlack(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY);
-    void sendMargins();
+    void sendMargins(uint16_t y, uint16_t endY);
     void sendCorner(bool always);
     bool findChangedLines(int &top, int &bottom);
     void waitForFlush();

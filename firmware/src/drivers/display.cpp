@@ -13,6 +13,12 @@
 // Height of the corner next to a picture, which holds the battery icon
 #define CORNER_HEIGHT 24
 
+// All rows are sent again after this many frames
+#define FRAMES_TO_FULL 60
+// Rows of the screen around a picture that are sent in each of these frames
+#define MARGIN_ROWS (DISPLAY_HEIGHT / FRAMES_TO_FULL)
+static_assert(DISPLAY_HEIGHT % FRAMES_TO_FULL == 0, "Some rows would never be sent");
+
 Display::Display() {
     printf("[Display] driver loading...\n");
     this->frameBuffer = new FrameBuffer(DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -223,11 +229,13 @@ void Display::sendBlack(uint16_t x, uint16_t y, uint16_t endX, uint16_t endY) {
 }
 
 // The screen around a picture is black, except for the corner
-void Display::sendMargins() {
+void Display::sendMargins(uint16_t y, uint16_t endY) {
     const uint16_t right = this->pictureX + this->pictureWidth;
     if(this->pictureX > 0)
-        this->sendBlack(0, 0, this->pictureX, DISPLAY_HEIGHT);
-    this->sendBlack(right, CORNER_HEIGHT, DISPLAY_WIDTH, DISPLAY_HEIGHT);
+        this->sendBlack(0, y, this->pictureX, endY);
+    y = std::max(y, (uint16_t)CORNER_HEIGHT);
+    if(y < endY)
+        this->sendBlack(right, y, DISPLAY_WIDTH, endY);
 }
 
 void Display::sendCorner(bool always) {
@@ -251,15 +259,17 @@ void Display::update() {
     bool changed = this->findChangedLines(top, bottom);
     bool full = this->framesToFull == 0;
     if(full) {
-        this->framesToFull = 60;
+        this->framesToFull = FRAMES_TO_FULL;
         top = 0;
         bottom = this->frameBuffer->getLineCount() - 1;
     } else
         this->framesToFull--;
 
     if(this->frameBuffer->hasPicture()) {
-        if(full)
-            this->sendMargins();
+        // They are black since startPicture. Repair a few rows in each frame, as
+        // all at once would take 3 ms.
+        if(!full)
+            this->sendMargins(this->framesToFull * MARGIN_ROWS, (this->framesToFull + 1) * MARGIN_ROWS);
         this->sendCorner(full);
     }
     if(!full && !changed)
