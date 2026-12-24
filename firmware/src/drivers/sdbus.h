@@ -13,6 +13,9 @@ void sdBusSelect(bool selected);
 // Sends and receives at the same time. Sends 0xff if out is NULL, and drops what
 // it receives if in is NULL.
 void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size);
+// The same for the data of a block. They return its CRC16.
+uint16_t sdBusSendBlock(const uint8_t *out, size_t size);
+uint16_t sdBusReceiveBlock(uint8_t *in, size_t size);
 uint32_t sdBusTimeMS();
 
 #endif

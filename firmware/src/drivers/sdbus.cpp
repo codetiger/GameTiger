@@ -2,6 +2,7 @@
 
 #include "board_config.h"
 #include "hardware/clocks.h"
+#include "hardware/dma.h"
 #include "hardware/gpio.h"
 #include "hardware/pio.h"
 #include "pico/time.h"
@@ -14,6 +15,8 @@
 
 static const PIO pio = pio0;
 static int stateMachine = -1;
+static uint sendChannel, receiveChannel;
+static uint8_t ones = 0xff; // Sent while receiving
 
 static void setSpeed(uint32_t hz) {
     // Round up, so that it is never faster than asked for
@@ -50,6 +53,8 @@ void sdBusInit() {
 
         pio_sm_init(pio, stateMachine, offset, &config);
         pio_sm_set_enabled(pio, stateMachine, true);
+        sendChannel = dma_claim_unused_channel(true);
+        receiveChannel = dma_claim_unused_channel(true);
     }
     setSpeed(SLOW_HZ);
 }
@@ -79,6 +84,56 @@ void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size) {
             received++;
         }
     }
+}
+
+static void startChannel(uint channel, bool isSending, volatile void *to, const volatile void *from, bool toMemory, bool fromMemory, size_t size) {
+    dma_channel_config config = dma_channel_get_default_config(channel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_8);
+    channel_config_set_read_increment(&config, fromMemory);
+    channel_config_set_write_increment(&config, toMemory);
+    channel_config_set_dreq(&config, pio_get_dreq(pio, stateMachine, isSending));
+    channel_config_set_sniff_enable(&config, true); // Only used for the selected channel
+    dma_channel_configure(channel, &config, to, from, size, true);
+}
+
+// Calculates the CRC16 of what a channel transfers. USB storage uses this in an
+// interrupt, while the display may be using the checksum unit. So this lets its
+// transfer finish, and puts everything back at the end.
+class BlockChecksum {
+private:
+    uint32_t oldControl, oldData;
+public:
+    BlockChecksum(uint channel) : oldControl(dma_hw->sniff_ctrl) {
+        if(this->oldControl & DMA_SNIFF_CTRL_EN_BITS)
+            dma_channel_wait_for_finish_blocking((this->oldControl & DMA_SNIFF_CTRL_DMACH_BITS) >> DMA_SNIFF_CTRL_DMACH_LSB);
+        dma_hw->sniff_ctrl = 0; // The checksum is read as it is stored
+        this->oldData = dma_hw->sniff_data;
+        dma_sniffer_enable(channel, DMA_SNIFF_CTRL_CALC_VALUE_CRC16, false);
+        dma_sniffer_set_data_accumulator(0);
+    }
+    ~BlockChecksum() {
+        dma_hw->sniff_data = this->oldData;
+        dma_hw->sniff_ctrl = this->oldControl;
+    }
+    uint16_t get() { return dma_sniffer_get_data_accumulator(); }
+};
+
+// One of out and in is NULL
+static uint16_t transferBlock(const uint8_t *out, uint8_t *in, size_t size) {
+    static uint8_t unused;
+    BlockChecksum checksum(out != NULL ? sendChannel : receiveChannel);
+    startChannel(receiveChannel, false, in != NULL ? in : &unused, &pio->rxf[stateMachine], in != NULL, false, size);
+    startChannel(sendChannel, true, &pio->txf[stateMachine], out != NULL ? out : &ones, false, out != NULL, size);
+    dma_channel_wait_for_finish_blocking(receiveChannel);
+    return checksum.get();
+}
+
+uint16_t sdBusSendBlock(const uint8_t *out, size_t size) {
+    return transferBlock(out, NULL, size);
+}
+
+uint16_t sdBusReceiveBlock(uint8_t *in, size_t size) {
+    return transferBlock(NULL, in, size);
 }
 
 uint32_t sdBusTimeMS() {

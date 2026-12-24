@@ -237,3 +237,13 @@ void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size) {
             in[i] = value;
     }
 }
+
+uint16_t sdBusSendBlock(const uint8_t *out, size_t size) {
+    sdBusTransfer(out, NULL, size);
+    return SimulatedCard::crc(out, size, 16, 0x1021);
+}
+
+uint16_t sdBusReceiveBlock(uint8_t *in, size_t size) {
+    sdBusTransfer(NULL, in, size);
+    return SimulatedCard::crc(in, size, 16, 0x1021);
+}

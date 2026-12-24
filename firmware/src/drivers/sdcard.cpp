@@ -67,17 +67,6 @@ static uint8_t checksum7(const uint8_t *data, int size) {
     return crc << 1 | 1;
 }
 
-static uint16_t checksum16(const uint8_t *data, int size) {
-    uint16_t crc = 0;
-    for (int i = 0; i < size; i++) {
-        crc = (uint16_t)(crc >> 8 | crc << 8) ^ data[i];
-        crc ^= (crc & 0xff) >> 4;
-        crc ^= crc << 12;
-        crc ^= (crc & 0xff) << 5;
-    }
-    return crc;
-}
-
 static uint8_t readResponse() {
     uint8_t response = 0xff;
     for (int i = 0; i < 10 && response & 0x80; i++)
@@ -106,9 +95,9 @@ static bool receiveData(uint8_t *data, int size) {
     if(token != DATA_START)
         return false;
     uint8_t checksum[2];
-    sdBusTransfer(NULL, data, size);
+    uint16_t crc = sdBusReceiveBlock(data, size);
     sdBusTransfer(NULL, checksum, sizeof(checksum));
-    return checksum16(data, size) == (checksum[0] << 8 | checksum[1]);
+    return crc == (checksum[0] << 8 | checksum[1]);
 }
 
 static uint32_t parseSectorCount(const uint8_t *csd) {
@@ -208,10 +197,10 @@ static uint32_t tryRead(uint32_t sector, uint8_t *data, uint32_t count) {
 }
 
 static bool sendBlock(uint8_t token, const uint8_t *data) {
-    uint16_t crc = checksum16(data, SD_SECTOR_SIZE);
-    uint8_t begin[2] = {0xff, token}, end[2] = {(uint8_t)(crc >> 8), (uint8_t)crc};
+    uint8_t begin[2] = {0xff, token};
     sdBusTransfer(begin, NULL, sizeof(begin));
-    sdBusTransfer(data, NULL, SD_SECTOR_SIZE);
+    uint16_t crc = sdBusSendBlock(data, SD_SECTOR_SIZE);
+    uint8_t end[2] = {(uint8_t)(crc >> 8), (uint8_t)crc};
     sdBusTransfer(end, NULL, sizeof(end));
     return (receive() & 0x1f) == 0x05 && waitReady(WRITE_TIMEOUT_MS);
 }
