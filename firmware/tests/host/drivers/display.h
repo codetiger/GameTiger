@@ -26,10 +26,10 @@ private:
 public:
     uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH;
 
-    uint8_t *startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize) {
-        this->pictureX = x;
-        this->pictureWidth = width;
-        return this->frameBuffer.startPicture(width, lines, {x + width, 0, DISPLAY_WIDTH, 24}, freeSize);
+    uint8_t *startPicture(uint8_t lines, size_t *freeSize) {
+        this->pictureX = PICTURE_X;
+        this->pictureWidth = PICTURE_WIDTH;
+        return this->frameBuffer.startPicture(PICTURE_PIXELS, lines, {PICTURE_X + PICTURE_WIDTH, 0, DISPLAY_WIDTH, 24}, freeSize);
     }
     void endPicture() {
         this->pictureX = 0;
@@ -39,7 +39,7 @@ public:
     bool hasPicture() { return this->frameBuffer.hasPicture(); }
     Color *getLine(int line) {
         this->check(line >= 0 && line < this->frameBuffer.getLineCount(), "line outside of the picture");
-        return this->frameBuffer.getLine(line);
+        return this->frameBuffer.getLine(line) + PICTURE_PADDING;
     }
     const Area &getArea() { return this->frameBuffer.getArea(); }
     Color *getRow(int y) {
@@ -56,7 +56,9 @@ public:
         int line = 0;
         while(this->frameBuffer.getLineRow(line + 1) <= y)
             line++;
-        return this->getLine(line)[x - this->pictureX];
+        // One, two and two columns for every three pixels
+        int column = x - this->pictureX;
+        return this->frameBuffer.getLine(line)[column / 5 * 3 + (column % 5 + 1) / 2];
     }
     void clear(Color c) { this->frameBuffer.clear(c); }
     void drawBitmapRow(Vec2 pos, int width, const Color *c) {

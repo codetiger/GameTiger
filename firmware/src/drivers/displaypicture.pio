@@ -1,0 +1,19 @@
+; Sends the lines of a Game Boy picture to the display, like SPI in mode 3 with 4
+; cycles per bit. Every three pixels become five: one, two and two columns. DMA
+; writes pixels of 16 bits, and the FIFO then holds each of them twice in 32 bits.
+.program displaypicture
+.side_set 1
+.wrap_target
+    pull side 1             ; With autopull, this only waits. The clock is high then.
+    set x, 15 side 1
+single:
+    out pins, 1 side 0 [1]
+    jmp x-- single side 1 [1]
+    out null, 16 side 1     ; Drop the second copy
+    set x, 31 side 1
+double:                     ; Two pixels with both of their copies
+    out pins, 1 side 0 [1]
+    nop side 1 [1]
+    out pins, 1 side 0 [1]
+    jmp x-- double side 1 [1]
+.wrap

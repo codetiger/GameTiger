@@ -12,6 +12,15 @@ struct Area {
     int left, top, right, bottom;
 };
 
+// The picture of a Game Boy. The display makes five columns of every three pixels:
+// one, two and two. The black pixels in front of each line fill up the last three,
+// so that the picture ends at the battery icon.
+constexpr int PICTURE_PADDING = 2;
+constexpr int PICTURE_PIXELS = 160 + PICTURE_PADDING;
+constexpr int PICTURE_X = 10;
+constexpr int PICTURE_WIDTH = PICTURE_PIXELS / 3 * 5;
+static_assert(PICTURE_PIXELS % 3 == 0 && PICTURE_PIXELS % 2 == 0);
+
 class FrameBuffer {
 private:
     uint dmaCopyChannel;

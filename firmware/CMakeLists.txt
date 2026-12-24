@@ -75,6 +75,7 @@ target_sources(${PROJECT_NAME} PRIVATE third_party/fatfs/ff.c third_party/fatfs/
 pico_sdk_init()
 
 pico_generate_pio_header(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/src/drivers/sdbus.pio)
+pico_generate_pio_header(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/src/drivers/displaypicture.pio)
 
 target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
 target_link_libraries(${PROJECT_NAME} 

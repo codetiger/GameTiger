@@ -39,7 +39,7 @@
 
 #define FRAME_MS 17
 // Of a picture that was compared with the reference of cgb-acid2
-#define COLOR_TEST_HASH 0xff8aba6eu
+#define COLOR_TEST_HASH 0x2a1a7944u
 
 // Replaces engine/common.cpp
 timetype getTime() { return 0; }
@@ -111,12 +111,13 @@ static void testPicture() {
     // A picture of 144 lines fills the height, and the rest of the memory is free
     display.clear(REDCOLOR);
     size_t freeSize;
-    uint8_t *memory = display.startPicture(13, 267, 144, &freeSize);
-    CHECK((uintptr_t)memory % 8 == 0 && freeSize >= 72 * 1024);
+    uint8_t *memory = display.startPicture(144, &freeSize);
+    CHECK((uintptr_t)memory % 8 == 0 && freeSize >= 102 * 1024);
     CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT);
     memset(memory, 0xa5, freeSize);
     for (int line = 0; line < 144; line++)
-        std::fill_n(display.getLine(line), 267, Color((uint16_t)(line + 1)));
+        for (int column = 0; column < 160; column++)
+            display.getLine(line)[column] = Color((uint16_t)((line + 1) << 8 | column));
 
     // Drawing is cut off at the edges of the corner
     display.fillRect(Rect2(-10, -10, 400, 300), REDCOLOR);
@@ -136,6 +137,9 @@ static void testPicture() {
             // The first line that ends below the row
             if(expected != 0)
                 for (expected = 1; expected * 240 / 144 <= y; expected++);
+            // Five columns show three pixels, and the first one is two columns wide
+            if(expected != 0)
+                expected = expected << 8 | ((x - 13) * 3 + 1) / 5;
             if(x >= 280 && y < 24)
                 expected = GREENCOLOR.value;
             CHECK(display.getPixel(x, y).value == expected);
@@ -146,7 +150,7 @@ static void testPicture() {
     // The icon next to the picture keeps its place
     drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
     int textPixels = DISPLAY_WIDTH * DISPLAY_HEIGHT - countPixels(BLACKCOLOR);
-    display.startPicture(13, 267, 144, &freeSize);
+    display.startPicture(144, &freeSize);
     drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
     CHECK(textPixels > 0 && countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT - textPixels);
     display.endPicture();
@@ -438,7 +442,7 @@ static void testGameBoyColor(const char *folder) {
     // A game uses the heap, the unused part of the frame buffer or both
     struct { int saveCode; size_t heap; bool fits; } layouts[] = {
         {0, 64, true}, {0, 20, true}, {0, 4, true}, {0, 1, false}, {2, 64, true}, {2, 4, true},
-        {3, 64, true}, {3, 20, true}, {3, 4, false}, {5, 64, true}, {4, 64, false},
+        {3, 64, true}, {3, 4, true}, {3, 1, false}, {5, 64, true}, {5, 20, true}, {5, 4, false}, {4, 64, false},
     };
     for (auto &layout : layouts) {
         GameBoyScreen screen(onReturn, onHighScore, 0, 3);

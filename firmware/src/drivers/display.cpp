@@ -3,12 +3,16 @@
 #include <stdio.h>
 #include <algorithm>
 
+#include "displaypicture.pio.h"
 #include "hardware/gpio.h"
+#include "hardware/pio.h"
 #include "hardware/spi.h"
 #include "pico/time.h"
 
 #include "board_config.h"
 #include "engine/common.h"
+
+static const PIO picturePio = pio1;
 
 // Height of the corner next to a picture, which holds the battery icon
 #define CORNER_HEIGHT 24
@@ -44,6 +48,44 @@ void Display::initHardware() {
 
     gpio_set_function(DISPLAY_SCK_PIN, GPIO_FUNC_SPI);
     gpio_set_function(DISPLAY_MOSI_PIN, GPIO_FUNC_SPI);
+    this->initPicturePio();
+}
+
+void Display::initPicturePio() {
+    this->pictureMachine = pio_claim_unused_sm(picturePio, true);
+    uint offset = pio_add_program(picturePio, &displaypicture_program);
+    pio_sm_config config = displaypicture_program_get_default_config(offset);
+    sm_config_set_out_pins(&config, DISPLAY_MOSI_PIN, 1);
+    sm_config_set_sideset_pins(&config, DISPLAY_SCK_PIN);
+    sm_config_set_out_shift(&config, false, true, 32);
+    sm_config_set_fifo_join(&config, PIO_FIFO_JOIN_TX);
+    const uint32_t pins = 1u << DISPLAY_SCK_PIN | 1u << DISPLAY_MOSI_PIN;
+    pio_sm_set_pins_with_mask(picturePio, this->pictureMachine, pins, pins);
+    pio_sm_set_pindirs_with_mask(picturePio, this->pictureMachine, pins, pins);
+    pio_sm_init(picturePio, this->pictureMachine, offset, &config);
+    pio_sm_set_enabled(picturePio, this->pictureMachine, true);
+}
+
+// Both keep the clock high while they wait, so the display sees no change
+void Display::givePinsToPio(bool toPio) {
+    if(toPio == this->pioHasPins)
+        return;
+    if(!toPio) {
+        // The program only waits for data once it has sent everything
+        const uint32_t stalled = 1u << (PIO_FDEBUG_TXSTALL_LSB + this->pictureMachine);
+        picturePio->fdebug = stalled;
+        while(!(picturePio->fdebug & stalled))
+            tight_loop_contents();
+    }
+    gpio_set_function(DISPLAY_SCK_PIN, toPio ? GPIO_FUNC_PIO1 : GPIO_FUNC_SPI);
+    gpio_set_function(DISPLAY_MOSI_PIN, toPio ? GPIO_FUNC_PIO1 : GPIO_FUNC_SPI);
+    this->pioHasPins = toPio;
+}
+
+void Display::setPixelTarget(volatile void *address, uint dreq, uint32_t rowPixels) {
+    dma_channel_config config = dma_get_channel_config(this->dmaSPIChannel);
+    channel_config_set_dreq(&config, dreq);
+    dma_channel_configure(this->dmaSPIChannel, &config, address, NULL, rowPixels, false);
 }
 
 void Display::initDMAChannel() { 
@@ -159,15 +201,16 @@ void Display::write_data(const uint8_t *data, size_t length) {
     spi_write_blocking(spi0, data, length);
 }
 
-uint8_t *Display::startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize) {
+uint8_t *Display::startPicture(uint8_t lines, size_t *freeSize) {
     // Show a black screen first, as the area around the picture is not stored
     this->endPicture();
     this->update();
     this->waitForFlush();
 
-    this->pictureX = x;
-    this->pictureWidth = width;
-    uint8_t *memory = this->frameBuffer->startPicture(width, lines, {x + width, 0, DISPLAY_WIDTH, CORNER_HEIGHT}, freeSize);
+    this->pictureX = PICTURE_X;
+    this->pictureWidth = PICTURE_WIDTH;
+    this->setPixelTarget(&picturePio->txf[this->pictureMachine], pio_get_dreq(picturePio, this->pictureMachine, true), PICTURE_PIXELS);
+    uint8_t *memory = this->frameBuffer->startPicture(PICTURE_PIXELS, lines, {PICTURE_X + PICTURE_WIDTH, 0, DISPLAY_WIDTH, CORNER_HEIGHT}, freeSize);
     dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
     this->framesToFull = 0;
     return memory;
@@ -177,6 +220,7 @@ void Display::endPicture() {
     this->waitForFlush();
     this->pictureX = 0;
     this->pictureWidth = DISPLAY_WIDTH;
+    this->setPixelTarget(&spi_get_hw(spi0)->dr, DREQ_SPI0_TX, DISPLAY_WIDTH);
     this->frameBuffer->endPicture();
     dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
     this->framesToFull = 0;
@@ -184,6 +228,7 @@ void Display::endPicture() {
 
 void Display::waitForFlush() {
     this->frameBuffer->waitForAll();
+    this->givePinsToPio(false);
     while(spi_is_busy(spi0))
         tight_loop_contents();
 }
@@ -282,9 +327,9 @@ void Display::update() {
         for (int end = this->frameBuffer->getLineRow(line + 1); row < end; row++)
             this->rowList[row] = this->frameBuffer->getSentLine(line);
     this->rowList[row] = NULL;
-    dma_channel_set_trans_count(this->dmaSPIChannel, this->pictureWidth, false);
 
     this->startPixels(this->pictureX, topRow, this->pictureX + this->pictureWidth, row);
+    this->givePinsToPio(this->frameBuffer->hasPicture());
     this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, &this->rowList[topRow], topRow, row - 1);
     dma_channel_set_read_addr(this->dmaListChannel, &this->rowList[topRow], true);
 }

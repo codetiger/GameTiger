@@ -38,10 +38,6 @@ void __not_in_flash("gb") __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_
 #define WALNUT_GB_FAST_DATA __not_in_flash("gbdata")
 #include "walnut-cgb/walnut_cgb.h"
 
-// Leaves 40 columns on the right for the battery icon
-#define PICTURE_X 13
-#define PICTURE_WIDTH 267
-
 #include "screens/gbgames/colortest.h"
 #include "screens/gbgames/demo.h"
 
@@ -134,14 +130,12 @@ void gb_error(struct gb_s *gb, const enum gb_error_e error, const uint16_t addr)
     longjmp(p->errorExit, 1);
 }
 
-// The 160x144 picture is scaled by 5/3 to fill the height of the display. This
-// scales the width, and the display repeats lines.
+// The display scales the 160x144 picture by 5/3 to fill its height
 void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[160], const uint_fast8_t line) {
     GameBoyScreen* p = (GameBoyScreen*)gb->direct.priv;
     if(!p || !p->display)
         return;
 
-    // Every three pixels become five
     Color *dest = p->display->getLine(line);
     const Color *palette = p->palette;
     uint8_t mask = 0x33;
@@ -151,13 +145,13 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
         palette = (const Color*)gb->cgb.fixPalette;
         mask = 0x3f;
     }
-    const uint8_t *end = pixels + 159;
-    for(const uint8_t *src = pixels; src < end; src += 3, dest += 5) {
-        dest[0] = dest[1] = palette[src[0] & mask];
-        dest[2] = dest[3] = palette[src[1] & mask];
-        dest[4] = palette[src[2] & mask];
+    const uint8_t *end = pixels + LCD_WIDTH;
+    for(const uint8_t *src = pixels; src < end; src += 4, dest += 4) {
+        dest[0] = palette[src[0] & mask];
+        dest[1] = palette[src[1] & mask];
+        dest[2] = palette[src[2] & mask];
+        dest[3] = palette[src[3] & mask];
     }
-    dest[0] = dest[1] = palette[*end & mask];
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
@@ -205,7 +199,7 @@ uint8_t *GameBoyScreen::allocate(size_t size) {
 void GameBoyScreen::load(Display *display) {
     printf("[GameBoyScreen] loading...\n");
     this->display = display;
-    this->pictureMemory = display->startPicture(PICTURE_X, PICTURE_WIDTH, LCD_HEIGHT, &this->pictureFreeSize);
+    this->pictureMemory = display->startPicture(LCD_HEIGHT, &this->pictureFreeSize);
 
     bool color = this->rom[ROM_COLOR_FLAG] & 0x80;
     size_t wramSize = color ? WRAM_SIZE : 0x2000;

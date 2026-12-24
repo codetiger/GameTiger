@@ -129,6 +129,14 @@ private:
     void sendCorner(bool always);
     bool findChangedLines(int &top, int &bottom);
     void waitForFlush();
+
+    // A PIO block sends the picture, as it can repeat pixels. The SPI block sends
+    // everything else, and they take turns with the pins.
+    uint pictureMachine = 0;
+    bool pioHasPins = false;
+    void initPicturePio();
+    void givePinsToPio(bool toPio);
+    void setPixelTarget(volatile void *address, uint dreq, uint32_t rowPixels);
 public:
     Display();
     ~Display();
@@ -140,15 +148,15 @@ public:
     // can start at once, as it waits for the rows that are still being sent. All
     // rows are sent about once a second, to repair any error on the connection.
     void update();
-    // Shows a picture of fewer lines, stretched over the height of the display,
-    // from column x on a black screen. This needs less of the frame buffer: the
-    // rest of it is returned, and is free until endPicture. The drawing functions
-    // only change the corner to the right of the picture, for the battery icon.
-    uint8_t *startPicture(uint16_t x, uint16_t width, uint8_t lines, size_t *freeSize);
+    // Shows a picture of 160 columns, stretched to the height of the display, on a
+    // black screen. This needs less of the frame buffer: the rest of it is
+    // returned, and is free until endPicture. The drawing functions only change
+    // the corner to the right of the picture, for the battery icon.
+    uint8_t *startPicture(uint8_t lines, size_t *freeSize);
     // Goes back to the whole screen, which is black then
     void endPicture();
     // A line of the picture to draw to
-    Color *getLine(int line) { return this->frameBuffer->getLine(line); }
+    Color *getLine(int line) { return this->frameBuffer->getLine(line) + PICTURE_PADDING; }
 
     // The part of the screen that can be drawn to
     const Area &getArea() { return this->frameBuffer->getArea(); }
