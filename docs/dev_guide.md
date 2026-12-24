@@ -58,10 +58,13 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 
 ## Adding a game
 
-1. Create a class derived from `Screen` in `firmware/src/screens`, and add its source file to `firmware/CMakeLists.txt`.
+[Writing a game](game_api.md) describes the functions a game can use.
+
+1. Create a class derived from `Game` in `firmware/src/screens`. Source files in this folder are built automatically.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
-3. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet is full with nine icons, so increase its size in `SHEETS`.
-4. Add an entry with the name, icon index and options to `firmware/src/screens/registry.cpp`.
+3. Add an entry with the id, name, icon index and options to `firmware/src/screens/registry.cpp`. During development, it can use the icon of another game.
+4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet is full with nine icons, so increase its size in `SHEETS`.
+5. Add the game to the [tests](game_api.md#testing-on-a-computer).
 
 ## Regenerating sprites and levels
 
@@ -79,8 +82,8 @@ python tools/genlevels.py
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Run the save tests after changing this code:
+Run the tests after changing this code:
 
-```
-c++ -std=c++17 -DSAVE_AREA_SIZE=65536 -Ifirmware/src firmware/tests/savedata_test.cpp firmware/src/engine/savedata.cpp -o savedata_test && ./savedata_test
+```bash
+firmware/tests/run.sh
 ```

@@ -246,7 +246,7 @@ void Level::draw(Display *display) {
                 frame = item.idleSeq[item.curFrameIndex];
             else if(item.state == HIT)
                 frame = item.hitSeq[item.curFrameIndex];
-            else if(item.state == MOVING)
+            else
                 frame = item.runSeq[item.curFrameIndex];
             item.sprite->drawSprite(display, frame, Vec2(this->between(item.prevX, item.x) - this->gameScrollX, this->between(item.prevY, item.y) - this->gameScrollY), item.direction);
         }
@@ -262,7 +262,7 @@ void Level::draw(Display *display) {
         frame = hero.doubleJumpSeq[hero.curFrameIndex];
     else if(hero.state == FALLING)
         frame = hero.fallFrame;
-    else if(hero.state == HURT)
+    else
         frame = hero.hurtSeq[hero.curFrameIndex];
     hero.sprite->drawSprite(display, frame, Vec2(heroPos.x - this->gameScrollX, heroPos.y - this->gameScrollY), hero.direction);
 }
