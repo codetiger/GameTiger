@@ -35,14 +35,17 @@ static void reconnect(bool withStorage) {
 bool startUsbStorage() {
     if(!sdInit())
         return false;
+    sdStartReadAhead();
     state = USB_STORAGE_WAITING;
     reconnect(true);
     return true;
 }
 
 void stopUsbStorage() {
-    if(active)
-        reconnect(false);
+    if(!active)
+        return;
+    reconnect(false);
+    sdStopReadAhead();
 }
 
 UsbStorageState getUsbStorageState() {
@@ -130,7 +133,7 @@ static bool isValid(uint32_t sector, uint32_t offset, uint32_t size) {
 int32_t tud_msc_read10_cb(uint8_t lun, uint32_t sector, uint32_t offset, void *buffer, uint32_t size) {
     if(!isValid(sector, offset, size))
         return -1;
-    return finish(sdRead(sector, (uint8_t*)buffer, size / SD_SECTOR_SIZE), size);
+    return finish(sdReadAhead(sector, (uint8_t*)buffer, size / SD_SECTOR_SIZE), size);
 }
 
 int32_t tud_msc_write10_cb(uint8_t lun, uint32_t sector, uint32_t offset, uint8_t *buffer, uint32_t size) {

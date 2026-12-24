@@ -16,6 +16,16 @@ void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size);
 // The same for the data of a block. They return its CRC16.
 uint16_t sdBusSendBlock(const uint8_t *out, size_t size);
 uint16_t sdBusReceiveBlock(uint8_t *in, size_t size);
+
+// Receives in the background, as far ahead as a buffer allows. The other transfers
+// must not be used until it is closed, which drops what is left in the buffer.
+void sdBusAllocateStream();
+void sdBusFreeStream();
+void sdBusOpenStream();
+void sdBusCloseStream();
+uint8_t sdBusStreamByte();
+uint16_t sdBusStreamBlock(uint8_t *in, size_t size);
+
 uint32_t sdBusTimeMS();
 
 #endif

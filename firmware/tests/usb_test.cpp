@@ -126,7 +126,10 @@ static void testTransfers() {
         byte = rand() >> 8;
     CHECK(tud_msc_write10_cb(0, 1000, 0, data.data(), 2048) == 2048 && memcmp(&card.data[1000 * 512], data.data(), 2048) == 0);
     CHECK(tud_msc_read10_cb(0, 1000, 0, read.data(), 2048) == 2048 && read == data);
-    CHECK(tud_msc_write10_cb(0, CARD_SECTORS - 1, 0, data.data(), 512) == 512);
+    for (int i = 0; i < 20; i++)
+        CHECK(tud_msc_read10_cb(0, 1000 + i * 4, 0, read.data(), 2048) == 2048 && memcmp(&card.data[(1000 + i * 4) * 512], read.data(), 2048) == 0);
+    CHECK(streamOpen);
+    CHECK(tud_msc_write10_cb(0, CARD_SECTORS - 1, 0, data.data(), 512) == 512 && !streamOpen);
     // Mistakes of the computer do not end the connection
     CHECK(tud_msc_read10_cb(0, CARD_SECTORS - 1, 0, read.data(), 1024) < 0 && tud_msc_write10_cb(0, 0xffffffff, 0, data.data(), 1024) < 0);
     CHECK(tud_msc_read10_cb(0, 0, 256, read.data(), 512) < 0);
@@ -157,7 +160,7 @@ static void testStorage() {
     CHECK(tud_msc_write10_cb(0, 0, 0, work, 512) < 0);
     show(screen, "ejected");
     screen.keyPressed(KEY_SELECT);
-    CHECK(screen.usbScreen == NULL && !hasStorageInterface() && screen.storageStatus == STORAGE_READY);
+    CHECK(screen.usbScreen == NULL && !hasStorageInterface() && screen.storageStatus == STORAGE_READY && !streamAllocated);
     CHECK(tud_msc_write10_cb(0, 0, 0, work, 512) < 0 && tud_msc_read10_cb(0, 0, 0, work, 512) < 0);
 
     // Leaving without that needs another key

@@ -230,7 +230,11 @@ void sdBusSelect(bool selected) {
         card.output.clear();
 }
 
+static bool streamAllocated, streamOpen;
+static std::deque<uint8_t> streamData;
+
 void sdBusTransfer(const uint8_t *out, uint8_t *in, size_t size) {
+    CHECK(!streamOpen);
     for (size_t i = 0; i < size; i++, bytesSent++) {
         uint8_t value = card.transfer(out ? out[i] : 0xff);
         if(in)
@@ -245,5 +249,40 @@ uint16_t sdBusSendBlock(const uint8_t *out, size_t size) {
 
 uint16_t sdBusReceiveBlock(uint8_t *in, size_t size) {
     sdBusTransfer(NULL, in, size);
+    return SimulatedCard::crc(in, size, 16, 0x1021);
+}
+
+void sdBusAllocateStream() { CHECK(!streamAllocated); streamAllocated = true; }
+void sdBusFreeStream() { CHECK(streamAllocated && !streamOpen); streamAllocated = false; }
+
+// Receives as much as possible, like the real one
+static void fillStream() {
+    for (; streamData.size() < 8191; bytesSent++)
+        streamData.push_back(card.transfer(0xff));
+}
+
+void sdBusOpenStream() {
+    CHECK(streamAllocated && !streamOpen);
+    streamOpen = true;
+    fillStream();
+}
+
+void sdBusCloseStream() {
+    CHECK(streamOpen);
+    streamOpen = false;
+    streamData.clear();
+}
+
+uint8_t sdBusStreamByte() {
+    CHECK(streamOpen);
+    fillStream();
+    uint8_t value = streamData.front();
+    streamData.pop_front();
+    return value;
+}
+
+uint16_t sdBusStreamBlock(uint8_t *in, size_t size) {
+    for (size_t i = 0; i < size; i++)
+        in[i] = sdBusStreamByte();
     return SimulatedCard::crc(in, size, 16, 0x1021);
 }

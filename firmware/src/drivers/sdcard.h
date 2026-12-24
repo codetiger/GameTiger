@@ -13,4 +13,11 @@ uint32_t sdGetSectorCount();
 bool sdRead(uint32_t sector, uint8_t *data, uint32_t count);
 bool sdWrite(uint32_t sector, const uint8_t *data, uint32_t count);
 
+// For reading many sectors in order, with several calls. While the caller is busy
+// with some, the next ones are already read. This needs 16 KB of memory between
+// start and stop. The other functions can be used in between.
+void sdStartReadAhead();
+bool sdReadAhead(uint32_t sector, uint8_t *data, uint32_t count);
+void sdStopReadAhead();
+
 #endif

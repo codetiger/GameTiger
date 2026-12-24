@@ -1,5 +1,7 @@
 #include "drivers/sdbus.h"
 
+#include <stdlib.h>
+
 #include "board_config.h"
 #include "hardware/clocks.h"
 #include "hardware/dma.h"
@@ -15,8 +17,14 @@
 
 static const PIO pio = pio0;
 static int stateMachine = -1;
-static uint sendChannel, receiveChannel;
+static uint sendChannel, receiveChannel, copyChannel;
 static uint8_t ones = 0xff; // Sent while receiving
+
+// The buffer of a stream. The DMA needs its start to be a multiple of its size.
+#define STREAM_BITS 13
+#define STREAM_SIZE (1u << STREAM_BITS)
+static uint8_t *streamMemory, *stream;
+static uint32_t streamSent, streamTaken; // Bytes since it was opened
 
 static void setSpeed(uint32_t hz) {
     // Round up, so that it is never faster than asked for
@@ -55,6 +63,7 @@ void sdBusInit() {
         pio_sm_set_enabled(pio, stateMachine, true);
         sendChannel = dma_claim_unused_channel(true);
         receiveChannel = dma_claim_unused_channel(true);
+        copyChannel = dma_claim_unused_channel(true);
     }
     setSpeed(SLOW_HZ);
 }
@@ -134,6 +143,74 @@ uint16_t sdBusSendBlock(const uint8_t *out, size_t size) {
 
 uint16_t sdBusReceiveBlock(uint8_t *in, size_t size) {
     return transferBlock(NULL, in, size);
+}
+
+void sdBusAllocateStream() {
+    streamMemory = (uint8_t*)malloc(2 * STREAM_SIZE);
+    stream = (uint8_t*)(((uintptr_t)streamMemory + STREAM_SIZE - 1) & ~(uintptr_t)(STREAM_SIZE - 1));
+}
+
+void sdBusFreeStream() {
+    free(streamMemory);
+    streamMemory = stream = NULL;
+}
+
+// The card only sends while it gets a clock, so this never asks for more than fits.
+// One byte stays free, as a full buffer would look like an empty one.
+static void fillStream() {
+    uint32_t space = STREAM_SIZE - 1 - (streamSent - streamTaken);
+    if(space < 512 || dma_channel_is_busy(sendChannel))
+        return;
+    streamSent += space;
+    startChannel(sendChannel, true, &pio->txf[stateMachine], &ones, false, false, space);
+}
+
+static void waitForStream(size_t size) {
+    while(((dma_hw->ch[receiveChannel].write_addr - (uintptr_t)stream - streamTaken) & (STREAM_SIZE - 1)) < size)
+        fillStream();
+}
+
+void sdBusOpenStream() {
+    streamSent = streamTaken = 0;
+    dma_channel_config config = dma_channel_get_default_config(receiveChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_8);
+    channel_config_set_read_increment(&config, false);
+    channel_config_set_write_increment(&config, true);
+    channel_config_set_ring(&config, true, STREAM_BITS);
+    channel_config_set_dreq(&config, pio_get_dreq(pio, stateMachine, false));
+    dma_channel_configure(receiveChannel, &config, stream, &pio->rxf[stateMachine], UINT32_MAX, true);
+    fillStream();
+}
+
+void sdBusCloseStream() {
+    dma_channel_abort(sendChannel);
+    // Finish the bytes that are under way
+    const uint32_t stalled = 1u << (PIO_FDEBUG_TXSTALL_LSB + stateMachine);
+    pio->fdebug = stalled;
+    while(!(pio->fdebug & stalled) || !pio_sm_is_rx_fifo_empty(pio, stateMachine))
+        tight_loop_contents();
+    dma_channel_abort(receiveChannel);
+}
+
+uint8_t sdBusStreamByte() {
+    waitForStream(1);
+    return *(volatile uint8_t*)&stream[streamTaken++ % STREAM_SIZE];
+}
+
+uint16_t sdBusStreamBlock(uint8_t *in, size_t size) {
+    waitForStream(size);
+    BlockChecksum checksum(copyChannel);
+    dma_channel_config config = dma_channel_get_default_config(copyChannel);
+    channel_config_set_transfer_data_size(&config, DMA_SIZE_8);
+    channel_config_set_read_increment(&config, true);
+    channel_config_set_write_increment(&config, true);
+    channel_config_set_ring(&config, false, STREAM_BITS); // Goes on at the start of the buffer
+    channel_config_set_sniff_enable(&config, true);
+    dma_channel_configure(copyChannel, &config, in, &stream[streamTaken % STREAM_SIZE], size, true);
+    dma_channel_wait_for_finish_blocking(copyChannel);
+    streamTaken += size;
+    fillStream();
+    return checksum.get();
 }
 
 uint32_t sdBusTimeMS() {

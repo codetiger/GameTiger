@@ -48,6 +48,68 @@ static void testCard(CardType type) {
     CHECK(sdRead(50, read.data(), 5) && read == data);
 }
 
+static void testReadAhead(CardType type) {
+    const uint32_t size = cardSizes[type];
+    card.insert(type, size);
+    card.data = makeData(card.data.size(), 3);
+    CHECK(sdInit());
+    sdStartReadAhead();
+    uint8_t read[8 * 512];
+    auto check = [&](uint32_t sector, uint32_t count) {
+        memset(read, 0, sizeof(read));
+        CHECK(sdReadAhead(sector, read, count) && memcmp(read, &card.data[sector * 512], count * 512) == 0);
+    };
+
+    // One command is enough for many reads in order
+    for (uint32_t sector = 100; sector < 1100; sector += 4)
+        check(sector, 4);
+    CHECK(card.multiReads == 2);
+    // Up to the end of the card
+    for (uint32_t sector = size - 64; sector < size; sector += 4)
+        check(sector, 4);
+    CHECK(!sdReadAhead(size, read, 1) && !sdReadAhead(size - 1, read, 2));
+    check(0, 4);
+
+    // Mixed with everything else. The data is never older than the last write.
+    uint32_t sector = 5000;
+    for (int i = 0; i < 4000; i++) {
+        uint32_t count = rand() % 8 + 1;
+        if(rand() % 4 == 0)
+            sector = 5000 + rand() % 64;
+        if(rand() % 5 == 0) {
+            std::vector<uint8_t> data = makeData(count * 512, i);
+            srand(i * 7);
+            CHECK(sdWrite(sector + rand() % 8, data.data(), count));
+        } else if(rand() % 8 == 0)
+            CHECK(sdRead(sector, read, count) && memcmp(read, &card.data[sector * 512], count * 512) == 0);
+        else {
+            card.corruptReads = rand() % 10 == 0;
+            check(sector, count);
+            sector += count;
+        }
+    }
+
+    // Taken out, and put back
+    card.corruptReads = 0;
+    check(10, 4);
+    check(14, 4);
+    std::vector<uint8_t> data = card.data;
+    card.type = CARD_NONE;
+    bool ok = true;
+    for (int i = 0; i < 10 && ok; i++) // Some sectors were already read
+        ok = sdReadAhead(18 + i * 4, read, 4);
+    CHECK(!ok);
+    card.insert(type, size);
+    card.data = data;
+    CHECK(sdInit());
+    check(10, 4);
+    check(14, 4);
+    sdStopReadAhead();
+    CHECK(!streamAllocated && sdRead(20, read, 4));
+    check(24, 4); // Still works, but slower
+    check(28, 4);
+}
+
 static void testFaults() {
     card.insert(CARD_NONE, 0);
     CHECK(!sdInit() && sdGetSectorCount() == 0 && openStorage() == STORAGE_NO_CARD);
@@ -108,6 +170,7 @@ int main(int argc, char *argv[]) {
         return 1;
     for (CardType type : {CARD_OLD, CARD_SMALL, CARD_LARGE}) {
         testCard(type);
+        testReadAhead(type);
         testFiles(type);
     }
     testFaults();

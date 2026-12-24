@@ -36,6 +36,13 @@
 static bool blockAddresses; // Cards of up to 2 GB count bytes instead
 static uint32_t sectorCount;
 
+// Reading ahead: the card sends one sector after the other until it is told to stop
+static bool canReadAhead, isStreaming;
+static uint32_t nextSector; // After the last one that was read
+static uint32_t streamedSectors;
+// The buffer counts bytes with 32 bits, so start again long before that ends
+#define MAX_STREAMED_SECTORS (1u << 22)
+
 static uint8_t receive() {
     uint8_t value;
     sdBusTransfer(NULL, &value, 1);
@@ -161,7 +168,24 @@ static bool start() {
     return true;
 }
 
+static void stopTransfer() {
+    uint8_t stop[7] = {0x40 | CMD_STOP, 0, 0, 0, 0, 0, 0xff};
+    stop[5] = checksum7(stop, 5);
+    sdBusTransfer(stop, NULL, sizeof(stop)); // Its last byte skips one that is not valid
+    readResponse();
+}
+
+static void closeStream() {
+    if(!isStreaming)
+        return;
+    isStreaming = false;
+    sdBusCloseStream();
+    stopTransfer();
+    release();
+}
+
 bool sdInit() {
+    closeStream();
     sectorCount = 0;
     bool ok = start();
     release();
@@ -172,13 +196,6 @@ bool sdInit() {
 
 uint32_t sdGetSectorCount() {
     return sectorCount;
-}
-
-static void stopTransfer() {
-    uint8_t stop[7] = {0x40 | CMD_STOP, 0, 0, 0, 0, 0, 0xff};
-    stop[5] = checksum7(stop, 5);
-    sdBusTransfer(stop, NULL, sizeof(stop)); // Its last byte skips one that is not valid
-    readResponse();
 }
 
 // Returns how many sectors were read before an error
@@ -227,6 +244,7 @@ static uint32_t tryWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
 }
 
 bool sdRead(uint32_t sector, uint8_t *data, uint32_t count) {
+    closeStream();
     if(sector >= sectorCount || count > sectorCount - sector)
         return false;
     for (int failures = 0; count > 0;) {
@@ -241,6 +259,7 @@ bool sdRead(uint32_t sector, uint8_t *data, uint32_t count) {
 }
 
 bool sdWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
+    closeStream();
     if(sector >= sectorCount || count > sectorCount - sector)
         return false;
     for (int failures = 0; count > 0;) {
@@ -252,4 +271,60 @@ bool sdWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
             return false;
     }
     return true;
+}
+
+void sdStartReadAhead() {
+    sdBusAllocateStream();
+    canReadAhead = true;
+    nextSector = UINT32_MAX;
+}
+
+void sdStopReadAhead() {
+    closeStream();
+    if(canReadAhead)
+        sdBusFreeStream();
+    canReadAhead = false;
+}
+
+static bool openStream(uint32_t sector) {
+    if(sendCommand(CMD_READ_MANY, blockAddresses ? sector : sector * SD_SECTOR_SIZE) != 0) {
+        release();
+        return false;
+    }
+    sdBusOpenStream();
+    isStreaming = true;
+    streamedSectors = 0;
+    return true;
+}
+
+static bool streamSector(uint8_t *data) {
+    uint32_t start = sdBusTimeMS();
+    uint8_t token;
+    do {
+        token = sdBusStreamByte();
+    } while(token == 0xff && sdBusTimeMS() - start < READ_TIMEOUT_MS);
+    if(token != DATA_START)
+        return false;
+    uint16_t crc = sdBusStreamBlock(data, SD_SECTOR_SIZE);
+    uint8_t high = sdBusStreamByte();
+    streamedSectors++;
+    return crc == (high << 8 | sdBusStreamByte());
+}
+
+bool sdReadAhead(uint32_t sector, uint8_t *data, uint32_t count) {
+    if(sector >= sectorCount || count > sectorCount - sector)
+        return false;
+    const bool inOrder = sector == nextSector;
+    nextSector = sector + count;
+    if(!inOrder || streamedSectors >= MAX_STREAMED_SECTORS)
+        closeStream();
+    // Only start with the second read in order, as stopping takes time as well
+    if(canReadAhead && inOrder && (isStreaming || openStream(sector)))
+        while(count > 0 && streamSector(data)) {
+            sector++;
+            data += SD_SECTOR_SIZE;
+            count--;
+        }
+    // After an error, sdRead tries again
+    return count == 0 || sdRead(sector, data, count);
 }
