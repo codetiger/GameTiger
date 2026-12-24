@@ -6,6 +6,7 @@ Changes for GameTiger, each marked with `GameTiger` in `walnut_cgb.h`:
 
 - The front-end allocates `wram` and `vram`, so that games of the original Game Boy need 16 KB instead of 48 KB.
 - A game that halts until an interrupt that can not come no longer blocks forever. Only `gb_run_frame` has this fix, not `gb_run_frame_dualfetch`.
+- A halt with the screen and the timer off skips at most 32767 cycles. It skipped `INT_FAST16_MAX` before, which took very long on 32 bit processors and never ended on Linux.
 - Reading the sound registers uses the right masks. It read past the end of their table before.
 - Games of the original Game Boy do not read tile attributes, which only exist in the memory of the Color.
 - Colors have red in the lowest bits, as the display expects.

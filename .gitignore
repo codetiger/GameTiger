@@ -31,6 +31,9 @@ __pycache__/
 .venv/
 venv/
 
+# Game Boy games for local tests
+roms/
+
 # Local secrets
 wifipass.h
 

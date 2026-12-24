@@ -4094,7 +4094,7 @@ static inline void __gb_step_cpu(struct gb_s *gb)
 
 	case 0x76: /* HALT */
 	{
-		int_fast16_t halt_cycles = INT_FAST16_MAX;
+		int_fast16_t halt_cycles = INT16_MAX; /* GameTiger: was INT_FAST16_MAX, which is far larger on some processors */
 
 		/* TODO: Emulate HALT bug? */
 		gb->gb_halt = true;
@@ -6162,7 +6162,7 @@ static inline void __gb_step_cpu(struct gb_s *gb)
 
 	case 0x76: /* HALT */
 	{
-		int_fast16_t halt_cycles = INT_FAST16_MAX;
+		int_fast16_t halt_cycles = INT16_MAX; /* GameTiger: was INT_FAST16_MAX, which is far larger on some processors */
 
 		/* TODO: Emulate HALT bug? */
 		gb->gb_halt = true;
@@ -8681,7 +8681,7 @@ void __gb_step_cpu_x(struct gb_s *gb)
 
 	case 0x76: /* HALT */
 	{
-		int_fast16_t halt_cycles = INT_FAST16_MAX;
+		int_fast16_t halt_cycles = INT16_MAX; /* GameTiger: was INT_FAST16_MAX, which is far larger on some processors */
 
 		/* TODO: Emulate HALT bug? */
 		gb->gb_halt = true;
