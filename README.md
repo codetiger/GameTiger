@@ -30,7 +30,9 @@ The firmware is constructed using the Pico C++ SDK, incorporating essential hard
 
 * Operating System Drivers
     * Display driver
-    * Button interrupts
+    * Buttons, which are read once per frame
+    * Sound, with music and effects
+    * microSD card, also as a USB drive for a computer
     * Battery management system driver
 * Framebuffer Library
     * Supports transparency
@@ -41,8 +43,10 @@ The firmware is constructed using the Pico C++ SDK, incorporating essential hard
     * Support for sprite sheet 
 * Fonts with smooth edges
 * Python games, with sound, effects, physics, pictures, saved progress and a simulator for computers
+* Emulators for Game Boy, Game Boy Color and NES games
+* Separate programs from the microSD card, such as Doom
 * Menu system
-    * Games
+    * Home screen, lists of games and settings
 
 The software is well optimised to achieve a target of 60 frames per second. 
 

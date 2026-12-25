@@ -12,15 +12,19 @@ private:
     uint16_t scrollTime = 0;
 
     // A title, followed by lines of text
-    static constexpr int SECTIONS = 7, LINES = 6;
+    // Lines of up to 304 pixels keep the larger font. THIRD_PARTY.md has the licenses.
+    static constexpr int SECTIONS = 10, LINES = 5;
     static constexpr const char *aboutText[SECTIONS][LINES] = {
-        {"GameTiger", "Retro style game console built using RPi Pico"},
-        {"Design", "Harishankar Narayanan"},
-        {"Programmer", "Harishankar Narayanan"},
-        {"Quality", "Mithila Muralidharan", "Naethraa H M", "Prajan H M"},
-        {"Hardware", "Raspberry Pi Pico", "Waveshare 2 inch LCD display module", "Pimoroni LiPo SHIM for Pico", "Witty Fox LiIon Battery"},
-        {"Made with", "MicroPython", "Walnut-CGB and Peanut-GB", "FatFs", "Fonts: Nunito, Press Start 2P"},
-        {"Thank You", "Remember that you are not alone", "There are others going through the same thing", "By Adam Levine"},
+        {"GameTiger", "Open source handheld game console"},
+        {"Design and code", "Harishankar Narayanan"},
+        {"Testing", "Mithila Muralidharan", "Naethraa H M", "Prajan H M"},
+        {"Hardware", "Custom RP2040 board, 8 MB flash", "2 inch LCD, 320 x 240", "microSD card, speaker, USB-C", "Li-ion battery with charger"},
+        {"Game Boy", "Walnut-CGB by Mr. Paul", "Peanut-GB by Mahyar Koshkouei", "SameBoy by Lior Halphon"},
+        {"Software", "Raspberry Pi Pico SDK, TinyUSB", "MicroPython by Damien P. George", "FatFs by ChaN"},
+        {"Art and fonts", "Ninja Frog: Pixel Frog", "Nunito, Press Start 2P"},
+        {"Doom", "A separate program", "rp2040-doom by Graham Sanderson", "Doom by id Software"},
+        {"Open source", "MIT License", "github.com/codetiger/GameTiger"},
+        {"Thank You", "Remember that you are not alone"},
     };
 
     static int getTextHeight();

@@ -11,10 +11,11 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 | Press Start 2P, a font by The Press Start 2P Project Authors, converted there as well | `assets/fonts/pressstart2p` | SIL Open Font License 1.1, see `OFL.txt` there |
 | rp2040-doom by Graham Sanderson, based on Chocolate Doom. Not part of the firmware: only a patch and the code for the console are here, and the rest is downloaded by `build.sh` | `apps/doom` | GPL-2.0, see `COPYING.md` there. The game data is shareware of id Software. |
 | cgb-acid2 test ROM by Matt Currie, only used by the tests | `firmware/tests/gbgames/colortest.h` | MIT, https://github.com/mattcurrie/cgb-acid2 |
-| Raspberry Pi Pico SDK import script and board header | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause |
+| Raspberry Pi Pico SDK 2.3.1. It is downloaded for building and part of the firmware. Only its import script and a board header are here | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause, https://github.com/raspberrypi/pico-sdk |
+| TinyUSB by Ha Thach and others, which comes with the Pico SDK and is part of the firmware | Not here | MIT, https://github.com/hathach/tinyusb |
+| Ninja Frog art from *Pixel Adventure* and *Pixel Adventure 2* by Pixel Frog | `assets/sprites/ninjafrog`, `assets/levels`, `python/ninja_frog.pic` | CC0 1.0, see https://pixelfrog-assets.itch.io/pixel-adventure-1 and https://pixelfrog-assets.itch.io/pixel-adventure-2 |
 
 The following were also taken from elsewhere, and their license has not been recorded here yet:
 
-- Ninja Frog art in `assets/sprites/ninjafrog` and `assets/levels`
 - Matrix Rain Game Boy ROM in `firmware/tests/gbgames`, only used by the tests
 - Vendor symbols, footprints and 3D models in `hardware/pcb/parts`
