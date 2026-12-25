@@ -23,6 +23,7 @@
 #define MARGIN 16
 #define DETAILS_LEFT 176 // Of the panel next to a list with built-in games
 #define BUILT_IN 255 // The folder of a built-in game. Its file number is the one in the registry.
+#define REPLACED 254 // The same, but not shown
 #define MAX_GAMES 500
 // A held key starts to repeat after the first number of keyDown calls
 #define REPEAT_DELAY 16
@@ -81,6 +82,15 @@ void RomListScreen::openList() {
     if(found > 0)
         found = std::min(found, listRoms(*this->kind.format, this->entries + builtIn, found));
     this->count = builtIn + found;
+    // A script on the card replaces the built-in game with its name
+    for (int i = 0; i < builtIn; i++) {
+        bool isReplaced = false;
+        for (int j = builtIn; j < builtIn + found && screenRegistry[homeScreenCount + i].isScript; j++)
+            isReplaced = isReplaced || (this->entries[j].details[0] == 0 && strcasecmp(this->entries[j].title, screenRegistry[homeScreenCount + i].name) == 0);
+        if(isReplaced)
+            this->entries[i].folder = REPLACED;
+    }
+    this->count = std::remove_if(this->entries, this->entries + this->count, [](const RomEntry &entry) { return entry.folder == REPLACED; }) - this->entries;
     // Not std::sort, as that can need more than the 4 KB of the stack
     auto isBefore = [](const RomEntry &a, const RomEntry &b) {
         int order = strcasecmp(a.title, b.title);

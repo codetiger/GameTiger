@@ -86,6 +86,9 @@ PIDS=""
 start storage "$BUILD/storage_test"
 start romlist "$BUILD/romlist_test"
 start python "$BUILD/python_test" ../python
+for level in 1 2 3; do
+    start "players$level" "$BUILD/python_test" --players $level ../python
+done
 for part in 0 1 2 3; do
     start "cardsave$part" "$BUILD/romlist_test" --power-cuts $part 4
 done
@@ -108,6 +111,9 @@ if [ -n "$1" ]; then
     "$BUILD/screens_test" "$1"
     "$BUILD/romlist_test" "$1"
     "$BUILD/python_test" ../python "$1"
+    for level in 1 2 3; do
+        "$BUILD/python_test" --players $level ../python "$1"
+    done
     "$BUILD/usb_test" "$1"
     "$BUILD/sound_test" "$1"
 fi

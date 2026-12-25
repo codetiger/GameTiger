@@ -6,6 +6,8 @@ Games in Python run from the microSD card. You need a computer with a text edito
 2. In the menu, choose *Python*, and then the game. The list also has the games that are built into the console.
 3. Change the file, eject the drive, and start the game again.
 
+Two of the built-in games are written in Python as well: [`blocks.py`](../python/blocks.py) and [`garden_snake.py`](../python/garden_snake.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
+
 If a script has an error, the console shows its line and the reason.
 
 **Without the console:** the simulator runs a game in a window on your computer, and starts it again whenever you save the file. It needs CMake, a C++ compiler and SDL2 (`brew install cmake sdl2` on a Mac, or `apt install cmake g++ libsdl2-dev`).
@@ -220,5 +222,6 @@ Save when something important happens, and not all the time: each time the card 
 
 - **Memory:** a game has up to 48 KB for its variables, lists and images. Each pixel of an image takes 2 bytes. If this is not enough, the game ends with a `MemoryError`.
 - **Modules:** this is [MicroPython](https://micropython.org) with `math`, `array`, `collections` and `struct`, among others. A game cannot import other files, and cannot use the hardware directly.
+- **Not quite the Python of a computer:** `0 in my_bytearray` and `my_bytearray[2:4] = ...` do not work, for example, and whole numbers only go up to about a billion. The [differences](https://docs.micropython.org/en/latest/genrst/index.html) are listed in the guide of MicroPython.
 - **Deep recursion:** a function that calls itself more than about 20 levels deep ends with an error.
 - `print` writes to the USB serial port, which helps to find errors. The complete text of an error appears there too.

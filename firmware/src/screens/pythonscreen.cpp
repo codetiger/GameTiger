@@ -237,7 +237,12 @@ bool pgShouldStop() {
 PythonScreen::PythonScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *script, uint32_t size, const char *savePath)
     : CardGame(ScreenEnum::PYTHONSCREEN, rcb, hscb, option) {
     snprintf(this->savePath, sizeof(this->savePath), "%s", savePath);
-    this->load(script, size);
+    this->load(script, size, 0);
+}
+
+PythonScreen::PythonScreen(ScreenEnum id, ReturnCallback rcb, HighScoreCallback hscb, uint32_t highScore, uint8_t option, const uint8_t *script, uint32_t size)
+    : CardGame(id, rcb, hscb, option), savePath("") {
+    this->load(script, size, highScore);
 }
 
 PythonScreen::~PythonScreen() {
@@ -254,13 +259,18 @@ struct DataPath {
     }
 };
 
-void PythonScreen::load(const uint8_t *script, uint32_t size) {
+void PythonScreen::load(const uint8_t *script, uint32_t size, uint32_t highScore) {
     uint8_t score[4] = {};
     pyErrorLine = 0;
     pyError = this->errorText;
     std::unique_ptr<char[]> data(new char[PG_DATA_SIZE]());
-    const CardSaveResult dataResult = loadCardSave(DataPath(this->savePath).text, (uint8_t*)data.get(), PG_DATA_SIZE - 1, NULL);
-    if(dataResult == CARD_SAVE_ERROR || loadCardSave(this->savePath, score, sizeof(score), NULL) == CARD_SAVE_ERROR) {
+    CardSaveResult dataResult = CARD_SAVE_NONE, scoreResult = CARD_SAVE_NONE;
+    if(!this->isBuiltIn()) {
+        dataResult = loadCardSave(DataPath(this->savePath).text, (uint8_t*)data.get(), PG_DATA_SIZE - 1, NULL);
+        scoreResult = loadCardSave(this->savePath, score, sizeof(score), NULL);
+        highScore = score[0] | score[1] << 8 | score[2] << 16 | (uint32_t)score[3] << 24;
+    }
+    if(dataResult == CARD_SAVE_ERROR || scoreResult == CARD_SAVE_ERROR) {
         // Playing would replace the score with a lower one
         snprintf(pyError, sizeof(this->errorText), "Cannot read the saved data of this game");
         this->state = FAILED;
@@ -276,8 +286,7 @@ void PythonScreen::load(const uint8_t *script, uint32_t size) {
     const size_t heapSize = std::min(free - others, (size_t)MAX_PYTHON_HEAP) & ~(size_t)15;
     this->memory = new uint8_t[PYTHON_STACK + heapSize];
     uint8_t *stackTop = (uint8_t*)((uintptr_t)(this->memory + PYTHON_STACK) & ~(uintptr_t)7);
-    const uint32_t highScore = score[0] | score[1] << 8 | score[2] << 16 | (uint32_t)score[3] << 24;
-    this->game = current = new PythonGame({ScreenEnum::PYTHONSCREEN, this->returnCallBack, onHighScore, highScore, this->option}, stackTop);
+    this->game = current = new PythonGame({(ScreenEnum)this->screenId, this->returnCallBack, onHighScore, highScore, this->option}, stackTop);
     this->game->run([&] {
         pyStart(this->memory + PYTHON_STACK, heapSize, PYTHON_STACK);
         current->result = pyLoad((const char*)script, size);
@@ -291,7 +300,11 @@ void PythonScreen::load(const uint8_t *script, uint32_t size) {
 
 // Ends the game if the script had an error or was stopped
 void PythonScreen::checkResult() {
-    if(this->game == NULL || this->game->result == PY_OK)
+    if(this->game == NULL)
+        return;
+    if(this->isBuiltIn()) // The screen can be deleted before the next update
+        this->save(false);
+    if(this->game->result == PY_OK)
         return;
     this->save(true);
     this->state = this->game->result == PY_ERROR ? FAILED : STOPPED;
@@ -319,6 +332,12 @@ static bool store(const char *path, const void *data, uint32_t size) {
 void PythonScreen::save(bool isEnd) {
     if(this->game == NULL)
         return;
+    if(this->isBuiltIn()) {
+        if(this->game->bestScoreChanged)
+            this->highScoreCallBack(this->game->bestScore);
+        this->game->bestScoreChanged = this->game->dataChanged = false;
+        return;
+    }
     if(this->game->bestScoreChanged) {
         const uint32_t best = this->game->bestScore;
         const uint8_t score[4] = {(uint8_t)best, (uint8_t)(best >> 8), (uint8_t)(best >> 16), (uint8_t)(best >> 24)};

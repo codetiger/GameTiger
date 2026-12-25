@@ -26,6 +26,8 @@
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
 #include "../src/engine/tilemap.cpp"
+// With the memory of the simulator, as the pointers of a computer are larger
+#define SIMULATOR
 #include "../src/screens/pythongames.cpp"
 #include "../src/screens/pythonscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
@@ -46,7 +48,7 @@ static uint32_t now;
 static bool selectDown;
 timetype getTime() { return now; }
 uint16_t getTimeDiffMS(timetype start) { return ++now - start; }
-static size_t freeMemory = 68 * 1024;
+static size_t freeMemory = 130 * 1024;
 size_t getFreeMemory() { return freeMemory; }
 bool isKeyDown(uint8_t key) { return key == KEY_SELECT && selectDown; }
 
@@ -173,7 +175,7 @@ static void testErrors() {
         Script script(GAME START DRAW RUN);
         CHECK(script.screen.state == PythonScreen::FAILED && strcmp(pyError, "Not enough memory") == 0);
     }
-    freeMemory = 68 * 1024;
+    freeMemory = 130 * 1024;
 }
 
 // Scripts that never return can be stopped, wherever they are
@@ -526,10 +528,11 @@ static void testList(const std::string &examples) {
     testHighScore = 12480;
     {
         RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
-        CHECK(screen.state == RomListScreen::LIST && screen.count == 2 && screen.selected == 0);
+        CHECK(screen.state == RomListScreen::LIST && screen.count == 3 && screen.selected == 0);
         CHECK(strcmp(screen.cardNote, "No SD card found") == 0);
         press(screen, KEY_RIGHT); // This game has no levels
         CHECK(screen.level == 1);
+        press(screen, KEY_DOWN);
         press(screen, KEY_DOWN);
         for (int level : {2, 3, 3}) {
             press(screen, KEY_RIGHT);
@@ -546,7 +549,7 @@ static void testList(const std::string &examples) {
     {
         // Comes back to the same game and level
         RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
-        CHECK(screen.state == RomListScreen::LIST && screen.cardNote == NULL && screen.selected == 1 && screen.level == 3);
+        CHECK(screen.state == RomListScreen::LIST && screen.cardNote == NULL && screen.selected == 2 && screen.level == 3);
         press(screen, KEY_UP);
         press(screen, KEY_DOWN);
         CHECK(screen.level == 3);
@@ -559,13 +562,13 @@ static void testList(const std::string &examples) {
     writeFile("/python/notes.txt", "x");
     writeFile("/top.py", "x");
     RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
-    const char *titles[] = {"2048", "Binary", "Empty", "Snake", "Tetris", "Tetris"};
-    CHECK(screen.count == 6);
-    for (int i = 0; i < 6; i++)
+    const char *titles[] = {"2048", "Binary", "Blocks", "Empty", "Snake", "Tetris", "Tetris"};
+    CHECK(screen.count == 7);
+    for (int i = 0; i < 7; i++)
         CHECK(strcmp(screen.entries[i].title, titles[i]) == 0);
     // Not the script with the same name
     CHECK(screen.entries[screen.selected].folder == BUILT_IN && screen.level == 3);
-    for (int i : {1, 2}) {
+    for (int i : {1, 3}) {
         screen.select(i);
         press(screen, KEY_A);
         CHECK(screen.state == RomListScreen::MESSAGE && strcmp(screen.message, "This is not a Python script") == 0);
@@ -577,13 +580,13 @@ static void testList(const std::string &examples) {
         CHECK(screen.state == RomListScreen::PLAYING);
         return static_cast<PythonScreen*>(screen.game);
     };
-    screen.select(3);
+    screen.select(4);
     show(screen, "list");
     press(screen, KEY_A);
     CHECK(play(screen)->state == PythonScreen::PLAYING);
     press(screen, KEY_SELECT);
     screen.update(17);
-    CHECK(screen.state == RomListScreen::LIST && screen.selected == 3);
+    CHECK(screen.state == RomListScreen::LIST && screen.selected == 4);
     // The script was changed on a computer
     writeFile("/python/Snake.py", "x = 1\nx.y\n");
     press(screen, KEY_A);
@@ -600,7 +603,7 @@ static void testList(const std::string &examples) {
     }
     CHECK(f_unlink("/python/Snake.py") == FR_OK);
     RomListScreen last(pythonGames, onOpen, NULL, 0, START_LAST_GAME);
-    CHECK(last.state == RomListScreen::LIST && last.count == 5);
+    CHECK(last.state == RomListScreen::LIST && last.count == 6);
 }
 
 // The levels that a script offers
@@ -701,6 +704,317 @@ static void testExample(const std::string &examples, const char *name) {
     fprintf(stderr, "%s: %d rounds, %zu bytes in use\n", name, rounds, mostMemory);
 }
 
+// Replaces the last line of a game, which runs it
+static std::string changeGame(const std::string &examples, const char *file, const char *run, const char *text) {
+    std::string script = readLocal(examples + "/" + file);
+    const size_t start = script.rfind(run);
+    CHECK(start != std::string::npos);
+    return script.substr(0, start) + text;
+}
+
+static uint32_t flashScore;
+static void onFlashScore(uint32_t score) { flashScore = score; }
+
+// Built-in games need no card, and have their high score in the flash
+static void testBuiltIn(const std::string &examples) {
+    card.type = CARD_NONE;
+    const std::string text = changeGame(examples, "blocks.py", "run(Blocks)",
+        "class Test(Blocks):\n"
+        "    def on_draw(self, screen):\n"
+        "        super().on_draw(screen)\n"
+        "        self.save_data(self.score)\n"
+        "run(Test)");
+    flashScore = 0;
+    {
+        PythonScreen screen(BLOCKSSCREEN, onOpen, onFlashScore, 30, 2, (const uint8_t*)text.data(), text.size());
+        if(screen.state) fprintf(stderr, "DBG %d %s\n", pyErrorLine, pyError);
+        CHECK(screen.state == PythonScreen::PLAYING && screen.game->highScore() == 30 && screen.game->getLevel() == 2);
+        screen.keyPressed(KEY_A);
+        screen.keyReleased(KEY_A);
+        for (int i = 0; i < 4; i++) {
+            screen.keyPressed(KEY_UP);
+            screen.keyReleased(KEY_UP);
+            screen.update(17);
+            screen.draw(&display);
+        }
+        CHECK(screen.game->score() > 30 && flashScore == 0);
+        // The console deletes the screen right after this
+        const uint32_t score = screen.game->score();
+        screen.keyPressed(KEY_SELECT);
+        CHECK(openedScreen == BLOCKSSCREEN && flashScore == score && screen.finishSave());
+    }
+    card.type = CARD_LARGE;
+    card.idle = true;
+
+    // One with the same name on the card replaces it in the list
+    formatCard();
+    auto check = [](int count, int builtIn) {
+        RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
+        CHECK(screen.count == count);
+        int found = 0;
+        for (int i = 0; i < count; i++)
+            found += strcasecmp(screen.entries[i].title, "Blocks") == 0 && RomListScreen::isBuiltIn(screen.entries[i]);
+        CHECK(found == builtIn);
+    };
+    check(3, 1);
+    writeFile("/python/Blocks (my version).py", text);
+    check(4, 1);
+    writeFile("/python/blocks.py", text);
+    check(4, 0);
+    writeFile("/python/Tetris.py", text); // This built-in one is not a script
+    check(5, 0);
+}
+
+// The rules of the built-in games, checked in Python. An error there ends the script.
+static void testGameRules(const std::string &examples) {
+    formatCard();
+    const struct { const char *file, *run, *text; } tests[] = {
+        {"blocks.py", "run(Blocks)",
+            "class Test(Blocks):\n"
+            "    tested = False\n"
+            "    def on_update(self, ms):\n"
+            "        if Test.tested: return super().on_update(ms)\n"
+            "        Test.tested = True\n"
+            "        super().on_start()\n"
+            "        kinds = [self.kind] + self.next + [self.draw_piece() for i in range(10)]\n"
+            "        assert sorted(kinds[:7]) == sorted(kinds[7:14]) == [1, 2, 3, 4, 5, 6, 7]\n"
+            // Four turns lead back, in the open
+            "        for kind in range(1, 8):\n"
+            "            self.new_piece(kind)\n"
+            "            self.y = 5\n"
+            "            before = sorted(self.cells)\n"
+            "            for i in range(4): self.rotate()\n"
+            "            assert sorted(self.cells) == before and self.y == 5\n"
+            // At both walls
+            "            for key in (KEY_LEFT, KEY_RIGHT):\n"
+            "                for i in range(4):\n"
+            "                    self.rotate()\n"
+            "                    for j in range(12): self.on_key_held(key)\n"
+            "                    xs = [self.x + x for x, y in self.cells]\n"
+            "                    assert min(xs) >= 0 and max(xs) < COLUMNS\n"
+            "                    assert min(xs) == 0 if key == KEY_LEFT else max(xs) == COLUMNS - 1\n"
+            // Four full rows with a bar in the last column, and a block above them
+            "        self.board = bytearray(COLUMNS * ROWS)\n"
+            "        for y in range(16, 20):\n"
+            "            for x in range(9): self.board[x + y * COLUMNS] = 3\n"
+            "        self.board[4 + 15 * COLUMNS] = 6\n"
+            "        self.score = 0\n"
+            "        self.new_piece(1)\n"
+            "        self.rotate()\n"
+            "        for i in range(9): self.on_key(KEY_RIGHT)\n"
+            "        assert self.ground + min(y for x, y in self.cells) == 16\n"
+            "        way = self.ground\n"
+            "        self.on_key(KEY_UP)\n"
+            "        assert self.full == [16, 17, 18, 19] and self.score == 800 + 2 * way and self.kind == 0\n"
+            "        for key in range(6): self.on_key(key); self.on_key_held(key)\n" // Nothing happens now
+            "        for i in range(20): self.on_update(17)\n"
+            "        assert self.lines == 4 and not self.full and self.kind\n"
+            "        assert list(self.board) == [6 if i == 4 + 19 * COLUMNS else 0 for i in range(200)]\n"
+            // Holding works once for each piece
+            "        first = self.kind\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.held == first\n"
+            "        second = self.kind\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.held == first and self.kind == second\n"
+            "        self.on_key(KEY_UP)\n"
+            "        third = self.kind\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.held == third and self.kind == first\n"
+            // Falls by itself, and stays after a while
+            "        self.board = bytearray(COLUMNS * ROWS)\n"
+            "        self.new_piece(2)\n"
+            "        for i in range(20 * 800 // 17): self.on_update(17)\n"
+            "        assert self.board[4 + 19 * COLUMNS] == 2 and self.board[5 + 18 * COLUMNS] == 2\n"
+            "        self.lines = 9\n"
+            "        self.set_speed()\n"
+            "        speed = self.fall_ms\n"
+            "        self.lines = 10\n"
+            "        self.set_speed()\n"
+            "        assert self.speed == 2 and self.fall_ms < speed\n"
+            "        self.lines = 0\n"
+            "        self.board = bytearray(b'\\1' * COLUMNS * ROWS)\n"
+            "        self.new_piece(1)\n"
+            "        assert not self.is_playing()\n"
+            "run(Test)"},
+        {"garden_snake.py", "run(GardenSnake)",
+            "class Test(GardenSnake):\n"
+            "    def step(self, count=1):\n"
+            "        for i in range(count):\n"
+            "            before = self.body[-1]\n"
+            "            for j in range(40):\n"
+            "                self.on_update(17)\n"
+            "                if self.body[-1] != before: break\n"
+            "            self.check_all()\n"
+            "    def check_all(self):\n"
+            "        count = 0\n"
+            "        for y in range(ROWS):\n"
+            "            for x in range(COLUMNS):\n"
+            "                snake = (x, y) in self.body\n"
+            "                assert (self.board[x + y * COLUMNS] >= SNAKE) == snake\n"
+            "                count += snake\n"
+            "        assert count == len(self.body)\n"
+            "        assert len(self.path) == 2 * len(self.body) - (3 if self.part < 1 else 1)\n"
+            "    tested = False\n"
+            "    def on_update(self, ms):\n"
+            "        if Test.tested: return super().on_update(ms)\n"
+            "        Test.tested = True\n"
+            "        super().on_start()\n"
+            "        self.apple = (0, 12)\n"
+            "        self.step()\n"
+            "        assert self.body == [(9, 7), (10, 7), (11, 7)]\n"
+            // Two quick turns lead back, next to itself
+            "        for key in (KEY_LEFT, KEY_RIGHT, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_UP): self.on_key(key)\n"
+            "        assert self.turns == [(0, -1), (-1, 0)]\n"
+            "        self.step(3)\n"
+            "        assert self.body == [(11, 6), (10, 6), (9, 6)]\n"
+            // Over the edges
+            "        self.step(12)\n"
+            "        assert self.body[-1] == (17, 6)\n"
+            "        self.on_key(KEY_UP)\n"
+            "        self.step(8)\n"
+            "        assert self.body[-1] == (17, 11)\n"
+            // Fruit
+            "        self.on_key(KEY_LEFT)\n"
+            "        for i in range(1, 18):\n"
+            "            self.apple = (18 - i, 11)\n"
+            "            self.special = None\n"
+            "            self.step()\n"
+            "        self.apple = (3, 3)\n"
+            "        self.step(3)\n"
+            "        assert self.score == 17 and len(self.body) == 20\n"
+            "        self.special = self.body[-1]\n"
+            "        self.is_berry = True\n"
+            "        self.special_ms = 5000\n"
+            "        self.step(3)\n"
+            "        assert self.score == 20 and len(self.body) == 14 and not self.special\n"
+            "        self.special = self.body[-1]\n"
+            "        self.is_berry = False\n"
+            "        self.special_ms = 5000\n"
+            "        self.step(4)\n"
+            "        assert self.score == 25 and len(self.body) == 15\n"
+            "        self.special = (1, 1)\n"
+            "        self.special_ms = 100\n"
+            "        self.step(2)\n"
+            "        assert not self.special\n"
+            // Into its own end, which moves away, and then into a bush
+            "        super().on_start()\n"
+            "        self.apple = (0, 12)\n"
+            "        self.grow = 1\n"
+            "        self.step()\n"
+            "        for key in (KEY_UP, KEY_LEFT, KEY_DOWN, KEY_RIGHT) * 3:\n"
+            "            self.on_key(key)\n"
+            "            self.step()\n"
+            "        assert self.is_playing() and len(self.body) == 4\n"
+            "        x, y = self.body[-1]\n"
+            "        self.board[x + 1 + y * COLUMNS] = BUSH\n"
+            "        for i in range(17): self.on_update(17)\n"
+            "        assert self.is_playing()\n"
+            "        self.on_key(KEY_DOWN)\n" // Just in time
+            "        self.step()\n"
+            "        assert self.is_playing() and self.body[-1] == (x, y + 1)\n"
+            "        self.board[x + (y + 2) * COLUMNS] = BUSH\n"
+            "        for i in range(40): self.on_update(17)\n"
+            "        assert not self.is_playing()\n"
+            // Nothing is free
+            "        self.board = bytearray(b'\\2' * COLUMNS * ROWS)\n"
+            "        assert self.free_cell() is None\n"
+            "        self.board[77] = 1\n"
+            "        assert self.free_cell() == (17, 3)\n"
+            "run(Test)"},
+    };
+    for (auto &test : tests) {
+        Script script(changeGame(examples, test.file, test.run, test.text));
+        CHECK(script.screen.state == PythonScreen::PLAYING);
+        script.press(KEY_A);
+        script.run(1);
+        CHECK(script.screen.state == PythonScreen::PLAYING && !script.screen.game->isPlaying()); // Both lose at the end
+    }
+}
+
+// A simple computer player, which gets far enough to see all parts of the games
+static void testPlayers(const std::string &examples, int level) {
+    const struct { const char *name, *file, *run, *text; uint32_t score; } tests[] = {
+        {"blocks", "blocks.py", "run(Blocks)",
+            "class Player(Blocks):\n"
+            "    def new_piece(self, kind):\n"
+            "        super().new_piece(kind)\n"
+            "        self.wait = 10\n"
+            "    def on_update(self, ms):\n"
+            "        super().on_update(ms)\n"
+            "        self.wait -= 1\n"
+            "        if self.wait or not self.kind or not self.is_playing(): return\n"
+            "        best = None\n"
+            "        cells = self.cells\n"
+            "        for turns in range(4):\n"
+            "            for x in range(-2, COLUMNS):\n"
+            "                if not self.fits(cells, x, 0): continue\n"
+            "                y = 0\n"
+            "                while self.fits(cells, x, y + 1): y += 1\n"
+            "                value = 0\n"
+            "                for cx, cy in cells:\n"
+            "                    value += 3 * (y + cy)\n"
+            "                    if (cx, cy + 1) not in cells and y + cy + 1 < ROWS and not self.board[x + cx + (y + cy + 1) * COLUMNS]: value -= 30\n"
+            "                    if x + cx in (0, COLUMNS - 1) or self.board[x + cx - 1 + (y + cy) * COLUMNS]: value += 2\n"
+            "                if best is None or value > best[0]: best = (value, cells, x)\n"
+            "            cells = turn(cells, self.size)\n"
+            "        if best is None: return\n"
+            "        self.try_move(best[1], best[2], self.y)\n"
+            "        self.on_key(KEY_UP)\n"
+            "run(Player)", 1000},
+        {"garden", "garden_snake.py", "run(GardenSnake)",
+            "class Player(GardenSnake):\n"
+            "    def leave(self, ms):\n"
+            "        x, y = self.last\n"
+            "        goal = self.special or self.apple\n"
+            "        best = None\n"
+            "        for dx, dy in MOVES.values():\n"
+            "            if (-dx, -dy) == self.move: continue\n"
+            "            nx, ny = (x + dx) % COLUMNS, (y + dy) % ROWS\n"
+            "            if self.board[nx + ny * COLUMNS] >= BUSH: continue\n"
+            "            way = abs(nx - goal[0]) + abs(ny - goal[1])\n"
+            "            way += random_int(3)\n"
+            "            for ax, ay in MOVES.values():\n"
+            "                way += (self.board[(nx + ax) % COLUMNS + (ny + ay) % ROWS * COLUMNS] >= BUSH)\n"
+            "            if best is None or way < best[0]: best = (way, (dx, dy))\n"
+            "        if best: self.turns = [best[1]]\n"
+            "        super().leave(ms)\n"
+            "run(Player)", 20},
+    };
+    formatCard();
+    for (auto &test : tests) {
+        const std::string text = changeGame(examples, test.file, test.run, test.text);
+        Script script(text, "/saves/Test.py.sav", level);
+        CHECK(script.screen.state == PythonScreen::PLAYING);
+        script.press(KEY_A);
+        uint32_t best = 0;
+        size_t mostMemory = 0;
+        bool isShown = false, isEffectShown = false;
+        for (int i = 0; i < 6000; i++) {
+            script.run(1);
+            CHECK(script.screen.state == PythonScreen::PLAYING);
+            const uint32_t score = script.screen.game->score();
+            if(i % 10 == 0)
+                mostMemory = std::max(mostMemory, pyCollect());
+            if(!isShown && score > test.score / 2) {
+                show(script.screen, (std::string(test.name) + std::to_string(level)).c_str());
+                isShown = true;
+            }
+            if(!isEffectShown && score >= best + test.score / 10 && score > test.score / 2) {
+                script.run(6);
+                show(script.screen, (std::string(test.name) + std::to_string(level) + "-effect").c_str());
+                isEffectShown = true;
+            }
+            best = std::max(best, score);
+            if(!script.screen.game->isPlaying())
+                script.press(KEY_A);
+        }
+        show(script.screen, (std::string(test.name) + std::to_string(level) + "-end").c_str());
+        fprintf(stderr, "%s, level %d: best %u, %zu bytes in use\n", test.name, level, (unsigned)best, mostMemory);
+        CHECK(best > test.score);
+    }
+}
+
 // A long snake must fit into the memory
 static void testLongSnake(const std::string &examples) {
     formatCard();
@@ -736,10 +1050,19 @@ static void testGuide(const std::string &path) {
 }
 
 // Usage: python_test folder-with-examples [folder for screenshots]
+//        python_test --players level folder-with-examples [folder for screenshots]
 int main(int argc, char **argv) {
     CHECK(argc > 1);
     if(!freopen("/dev/null", "w", stdout))
         return 1;
+    if(argc > 3 && strcmp(argv[1], "--players") == 0) {
+        folder = argc > 4 ? argv[4] : "";
+        const int level = atoi(argv[2]);
+        testPlayers(argv[3], level);
+        if(level < 3)
+            testExample(argv[3], level == 1 ? "blocks" : "garden_snake");
+        return 0;
+    }
     folder = argc > 2 ? argv[2] : "";
     formatCard();
     testErrors();
@@ -753,6 +1076,8 @@ int main(int argc, char **argv) {
     testList(argv[1]);
     testExample(argv[1], "snake");
     testExample(argv[1], "catch");
+    testBuiltIn(argv[1]);
+    testGameRules(argv[1]);
     testLongSnake(argv[1]);
     testGuide(std::string(argv[1]) + "/../docs/python_api.md");
     fprintf(stderr, "Python passed\n");

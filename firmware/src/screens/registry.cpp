@@ -1,10 +1,12 @@
 #include "screens/registry.h"
 
+#include "python/scripts.h"
 #include "screens/aboutscreen.h"
 #include "screens/cardgame.h"
 #include "screens/g2048screen.h"
 #include "screens/minescreen.h"
 #include "screens/pa2screen.h"
+#include "screens/pythonscreen.h"
 #include "screens/romlistscreen.h"
 #include "screens/settingsscreen.h"
 #include "screens/snakescreen.h"
@@ -28,6 +30,11 @@ static Screen *createCardList(ReturnCallback rcb, HighScoreCallback hscb, uint32
     return new RomListScreen(KIND, rcb, hscb, highscore, option);
 }
 
+template <ScreenEnum ID, const uint8_t *SCRIPT, const uint8_t *END>
+static Screen *createScript(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option) {
+    return new PythonScreen(ID, rcb, hscb, highscore, option, SCRIPT, END - SCRIPT);
+}
+
 const ScreenInfo screenRegistry[] = {
     {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}},
     {DOOMSCREEN, "Doom", "", 10, NULL, 0, {}},
@@ -35,7 +42,9 @@ const ScreenInfo screenRegistry[] = {
     {NESSCREEN, "NES", "", 11, NULL, 0, {}},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}},
     {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}},
-    // Built-in games
+    // Built-in games. The levels of scripts are the ones in their first lines.
+    {BLOCKSSCREEN, "Blocks", "", 3, createScript<BLOCKSSCREEN, blocksScript, blocksScriptEnd>, 3, {"Easy", "Normal", "Hard"}, true},
+    {GARDENSNAKESCREEN, "Garden Snake", "", 0, createScript<GARDENSNAKESCREEN, gardenSnakeScript, gardenSnakeScriptEnd>, 3, {"Meadow", "Fence", "Maze"}, true},
     {G2048SCREEN, "2048", "", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
     {MINESCREEN, "Minesweeper", "", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
     {PA2SCREEN, "Ninja Frog", "", 6, createGame<PixelAdventureScreen, PA2SCREEN>, 2, {"Level 1", "Level 2"}},

@@ -21,6 +21,9 @@ struct ScreenInfo {
     ScreenFactory create; // NULL if it does not work yet
     uint8_t optionCount;
     const char *options[MAX_SCREEN_OPTIONS]; // The screen receives the 1-based index of the selected option
+    // A game in Python. The list hides it if the card has one with the same name, so
+    // that players can change it.
+    bool isScript = false;
 };
 
 // First the entries of the home screen, and then the games that are built in. Those

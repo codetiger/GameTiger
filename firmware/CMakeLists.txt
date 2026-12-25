@@ -68,8 +68,14 @@ add_executable(${PROJECT_NAME}
     ${SCREEN_SOURCES}
     src/python/modgametiger.c
     src/python/pyrunner.c
+    src/python/scripts.S
     src/main.cpp
 )
+# The games in Python that are built in
+set(SCRIPTS ${CMAKE_CURRENT_LIST_DIR}/../python)
+set_source_files_properties(src/python/scripts.S PROPERTIES
+    INCLUDE_DIRECTORIES ${SCRIPTS}
+    OBJECT_DEPENDS "${SCRIPTS}/blocks.py;${SCRIPTS}/garden_snake.py")
 
 # Only for our own files, as the SDK is built as part of the same target
 get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
