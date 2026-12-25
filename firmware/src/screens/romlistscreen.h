@@ -2,19 +2,20 @@
 
 #include "engine/romstore.h"
 #include "engine/screen.h"
-#include "engine/tilemap.h"
 #include "screens/cardgame.h"
 
-// Lists the games of one kind on the microSD card, and runs the chosen one
+// Lists the games of one kind on the microSD card, and runs the chosen one. The list
+// can also have built-in games, which are screens of their own.
 class RomListScreen : public Screen
 {
 private:
     const CardGameKind &kind;
     enum {LIST, COPYING, MESSAGE, PLAYING} state = LIST;
-    TileMap *bgLayer = NULL;
     // Freed while a game runs, as it needs the memory
     RomEntry *entries = NULL;
     int count = 0, selected = 0;
+    uint8_t level = 1; // Of the selected game, if it is built in
+    const char *cardNote = NULL; // Why there are only built-in games
     uint16_t repeatCount = 0;
     const char *message = NULL;
     bool cardProblem = false; // The message is about the card, not about one game
@@ -22,14 +23,21 @@ private:
     RomCopy *copy = NULL;
     CardGame *game = NULL;
 
+    static bool isBuiltIn(const RomEntry &entry);
+    static uint32_t getTitleId(const RomEntry &entry);
     void openList();
     void closeList();
     void showMessage(const char *text, bool cardProblem);
+    void select(int index);
+    bool selectLast();
     void move(int distance);
+    void changeLevel(int change);
+    void start();
     void startCopy();
     void handleCopy(RomCopy::Status status);
     void play(const char *savePath);
     void drawList(Display *display);
+    void drawDetails(Display *display);
 
 public:
     RomListScreen(const CardGameKind &kind, ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);

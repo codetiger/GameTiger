@@ -131,11 +131,7 @@ static mp_obj_t screenPixel(size_t count, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenPixelObj, 4, 4, screenPixel);
 
-static void drawText(mp_obj_t text, int x, int y, mp_obj_t scaleValue, PgAlign align) {
-    checkDraw();
-    int scale = scaleValue == MP_OBJ_NULL ? 1 : mp_obj_get_int(scaleValue);
-    if(scale < 1 || scale > 8)
-        mp_raise_ValueError(MP_ERROR_TEXT("The scale of a text is 1 to 8"));
+static const char *getText(mp_obj_t text, size_t *length) {
     if(!mp_obj_is_str(text)) { // For example a number
         vstr_t buffer;
         mp_print_t print;
@@ -143,28 +139,70 @@ static void drawText(mp_obj_t text, int x, int y, mp_obj_t scaleValue, PgAlign a
         mp_obj_print_helper(&print, text, PRINT_STR);
         text = mp_obj_new_str_from_vstr(&buffer);
     }
+    return mp_obj_str_get_data(text, length);
+}
+
+static int getScale(mp_int_t scale) {
+    if(scale < 1 || scale > 8)
+        mp_raise_ValueError(MP_ERROR_TEXT("The scale of a text is 1 to 8"));
+    return scale;
+}
+
+static PgFont getFont(mp_obj_t font) {
+    const mp_int_t index = mp_obj_get_int(font);
+    if(index < 0 || index >= PG_FONT_COUNT)
+        mp_raise_ValueError(MP_ERROR_TEXT("The font is SMALL, NORMAL, LARGE or PIXEL"));
+    return index;
+}
+
+// The arguments of all functions for texts, after x if there is one
+static void drawText(size_t count, const mp_obj_t *args, mp_map_t *named, int x, PgAlign align) {
+    enum { TEXT, Y, SCALE, FONT, COLOR, ARGUMENT_COUNT };
+    static const mp_arg_t allowed[] = {
+        {MP_QSTR_text, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_y, MP_ARG_REQUIRED | MP_ARG_OBJ, {.u_obj = MP_OBJ_NULL}},
+        {MP_QSTR_scale, MP_ARG_INT, {.u_int = 1}},
+        {MP_QSTR_font, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_rom_obj = MP_ROM_NONE}},
+        {MP_QSTR_color, MP_ARG_KW_ONLY | MP_ARG_OBJ, {.u_rom_obj = MP_ROM_NONE}},
+    };
+    checkDraw();
+    mp_arg_val_t values[ARGUMENT_COUNT];
+    mp_arg_parse_all(count, args, named, ARGUMENT_COUNT, allowed, values);
+    const int scale = getScale(values[SCALE].u_int);
+    // The outlined font has no other colors, so a color alone chooses the normal font
+    PgFont font = values[COLOR].u_obj == mp_const_none ? PG_FONT_OUTLINED : PG_FONT_NORMAL;
+    if(values[FONT].u_obj != mp_const_none)
+        font = getFont(values[FONT].u_obj);
+    const int color = values[COLOR].u_obj == mp_const_none ? 0xffffff : mp_obj_get_int(values[COLOR].u_obj);
     size_t length;
-    const char *data = mp_obj_str_get_data(text, &length);
-    pgText(data, length, x, y, scale, align);
+    const char *text = getText(values[TEXT].u_obj, &length);
+    pgText(text, length, x, getPosition(values[Y].u_obj), scale, align, font, color);
 }
 
-static mp_obj_t screenText(size_t count, const mp_obj_t *args) {
-    drawText(args[1], getPosition(args[2]), getPosition(args[3]), count > 4 ? args[4] : MP_OBJ_NULL, PG_LEFT);
+static mp_obj_t drawTextAt(size_t count, const mp_obj_t *args, mp_map_t *named, PgAlign align) {
+    if(count > 5)
+        mp_raise_TypeError(MP_ERROR_TEXT("Write font= and color= for these"));
+    // Without the screen and x: text, y and the scale
+    const mp_obj_t others[] = {args[1], args[3], count > 4 ? args[4] : MP_OBJ_NULL};
+    drawText(count - 2, others, named, getPosition(args[2]), align);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextObj, 4, 5, screenText);
 
-static mp_obj_t screenTextRight(size_t count, const mp_obj_t *args) {
-    drawText(args[1], getPosition(args[2]), getPosition(args[3]), count > 4 ? args[4] : MP_OBJ_NULL, PG_RIGHT);
-    return mp_const_none;
+static mp_obj_t screenText(size_t count, const mp_obj_t *args, mp_map_t *named) {
+    return drawTextAt(count, args, named, PG_LEFT);
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextRightObj, 4, 5, screenTextRight);
+static MP_DEFINE_CONST_FUN_OBJ_KW(screenTextObj, 4, screenText);
 
-static mp_obj_t screenTextCenter(size_t count, const mp_obj_t *args) {
-    drawText(args[1], 160, getPosition(args[2]), count > 3 ? args[3] : MP_OBJ_NULL, PG_CENTER);
+static mp_obj_t screenTextRight(size_t count, const mp_obj_t *args, mp_map_t *named) {
+    return drawTextAt(count, args, named, PG_RIGHT);
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(screenTextRightObj, 4, screenTextRight);
+
+static mp_obj_t screenTextCenter(size_t count, const mp_obj_t *args, mp_map_t *named) {
+    drawText(count - 1, args + 1, named, 160, PG_CENTER);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextCenterObj, 3, 4, screenTextCenter);
+static MP_DEFINE_CONST_FUN_OBJ_KW(screenTextCenterObj, 3, screenTextCenter);
 
 static mp_obj_t screenImage(size_t count, const mp_obj_t *args) {
     checkDraw();
@@ -394,7 +432,22 @@ static mp_obj_t gtRandomInt(mp_obj_t count) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(gtRandomIntObj, gtRandomInt);
 
+// text_width(text, font=None, scale=1)
+static mp_obj_t gtTextWidth(size_t count, const mp_obj_t *args) {
+    size_t length;
+    const PgFont font = count > 1 && args[1] != mp_const_none ? getFont(args[1]) : PG_FONT_OUTLINED;
+    const int scale = count > 2 ? getScale(mp_obj_get_int(args[2])) : 1;
+    const char *text = getText(args[0], &length);
+    return MP_OBJ_NEW_SMALL_INT(pgTextWidth(text, length, scale, font));
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gtTextWidthObj, 1, 3, gtTextWidth);
+
 static const mp_rom_map_elem_t moduleTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_text_width), MP_ROM_PTR(&gtTextWidthObj)},
+    {MP_ROM_QSTR(MP_QSTR_SMALL), MP_ROM_INT(PG_FONT_SMALL)},
+    {MP_ROM_QSTR(MP_QSTR_NORMAL), MP_ROM_INT(PG_FONT_NORMAL)},
+    {MP_ROM_QSTR(MP_QSTR_LARGE), MP_ROM_INT(PG_FONT_LARGE)},
+    {MP_ROM_QSTR(MP_QSTR_PIXEL), MP_ROM_INT(PG_FONT_PIXEL)},
     {MP_ROM_QSTR(MP_QSTR_Image), MP_ROM_PTR(&imageType)},
     {MP_ROM_QSTR(MP_QSTR_run), MP_ROM_PTR(&gtRunObj)},
     {MP_ROM_QSTR(MP_QSTR_play_sound), MP_ROM_PTR(&gtPlaySoundObj)},

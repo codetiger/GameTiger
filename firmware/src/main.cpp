@@ -40,18 +40,19 @@ void checkScreenSwitch() {
     if(!shouldSwitchScreen)
         return;
 
-    int8_t index = findScreen(newScreenId);
-    if(screen->screenId == ScreenEnum::MENUSCREEN) {
-        if(index >= 0) {
-            delete screen;
-            screen = screenRegistry[index].create(backHandler, highScoreHandler, getHighScore(newScreenId), newOption);
-        } else
-            printf("[Main] Unknown screen: %d\n", newScreenId);
-    } else {
-        // Return to the menu with the screen we came from selected
-        delete screen;
-        screen = new MenuScreen(backHandler, highScoreHandler, index >= 0 ? index : 0, newOption);
+    // A screen passes its own id to leave it. Built-in games go back to their list.
+    if(newScreenId == screen->screenId && findScreen(newScreenId) >= homeScreenCount) {
+        newScreenId = PYTHONSCREEN;
+        newOption = 1;
     }
+    int8_t index = findScreen(newScreenId);
+    bool isOpened = newScreenId != screen->screenId && index >= 0 && screenRegistry[index].create != NULL;
+    // Delete the old screen first, as there may not be enough memory for both
+    delete screen;
+    if(isOpened)
+        screen = screenRegistry[index].create(backHandler, highScoreHandler, getHighScore(newScreenId), newOption);
+    else
+        screen = new MenuScreen(backHandler, highScoreHandler, index >= 0 ? index : 0);
     shouldSwitchScreen = false;
 }
 

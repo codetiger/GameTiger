@@ -21,6 +21,8 @@ public:
 // a kind, define one of these and give it an entry in registry.cpp.
 struct CardGameKind {
     ScreenEnum id;
+    const char *name;
+    bool hasBuiltIn; // Also lists the games in registry.cpp
     const RomFormat *format;
     const char *noGames; // Shown if there are none on the card
     const char *notAGame; // Shown for a file with the right name but other contents

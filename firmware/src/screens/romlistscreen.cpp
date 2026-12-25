@@ -1,6 +1,7 @@
 #include "screens/romlistscreen.h"
 
 #include <stdio.h>
+#include <string.h>
 #include <strings.h>
 #include <algorithm>
 
@@ -8,14 +9,20 @@
 #include "engine/assets.h"
 #include "engine/cardsave.h"
 #include "engine/common.h"
+#include "engine/crc32.h"
+#include "engine/savedata.h"
 #include "engine/sound.h"
 #include "engine/storage.h"
-#include "engine/text.h"
+#include "engine/theme.h"
+#include "generated/menuSprite.h"
+#include "screens/registry.h"
 
 #define ROWS 7
-#define ROW_HEIGHT 22
-#define LIST_TOP 44
-#define MARGIN 24
+#define ROW_HEIGHT 26
+#define LIST_TOP 32
+#define MARGIN 16
+#define DETAILS_LEFT 176 // Of the panel next to a list with built-in games
+#define BUILT_IN 255 // The folder of a built-in game. Its file number is the one in the registry.
 #define MAX_GAMES 500
 // A held key starts to repeat after the first number of keyDown calls
 #define REPEAT_DELAY 16
@@ -25,8 +32,10 @@ static bool gameLeft;
 static void onGameLeft(int8_t, uint8_t) { gameLeft = true; }
 
 RomListScreen::RomListScreen(const CardGameKind &kind, ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(kind.id, rcb, hscb, option), kind(kind) {
+    : Screen(kind.id, rcb, hscb, option == START_LAST_GAME ? 1 : option), kind(kind) {
     this->openList();
+    if(this->state == LIST && this->selectLast() && option == START_LAST_GAME)
+        this->start();
 }
 
 RomListScreen::~RomListScreen() {
@@ -35,28 +44,42 @@ RomListScreen::~RomListScreen() {
     this->closeList();
 }
 
+bool RomListScreen::isBuiltIn(const RomEntry &entry) {
+    return entry.folder == BUILT_IN;
+}
+
+uint32_t RomListScreen::getTitleId(const RomEntry &entry) {
+    uint32_t id = crc32((const uint8_t*)entry.title, strlen(entry.title));
+    return crc32((const uint8_t*)entry.details, strlen(entry.details), id) + isBuiltIn(entry);
+}
+
 void RomListScreen::openList() {
     this->closeList();
-    this->bgLayer = createCheckerboard(DISPLAY_WIDTH / 32, DISPLAY_HEIGHT / 16, 32, 16, Color(120, 160, 110), Color(110, 150, 102));
     this->state = LIST;
 
-    StorageStatus status = openStorage();
-    if(status != STORAGE_READY) {
-        const char *texts[] = {"No SD card found", "Format the SD card as FAT32", "Cannot read the SD card"};
-        this->showMessage(texts[status], true);
+    const char *problems[] = {"No SD card found", "Format the SD card as FAT32", "Cannot read the SD card", NULL};
+    const char *problem = problems[openStorage()];
+    if(problem == NULL && !finishCardSave())
+        problem = "Cannot write to the SD card";
+    const int builtIn = this->kind.hasBuiltIn ? screenCount - homeScreenCount : 0;
+    const int maxCount = std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))) - builtIn;
+    int found = problem == NULL ? std::min(listRoms(*this->kind.format, NULL, 0), maxCount) : 0;
+    if(builtIn + found == 0) {
+        this->showMessage(problem != NULL ? problem : this->kind.noGames, true);
         return;
     }
-    if(!finishCardSave()) {
-        this->showMessage("Cannot write to the SD card", true);
-        return;
+    this->cardNote = problem;
+    this->entries = new RomEntry[builtIn + found];
+    for (int i = 0; i < builtIn; i++) {
+        RomEntry &entry = this->entries[i];
+        snprintf(entry.title, sizeof(entry.title), "%s", screenRegistry[homeScreenCount + i].name);
+        entry.details[0] = 0;
+        entry.folder = BUILT_IN;
+        entry.fileNumber = homeScreenCount + i;
     }
-    this->count = std::min(listRoms(*this->kind.format, NULL, 0), std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))));
-    if(this->count == 0) {
-        this->showMessage(this->kind.noGames, true);
-        return;
-    }
-    this->entries = new RomEntry[this->count];
-    this->count = std::min(this->count, listRoms(*this->kind.format, this->entries, this->count));
+    if(found > 0)
+        found = std::min(found, listRoms(*this->kind.format, this->entries + builtIn, found));
+    this->count = builtIn + found;
     // Not std::sort, as that can need more than the 4 KB of the stack
     auto isBefore = [](const RomEntry &a, const RomEntry &b) {
         int order = strcasecmp(a.title, b.title);
@@ -64,15 +87,13 @@ void RomListScreen::openList() {
     };
     std::make_heap(this->entries, this->entries + this->count, isBefore);
     std::sort_heap(this->entries, this->entries + this->count, isBefore);
-    this->selected = std::max(std::min(this->selected, this->count - 1), 0);
+    this->select(this->selected);
 }
 
 void RomListScreen::closeList() {
     delete[] this->entries;
     this->entries = NULL;
     this->count = 0;
-    delete this->bgLayer;
-    this->bgLayer = NULL;
 }
 
 void RomListScreen::showMessage(const char *text, bool cardProblem) {
@@ -81,11 +102,60 @@ void RomListScreen::showMessage(const char *text, bool cardProblem) {
     this->cardProblem = cardProblem;
 }
 
+void RomListScreen::select(int index) {
+    this->selected = std::max(std::min(index, this->count - 1), 0);
+    this->level = 1;
+    // Offer the level that was played last
+    const RomEntry &entry = this->entries[this->selected];
+    const Settings &settings = getSettings();
+    if(isBuiltIn(entry) && screenRegistry[entry.fileNumber].id == settings.lastGame && settings.lastOption <= screenRegistry[entry.fileNumber].optionCount)
+        this->level = std::max(settings.lastOption, (uint8_t)1);
+}
+
+// Selects the game that was played last. Returns false if it is not in the list.
+bool RomListScreen::selectLast() {
+    const Settings &settings = getSettings();
+    for (int i = 0; settings.lastGame != 0 && i < this->count; i++)
+        if(getTitleId(this->entries[i]) == settings.lastTitle) {
+            this->select(i);
+            return true;
+        }
+    return false;
+}
+
 void RomListScreen::move(int distance) {
-    int next = std::max(std::min(this->selected + distance, this->count - 1), 0);
-    if(next != this->selected)
+    const int before = this->selected;
+    const int next = std::max(std::min(before + distance, this->count - 1), 0);
+    if(next == before)
+        return;
+    playSound(SOUND_CLICK);
+    this->select(next);
+}
+
+void RomListScreen::changeLevel(int change) {
+    const int count = screenRegistry[this->entries[this->selected].fileNumber].optionCount;
+    const int next = std::max(std::min(this->level + change, count), 1);
+    if(next != this->level)
         playSound(SOUND_CLICK);
-    this->selected = next;
+    this->level = next;
+}
+
+void RomListScreen::start() {
+    const RomEntry &entry = this->entries[this->selected];
+    Settings settings = getSettings();
+    settings.lastTitle = getTitleId(entry);
+    if(isBuiltIn(entry)) {
+        const ScreenInfo &info = screenRegistry[entry.fileNumber];
+        settings.lastGame = info.id;
+        settings.lastOption = this->level;
+        saveSettings(settings);
+        this->returnCallBack(info.id, this->level);
+        return;
+    }
+    settings.lastGame = this->kind.id;
+    settings.lastOption = START_LAST_GAME;
+    saveSettings(settings);
+    this->startCopy();
 }
 
 void RomListScreen::startCopy() {
@@ -136,28 +206,63 @@ void RomListScreen::update(uint16_t deltaTimeMS) {
     }
 }
 
-// Cuts off the end of a text that is too wide
-static std::string_view fitText(std::string_view text, int width) {
-    while(!text.empty() && alphanumfont.getTextWidth(text) > width)
-        text.remove_suffix(1);
-    return text;
+// The panel next to the list
+void RomListScreen::drawDetails(Display *display) {
+    const RomEntry &entry = this->entries[this->selected];
+    const ScreenInfo &info = screenRegistry[isBuiltIn(entry) ? entry.fileNumber : findScreen(this->kind.id)];
+    const int left = DETAILS_LEFT + 10, width = DISPLAY_WIDTH - 8 - 10 - left;
+    drawPanel(display, Rect2(DETAILS_LEFT, LIST_TOP, DISPLAY_WIDTH - 8 - DETAILS_LEFT, 182), 9, false);
+    menuSprite.drawSprite(display, menuItemFrames[info.icon], Vec2(left + (width - 48) / 2, LIST_TOP + 8));
+    int y = drawWrappedText(display, normalFont, entry.title, left, LIST_TOP + 60, THEME_TEXT, width, 2);
+    drawFittedText(display, smallFont, isBuiltIn(entry) ? "Built in" : entry.details[0] != 0 ? entry.details : "From the SD card", left, y, THEME_DIM, width);
+    if(!isBuiltIn(entry))
+        return;
+    char text[16];
+    const uint32_t best = getHighScore(info.id);
+    if(best > 0) {
+        snprintf(text, sizeof(text), "%lu", (unsigned long)best);
+        drawText(display, smallFont, "Best", left, LIST_TOP + 131, THEME_DIM);
+        drawText(display, normalFont, text, left + width, LIST_TOP + 127, THEME_HIGHLIGHT, Align::RIGHT);
+    }
+    if(info.optionCount > 0) {
+        // Dots show how many levels there are
+        drawText(display, normalFont, info.options[this->level - 1], left, LIST_TOP + 151, THEME_TEXT);
+        for (int i = 0; i < info.optionCount; i++)
+            fillRoundRect(display, Rect2(left + width - (info.optionCount - i) * 11 + 3, LIST_TOP + 160, 8, 8), 4,
+                i == this->level - 1 ? THEME_HIGHLIGHT : THEME_SELECTED);
+    }
 }
 
 void RomListScreen::drawList(Display *display) {
-    drawTextCentered(display, "Games", 10, 2);
+    const bool hasPanel = this->kind.hasBuiltIn;
+    const int right = hasPanel ? DETAILS_LEFT - 8 : DISPLAY_WIDTH - 8;
     // Keep the selected game in the middle, except near the ends
     int first = std::max(std::min(this->selected - ROWS / 2, this->count - ROWS), 0);
     for (int row = 0; row < ROWS && first + row < this->count; row++) {
-        int y = LIST_TOP + row * ROW_HEIGHT;
-        if(first + row == this->selected)
-            display->fillRect(Rect2(16, y - 5, DISPLAY_WIDTH - 32, ROW_HEIGHT), BLACKCOLOR, 110);
-        drawText(display, fitText(this->entries[first + row].title, DISPLAY_WIDTH - 2 * MARGIN), MARGIN, y);
+        const RomEntry &entry = this->entries[first + row];
+        const bool isSelected = first + row == this->selected;
+        const int y = LIST_TOP + row * ROW_HEIGHT;
+        int width = right - 8 - MARGIN;
+        if(isSelected) {
+            drawPanel(display, Rect2(8, y, right - 8, ROW_HEIGHT), 7, true);
+            if(!hasPanel && entry.details[0] != 0) {
+                const int detailsWidth = std::min(getTextWidth(smallFont, entry.details), 110);
+                drawFittedText(display, smallFont, entry.details, right - 8 - detailsWidth, y + 4, THEME_DIM, detailsWidth);
+                width -= detailsWidth + 10;
+            }
+        }
+        drawFittedText(display, normalFont, entry.title, MARGIN, y + 1, isSelected ? THEME_TEXT : THEME_DIM, width);
     }
     char position[24];
     snprintf(position, sizeof(position), "%d of %d", this->selected + 1, this->count);
-    int width = alphanumfont.getTextWidth(position);
-    drawText(display, position, DISPLAY_WIDTH - MARGIN, 212, Align::RIGHT);
-    drawText(display, fitText(this->entries[this->selected].details, DISPLAY_WIDTH - 2 * MARGIN - width - 12), MARGIN, 212);
+    drawText(display, smallFont, this->cardNote != NULL ? this->cardNote : position, 268, 6, THEME_DIM, Align::RIGHT);
+    if(hasPanel)
+        this->drawDetails(display);
+    const RomEntry &entry = this->entries[this->selected];
+    if(isBuiltIn(entry) && screenRegistry[entry.fileNumber].optionCount > 0)
+        drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}, {"Left / Right", "Level"}});
+    else
+        drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}});
 }
 
 void RomListScreen::draw(Display *display) {
@@ -165,21 +270,25 @@ void RomListScreen::draw(Display *display) {
         this->game->draw(display);
         return;
     }
-    display->clear(BLACKCOLOR);
-    this->bgLayer->draw(display, 0, 0);
+    drawTitle(display, this->kind.name);
+    const int middle = DISPLAY_WIDTH / 2;
     if(this->state == LIST)
         this->drawList(display);
     else if(this->state == MESSAGE) {
-        drawTextCentered(display, this->message, 92);
-        drawTextCentered(display, this->cardProblem ? "Press A to try again" : "Press A to go back", 124);
+        drawPanel(display, Rect2(20, 88, DISPLAY_WIDTH - 40, 68), 10, false);
+        drawText(display, normalFont, this->message, middle, 110, THEME_TEXT, Align::CENTER);
         if(this->cardProblem)
-            drawTextCentered(display, "Press Select to leave", 146);
+            drawKeyHints(display, {{"A", "Try again"}, {"B", "Back"}});
+        else
+            drawKeyHints(display, {{"A", "OK"}});
     } else {
-        drawTextCentered(display, fitText(this->title, DISPLAY_WIDTH - 2 * MARGIN), 70);
-        drawTextCentered(display, "Copying to the console", 100);
-        display->rect(Rect2(60, 126, 200, 14), WHITECOLOR);
-        display->fillRect(Rect2(62, 128, 196 * this->copy->getPercent() / 100, 10), WHITECOLOR);
-        drawTextCentered(display, "Press Select to cancel", 158);
+        drawPanel(display, Rect2(20, 72, DISPLAY_WIDTH - 40, 100), 10, false);
+        const int width = std::min(getTextWidth(normalFont, this->title), DISPLAY_WIDTH - 70);
+        drawFittedText(display, normalFont, this->title, middle - width / 2, 84, THEME_TEXT, width);
+        drawText(display, smallFont, "Copying to the console", middle, 112, THEME_DIM, Align::CENTER);
+        fillRoundRect(display, Rect2(50, 140, 220, 12), 6, THEME_BACKGROUND);
+        fillRoundRect(display, Rect2(50, 140, 12 + 208 * this->copy->getPercent() / 100, 12), 6, THEME_HIGHLIGHT);
+        drawKeyHints(display, {{"B", "Cancel"}});
     }
 }
 
@@ -193,11 +302,13 @@ void RomListScreen::keyPressed(uint8_t key) {
     if(this->state == LIST) {
         if(key == KEY_UP || key == KEY_DOWN)
             this->move(key == KEY_UP ? -1 : 1);
+        else if((key == KEY_LEFT || key == KEY_RIGHT) && isBuiltIn(this->entries[this->selected]))
+            this->changeLevel(key == KEY_LEFT ? -1 : 1);
         else if(key == KEY_LEFT || key == KEY_RIGHT)
             this->move(key == KEY_LEFT ? -ROWS : ROWS);
         else if(key == KEY_A || key == KEY_START) {
             playSound(SOUND_SELECT);
-            this->startCopy();
+            this->start();
         }
     } else if(this->state == COPYING && back) {
         delete this->copy;

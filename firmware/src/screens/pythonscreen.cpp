@@ -7,6 +7,7 @@
 #include "engine/cardsave.h"
 #include "engine/game.h"
 #include "engine/storage.h"
+#include "engine/theme.h"
 #include "python/pygame.h"
 
 #define PYTHON_STACK (8 * 1024)
@@ -139,9 +140,21 @@ void pgImage(int x, int y, int width, int height, const uint16_t *pixels) {
     }
 }
 
-void pgText(const char *text, int length, int x, int y, int scale, PgAlign align) {
+static const Font *const fonts[] = {&smallFont, &normalFont, &largeFont, &pixelFont};
+static_assert(sizeof(fonts) / sizeof(fonts[0]) == PG_FONT_COUNT);
+
+void pgText(const char *text, int length, int x, int y, int scale, PgAlign align, PgFont font, int color) {
     static const Align aligns[] = {Align::LEFT, Align::CENTER, Align::RIGHT};
-    drawText(current->display, std::string_view(text, length), x, y, aligns[align], scale);
+    const std::string_view view(text, length);
+    if(font == PG_FONT_OUTLINED)
+        drawText(current->display, view, x, y, aligns[align], scale);
+    else
+        drawText(current->display, *fonts[font], view, x, y, Color((uint32_t)color), aligns[align], scale);
+}
+
+int pgTextWidth(const char *text, int length, int scale, PgFont font) {
+    const std::string_view view(text, length);
+    return font == PG_FONT_OUTLINED ? alphanumfont.getTextWidth(view, scale) : getTextWidth(*fonts[font], view, scale);
 }
 
 void pgSetTickTime(int ms) { current->setTickTime(ms); }
@@ -261,25 +274,6 @@ void PythonScreen::update(uint16_t deltaTimeMS) {
         this->returnCallBack(this->screenId, this->option);
 }
 
-// Draws a text in as many rows as it needs. Returns the y of the next row.
-static int drawRows(Display *display, std::string_view text, int y) {
-    const int width = DISPLAY_WIDTH - 32;
-    while(!text.empty() && y < 200) {
-        size_t length = text.size();
-        while(alphanumfont.getTextWidth(text.substr(0, length)) > width) {
-            // Cut a word only if it does not fit on its own
-            size_t space = text.substr(0, length).rfind(' ');
-            length = space != std::string_view::npos && space > 0 ? space : length - 1;
-        }
-        drawText(display, text.substr(0, length), 16, y);
-        text.remove_prefix(length);
-        while(!text.empty() && text[0] == ' ')
-            text.remove_prefix(1);
-        y += 20;
-    }
-    return y;
-}
-
 void PythonScreen::draw(Display *display) {
     if(this->state == PLAYING) {
         this->game->draw(display);
@@ -287,15 +281,18 @@ void PythonScreen::draw(Display *display) {
         if(this->state == PLAYING)
             return;
     }
-    display->clear(Color(70, 20, 30));
+    display->clear(THEME_BACKGROUND);
     if(this->state != FAILED)
         return;
-    drawText(display, "Python error", 16, 16, Align::LEFT, 2);
-    int y = 56;
-    if(pyErrorLine > 0)
-        y = drawRows(display, NumberText("Line ", pyErrorLine), y) + 4;
-    drawRows(display, this->errorText, y);
-    drawTextCentered(display, "Press A to go back", 214);
+    drawTitle(display, "Error in the script");
+    drawPanel(display, Rect2(8, 32, DISPLAY_WIDTH - 16, 182), 9, false);
+    int y = 38;
+    if(pyErrorLine > 0) {
+        drawText(display, largeFont, NumberText("Line ", pyErrorLine), 18, y, THEME_HIGHLIGHT);
+        y += largeFont.height + 2;
+    }
+    drawWrappedText(display, normalFont, this->errorText, 18, y, THEME_TEXT, DISPLAY_WIDTH - 36, 5);
+    drawKeyHints(display, {{"A", "Back"}});
 }
 
 void PythonScreen::keyPressed(uint8_t key) {
@@ -341,4 +338,4 @@ static const char *const folders[] = {"/python", NULL};
 static const char *const extensions[] = {".py", NULL};
 static const RomFormat pythonFormat = {folders, extensions, ".py.sav", checkScript};
 
-const CardGameKind pythonGames = {PYTHONSCREEN, &pythonFormat, "No games in the folder python", "This is not a Python script", createPython};
+const CardGameKind pythonGames = {PYTHONSCREEN, "Python", true, &pythonFormat, "No games in the folder python", "This is not a Python script", createPython};

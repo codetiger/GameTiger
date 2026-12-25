@@ -3,7 +3,7 @@
 Games in Python run from the microSD card. You need a computer with a text editor, but no compiler, and nothing has to be flashed.
 
 1. Copy [`catch.py`](../python/catch.py) or [`snake.py`](../python/snake.py) to a folder called `python` on the card. Each game is one `.py` file, and its name is shown in the menu. *USB storage* in the settings shows the card as a drive on your computer.
-2. In the menu, choose *SD card* below *Python*, and then the game.
+2. In the menu, choose *Python*, and then the game. The list also has the games that are built into the console.
 3. Change the file, eject the drive, and start the game again.
 
 If a script has an error, the console shows its line and the reason.
@@ -88,14 +88,30 @@ The screen has 320 x 240 pixels (`WIDTH` and `HEIGHT`), and x and y start at the
 | `screen.fill_rect(x, y, width, height, color)` | A filled rectangle |
 | `screen.rect(x, y, width, height, color)` | An outline |
 | `screen.pixel(x, y, color)` | One pixel |
-| `screen.text(text, x, y, scale)` | Text or a number. The scale is optional |
-| `screen.text_right(text, x, y, scale)` | The same, but ending at x |
-| `screen.text_center(text, y, scale)` | The same, in the middle of the screen |
+| `screen.text(text, x, y, scale, font=, color=)` | Text or a number. Only the text and its position are needed, see below |
+| `screen.text_right(text, x, y, scale, font=, color=)` | The same, but ending at x |
+| `screen.text_center(text, y, scale, font=, color=)` | The same, in the middle of the screen |
 | `screen.image(image, x, y)` | An image |
 | `screen.images(image, places, x, y, step)` | The same image at many places |
 | `screen.tiles(images, cells, columns, x, y)` | A board made of images |
 
-The font has letters, digits, dots and dashes.
+**Text** can use one of these fonts, in any color:
+
+| Font | Height of a line | Best for |
+|---|---|---|
+| `SMALL` | 18 pixels | Labels and hints |
+| `NORMAL` | 24 pixels | Most texts |
+| `LARGE` | 37 pixels | Titles and scores |
+| `PIXEL` | 8 pixels | A retro look. Its hard edges stay sharp with a scale of 2 or more |
+
+```python
+screen.text("Level 4", 10, 10, font=LARGE, color=0xFFBE3C)
+screen.text_center("Ready?", 100, 3, font=PIXEL)
+```
+
+These have punctuation and the accented letters of Western Europe. Without a font and a color, the text is white with a black outline, which is easy to read on any background. That font only has letters, digits, dots and dashes, and lines of 16 pixels.
+
+`text_width(text, font, scale)` returns how wide a text is, for example to draw a frame around it.
 
 **Images** are drawn with letters, and each letter stands for a color. Dots and spaces are transparent. Create images once, outside of the class, and not while the game runs:
 

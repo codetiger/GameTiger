@@ -50,7 +50,7 @@ class Catch(Game):
 
     def on_draw(self, screen):
         screen.clear(0x142850)
-        screen.text_center("Score " + str(self.score), 6)
+        screen.text_center("Score " + str(self.score), 4, font=NORMAL)
         screen.fill_rect(self.x, BASKET_Y, BASKET_WIDTH, 8, 0xC08040)
         screen.image(APPLE, self.apple_x, self.apple_y)
 

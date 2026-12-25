@@ -16,6 +16,7 @@
 #define protected public
 #include "../src/drivers/usbstorage.cpp"
 #include "../src/engine/assets.cpp"
+#include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/image.cpp"
 #include "../src/engine/sound.cpp"

@@ -7,6 +7,8 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 | Walnut-CGB (based on Peanut-GB, includes code from SameBoy), with the changes listed in its `README.md` | `firmware/third_party/walnut-cgb` | MIT, see `LICENSE` there |
 | FatFs by ChaN, with the settings listed in its `README.md` | `firmware/third_party/fatfs` | BSD-1-Clause, see `LICENSE.txt` there |
 | MicroPython 1.29.0 by Damien P. George and others, as described in its `README.md` | `firmware/third_party/micropython` | MIT, see `LICENSE` there |
+| Nunito, a font by The Nunito Project Authors, also converted in `firmware/assets/generated/fonts.h` | `assets/fonts/nunito` | SIL Open Font License 1.1, see `OFL.txt` there |
+| Press Start 2P, a font by The Press Start 2P Project Authors, converted there as well | `assets/fonts/pressstart2p` | SIL Open Font License 1.1, see `OFL.txt` there |
 | cgb-acid2 test ROM by Matt Currie, only used by the tests | `firmware/tests/gbgames/colortest.h` | MIT, https://github.com/mattcurrie/cgb-acid2 |
 | Raspberry Pi Pico SDK import script and board header | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause |
 

@@ -21,7 +21,11 @@ void pgFillRect(int x, int y, int width, int height, int color);
 void pgRect(int x, int y, int width, int height, int color);
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels);
 typedef enum { PG_LEFT, PG_CENTER, PG_RIGHT } PgAlign;
-void pgText(const char *text, int length, int x, int y, int scale, PgAlign align);
+// The outlined font has its own colors
+typedef enum { PG_FONT_OUTLINED = -1, PG_FONT_SMALL, PG_FONT_NORMAL, PG_FONT_LARGE, PG_FONT_PIXEL, PG_FONT_COUNT } PgFont;
+void pgText(const char *text, int length, int x, int y, int scale, PgAlign align, PgFont font, int color);
+// Also at other times
+int pgTextWidth(const char *text, int length, int scale, PgFont font);
 
 void pgSetTickTime(int ms);
 void pgWaitForStart(void);

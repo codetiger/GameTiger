@@ -1,22 +1,18 @@
 #pragma once
 
 #include "engine/screen.h"
-#include "engine/tilemap.h"
 
+// The first screen, with the entries for the home screen in registry.cpp
 class MenuScreen : public Screen
 {
 private:
-    uint8_t selectedMenuItem, currentMenuItem, animationCounter;
-    uint8_t currentOptionItem;
-    bool isAnimating = false;
-    const uint8_t menuItemGap = 160;
-    TileMap *bgLayer;
+    uint8_t selected;
+    bool showsMissing = false; // Tells that the selected entry does not work yet
 
 public:
-    MenuScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint8_t selectedItem, uint8_t option);
-    ~MenuScreen();
+    MenuScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint8_t selected);
 
-    void update(uint16_t deltaTimeMS);
+    void update(uint16_t deltaTimeMS) {}
     void draw(Display *display);
     void keyPressed(uint8_t key);
 };

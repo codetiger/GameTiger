@@ -29,19 +29,23 @@ static Screen *createCardList(ReturnCallback rcb, HighScoreCallback hscb, uint32
 }
 
 const ScreenInfo screenRegistry[] = {
-    {SNAKESCREEN, "Snake", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
-    {GAMEBOYSCREEN, "Game Boy", 1, createCardList<gameBoyGames>, 1, {"SD card"}},
-    {PYTHONSCREEN, "Python", 9, createCardList<pythonGames>, 1, {"SD card"}},
-    {G2048SCREEN, "2048", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
-    {TETRISSCREEN, "Tetris", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
-    {MINESCREEN, "Minesweeper", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
-    {TICSCREEN, "Tic Tac Toe", 5, createGame<TicScreen, TICSCREEN>, 3, {"Easy", "Medium", "Hard"}},
-    {PA2SCREEN, "Ninja Frog", 6, createGame<PixelAdventureScreen, PA2SCREEN>, 2, {"Level 01", "Level 02"}},
-    {SETTINGSSCREEN, "Settings", 7, create<SettingsScreen>, 0, {}},
-    {ABOUTSCREEN, "About", 8, create<AboutScreen>, 0, {}},
+    {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}},
+    {DOOMSCREEN, "Doom", "", 10, NULL, 0, {}},
+    {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}},
+    {NESSCREEN, "NES", "", 11, NULL, 0, {}},
+    {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}},
+    {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}},
+    // Built-in games
+    {G2048SCREEN, "2048", "", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
+    {MINESCREEN, "Minesweeper", "", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {PA2SCREEN, "Ninja Frog", "", 6, createGame<PixelAdventureScreen, PA2SCREEN>, 2, {"Level 1", "Level 2"}},
+    {SNAKESCREEN, "Snake", "", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
+    {TETRISSCREEN, "Tetris", "", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {TICSCREEN, "Tic Tac Toe", "", 5, createGame<TicScreen, TICSCREEN>, 3, {"Easy", "Medium", "Hard"}},
 };
 
 const uint8_t screenCount = sizeof(screenRegistry) / sizeof(screenRegistry[0]);
+const uint8_t homeScreenCount = 6;
 
 int8_t findScreen(uint8_t screenId) {
     for (uint8_t i = 0; i < screenCount; i++)

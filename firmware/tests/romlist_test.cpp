@@ -15,6 +15,7 @@
 #define protected public
 #include "../src/engine/assets.cpp"
 #include "../src/engine/cardsave.cpp"
+#include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/gamesave.cpp"
 #undef HEADER_MAGIC
@@ -22,6 +23,7 @@
 #include "../src/engine/romstore.cpp"
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
+#include "../src/engine/theme.cpp"
 #include "../src/engine/tilemap.cpp"
 #include "../src/screens/gameboygames.cpp"
 #include "../src/screens/gameboyscreen.cpp"
@@ -35,6 +37,8 @@
 #include "gameflash.h"
 #include "gbgames/demo.h"
 #include "simcard.h"
+#include "testsettings.h"
+#include "testregistry.h"
 
 // Replaces engine/common.cpp
 timetype getTime() { return 0; }
@@ -168,11 +172,11 @@ static void testList() {
     writeFile("/roms/A very long name that does not fit on the display at all, and goes on, and on, and on.gbc", small);
 
     RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
-    const char *titles[] = {"A very long name that does not fit on the displa", "Apple Game", "Cafe", NULL, "Tigers Quest - Ete", "zebra"};
+    const char *titles[] = {"A very long name that does not fit on the displa", "Apple Game", "Cafe", NULL, "Tiger's Quest - \u00c9t\u00e9", "zebra"};
     CHECK(screen.state == RomListScreen::LIST && screen.count == 6);
     for (int i = 0; i < 6; i++)
         CHECK(titles[i] == NULL ? strncmp(screen.entries[i].title, "Game ", 5) == 0 : strncmp(screen.entries[i].title, titles[i], 47) == 0);
-    CHECK(strcmp(screen.entries[4].details, "USA Europe Rev 1") == 0);
+    CHECK(strcmp(screen.entries[4].details, "USA, Europe Rev 1") == 0);
 
     // Stays inside of the list
     press(screen, KEY_UP);
@@ -242,7 +246,7 @@ static void testGames() {
     CHECK(romErases == 0);
 
     // The first time it is copied, then it starts at once
-    select(screen, "Tigers Quest - Ete");
+    select(screen, "Tiger's Quest - \u00c9t\u00e9");
     press(screen, KEY_A);
     for (int i = 0; i < 6; i++)
         screen.update(17);
@@ -256,7 +260,7 @@ static void testGames() {
     gameBoy(screen)->cartRam[5] = 77;
     gameBoy(screen)->cartRamChanged = true;
     leaveGame(screen);
-    CHECK(strcmp(screen.entries[screen.selected].title, "Tigers Quest - Ete") == 0);
+    CHECK(strcmp(screen.entries[screen.selected].title, "Tiger's Quest - \u00c9t\u00e9") == 0);
     int erases = romErases;
     press(screen, KEY_A);
     CHECK(screen.state == RomListScreen::PLAYING && romErases == erases);
@@ -265,7 +269,7 @@ static void testGames() {
     leaveGame(screen);
 
     // Another game replaces it
-    for (auto &game : {std::make_pair("Largest", &largest), std::make_pair("Other", &other), std::make_pair("Tigers Quest - Ete", &tiger)}) {
+    for (auto &game : {std::make_pair("Largest", &largest), std::make_pair("Other", &other), std::make_pair("Tiger's Quest - \u00c9t\u00e9", &tiger)}) {
         select(screen, game.first);
         press(screen, KEY_A);
         CHECK(waitForCopy(screen) > 0 && screen.state == RomListScreen::PLAYING);
@@ -354,7 +358,7 @@ static CardGame *createOther(ReturnCallback rcb, HighScoreCallback hscb, uint8_t
 static const char *const otherFolders[] = {"/roms", NULL};
 static const char *const otherExtensions[] = {".xyz", NULL};
 static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther};
-static const CardGameKind otherGames = {SNAKESCREEN, &otherFormat, "No other games", "This is something else", createOther};
+static const CardGameKind otherGames = {SNAKESCREEN, "Others", false, &otherFormat, "No other games", "This is something else", createOther};
 
 static void testOtherKind() {
     formatCard();

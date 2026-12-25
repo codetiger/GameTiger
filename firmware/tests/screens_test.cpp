@@ -1,4 +1,4 @@
-// Checks the frame buffer, the menu and the Game Boy screen on a computer.
+// Checks the frame buffer, the fonts, the home screen and the Game Boy screen on a computer.
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,6 +19,7 @@
 #include "engine/gamesave.h"
 #include "engine/storage.h"
 #include "engine/text.h"
+#include "engine/theme.h"
 #include "screens/aboutscreen.h"
 #include "screens/gameboyscreen.h"
 #include "screens/menuscreen.h"
@@ -35,6 +36,7 @@
 #include "gameflash.h"
 #include "gbgames/colortest.h"
 #include "gbgames/demo.h"
+#include "testsettings.h"
 
 #define CHECK(condition) \
     do { if(!(condition)) { printf("%s:%d: failed: %s\n", __FILE__, __LINE__, #condition); exit(1); } } while(0)
@@ -56,12 +58,24 @@ bool storeCardSave(const char *, const uint8_t *, uint32_t, const uint8_t *) { r
 bool keepOldCardSave(const char *) { abort(); }
 StorageStatus openStorage() { return STORAGE_NO_CARD; }
 
-// Replaces screens/registry.cpp
+// Replaces screens/registry.cpp, with the real home screen
+static Screen *createNothing(ReturnCallback, HighScoreCallback, uint32_t, uint8_t) { return NULL; }
 const ScreenInfo screenRegistry[] = {
-    {SNAKESCREEN, "Snake", 0, NULL, 0, {}},
-    {TETRISSCREEN, "Tetris", 3, NULL, 3, {"Easy", "Medium", "Hard"}},
+    {PYTHONSCREEN, "Python", "Play or create", 9, createNothing, 0, {}},
+    {DOOMSCREEN, "Doom", "", 10, NULL, 0, {}},
+    {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createNothing, 0, {}},
+    {NESSCREEN, "NES", "", 11, NULL, 0, {}},
+    {SETTINGSSCREEN, "Settings", "Sound, USB", 7, createNothing, 0, {}},
+    {ABOUTSCREEN, "About", "Who made this", 8, createNothing, 0, {}},
+    {SNAKESCREEN, "Snake", "", 0, createNothing, 0, {}},
 };
-const uint8_t screenCount = 2;
+const uint8_t screenCount = 7, homeScreenCount = 6;
+int8_t findScreen(uint8_t screenId) {
+    for (uint8_t i = 0; i < screenCount; i++)
+        if(screenRegistry[i].id == screenId)
+            return i;
+    return -1;
+}
 
 static Display display;
 static int exits;
@@ -159,12 +173,130 @@ static void testPicture() {
     display.endPicture();
 }
 
-static void testMenu() {
-    // The last option stays selected
-    CHECK(MenuScreen(onReturn, onHighScore, 1, 3).currentOptionItem == 3);
-    CHECK(MenuScreen(onReturn, onHighScore, 1, 0).currentOptionItem == 1);
-    CHECK(MenuScreen(onReturn, onHighScore, 1, 9).currentOptionItem == 3);
-    CHECK(MenuScreen(onReturn, onHighScore, 0, 1).currentOptionItem == 1);
+static int openedScreen, openedOption;
+static void onOpen(int8_t id, uint8_t option) {
+    openedScreen = id;
+    openedOption = option;
+}
+
+static void testMenu(const char *folder) {
+    MenuScreen menu(onOpen, onHighScore, 0);
+    auto press = [&](std::initializer_list<uint8_t> keys) {
+        for (uint8_t key : keys) {
+            menu.keyPressed(key);
+            menu.draw(&display);
+        }
+    };
+    auto save = [&](const char *name) {
+        if(folder != NULL)
+            display.save((std::string(folder) + "/" + name + ".ppm").c_str());
+    };
+    // The selection stays on the screen
+    press({KEY_UP, KEY_LEFT});
+    CHECK(menu.selected == 0);
+    press({KEY_RIGHT, KEY_RIGHT, KEY_RIGHT});
+    CHECK(menu.selected == 2);
+    press({KEY_DOWN, KEY_DOWN, KEY_RIGHT});
+    CHECK(menu.selected == 5);
+    press({KEY_A});
+    CHECK(openedScreen == ABOUTSCREEN && openedOption == 1);
+
+    // Entries that do not work yet say so
+    openedScreen = -1;
+    press({KEY_LEFT, KEY_LEFT, KEY_A});
+    CHECK(menu.selected == 3 && menu.showsMissing && openedScreen == -1);
+    save("home-missing");
+    press({KEY_A});
+    CHECK(!menu.showsMissing && openedScreen == -1);
+
+    // The last game, unless there is none or it is gone
+    press({KEY_START});
+    CHECK(openedScreen == -1);
+    testSettings.lastGame = 30;
+    press({KEY_START});
+    testSettings.lastGame = NESSCREEN;
+    press({KEY_START});
+    CHECK(openedScreen == -1);
+    testSettings.lastGame = SNAKESCREEN;
+    testSettings.lastOption = 2;
+    press({KEY_UP, KEY_START});
+    CHECK(openedScreen == SNAKESCREEN && openedOption == 2);
+    save("home");
+    CHECK(MenuScreen(onOpen, onHighScore, 4).selected == 4 && MenuScreen(onOpen, onHighScore, 6).selected == 0);
+}
+
+static void testFonts(const char *folder) {
+    // Wrong or incomplete UTF-8 never reads past the end
+    for (const char *text : {"\xc3", "\xe2\x80", "\xf0\x9f\x90", "\x80", "\xff", "\xc3" "a"}) {
+        std::string copy(text);
+        std::vector<char> exact(copy.begin(), copy.end());
+        std::string_view view(exact.data(), exact.size());
+        CHECK(nextCharacter(view) == 0xfffd);
+    }
+    std::string_view text = "\u00e9\u2026a";
+    CHECK(nextCharacter(text) == 0xe9 && nextCharacter(text) == 0x2026 && nextCharacter(text) == 'a' && text.empty());
+    CHECK(hasGlyph(0xe9) && hasGlyph(0x20ac) && !hasGlyph(0x3042) && !hasGlyph(0x7f));
+
+    for (const Font *font : {&smallFont, &normalFont, &largeFont, &pixelFont}) {
+        CHECK(getTextWidth(*font, "\u3042") == getTextWidth(*font, "?"));
+        CHECK(getTextWidth(*font, "Tiger", 3) == 3 * getTextWidth(*font, "Tiger"));
+        const int width = getTextWidth(*font, "Tig");
+        CHECK(getFittingLength(*font, "Tiger", width) == 3 && getFittingLength(*font, "Tiger", width - 1) == 2);
+        CHECK(getFittingLength(*font, "Tiger", 0) == 0);
+        // Letters stay inside of their line, and texts next to each other do not overlap much
+        for (int c = 0x20; c < 0x7f; c++) {
+            const Glyph &glyph = font->glyphs[c - 0x20];
+            CHECK(glyph.y >= 0 && glyph.y + glyph.height <= font->height && glyph.x >= -2 && glyph.x + glyph.width <= glyph.advance + 2);
+            CHECK((c == ' ') == (glyph.width == 0));
+        }
+        // A part of the text at the edges of the screen is the same as in the middle
+        for (int scale : {1, 3}) {
+            std::vector<uint16_t> whole;
+            display.clear(BLACKCOLOR);
+            drawText(&display, *font, "g\u00c9W", 100, 100, WHITECOLOR, Align::LEFT, scale);
+            for (int y = 0; y < 120; y++)
+                for (int x = 0; x < 120; x++)
+                    whole.push_back(display.getPixel(90 + x, 90 + y).value);
+            for (Vec2 move : {Vec2(-105, 0), Vec2(205, 0), Vec2(0, -105), Vec2(0, 130)}) {
+                display.clear(BLACKCOLOR);
+                drawText(&display, *font, "g\u00c9W", 100 + move.x, 100 + move.y, WHITECOLOR, Align::LEFT, scale);
+                for (int y = 0; y < 120; y++)
+                    for (int x = 0; x < 120; x++) {
+                        const int px = 90 + x + move.x, py = 90 + y + move.y;
+                        if(px >= 0 && px < DISPLAY_WIDTH && py >= 0 && py < DISPLAY_HEIGHT)
+                            CHECK(display.getPixel(px, py).value == whole[y * 120 + x]);
+                    }
+            }
+        }
+    }
+    // Half transparent text is darker
+    display.clear(BLACKCOLOR);
+    drawText(&display, largeFont, "I", 100, 100, WHITECOLOR, Align::LEFT, 1, 128);
+    CHECK(countPixels(WHITECOLOR) == 0 && countPixels(BLACKCOLOR) < DISPLAY_WIDTH * DISPLAY_HEIGHT);
+
+    // Text in several lines stays inside of its width, also with a very long word
+    for (const char *text : {"Some words that need several lines, and Donaudampfschifffahrtsgesellschaft", "WWWWWWWWWWWWWWWWWWWWWWWWWW", "a", "a b"}) {
+        display.clear(BLACKCOLOR);
+        const int bottom = drawWrappedText(&display, normalFont, text, 100, 20, WHITECOLOR, 90, 4);
+        CHECK(bottom <= 20 + 4 * normalFont.height && bottom > 20);
+        for (int y = 0; y < DISPLAY_HEIGHT; y++)
+            for (int x = 0; x < DISPLAY_WIDTH; x++)
+                if(x < 98 || x >= 192 || y < 20 || y >= bottom)
+                    CHECK(display.getPixel(x, y).value == 0);
+    }
+    CHECK(drawWrappedText(&display, normalFont, "", 0, 0, WHITECOLOR, 90, 4) == 0);
+    drawWrappedText(&display, normalFont, "ab", 0, 0, WHITECOLOR, 1, 4); // Narrower than a letter
+
+    if(folder == NULL)
+        return;
+    drawTitle(&display, "Fonts");
+    drawText(&display, largeFont, "Ninja Frog 12,480", 10, 30, THEME_HIGHLIGHT);
+    drawText(&display, normalFont, "Play again? Best: 1,240 (50%)", 10, 70, THEME_TEXT);
+    drawText(&display, normalFont, "\u00c9t\u00e9, Gr\u00f6\u00dfe, ma\u00f1ana, \u20ac5 \u2026", 10, 94, THEME_TEXT);
+    drawText(&display, smallFont, "Eat, grow, and do not bite yourself! {x: [1, 2]}", 10, 122, THEME_DIM);
+    drawText(&display, pixelFont, "SCORE 12480", 10, 146, THEME_TEXT);
+    drawText(&display, pixelFont, "LEVEL 4", 10, 160, THEME_HIGHLIGHT, Align::LEFT, 3);
+    display.save((std::string(folder) + "/fonts.ppm").c_str());
 }
 
 static void testAbout() {
@@ -475,7 +607,8 @@ static void testGameBoyColor(const char *folder) {
 int main(int argc, char **argv) {
     testFrameBuffer();
     testPicture();
-    testMenu();
+    testFonts(argc > 1 ? argv[1] : NULL);
+    testMenu(argc > 1 ? argv[1] : NULL);
     testAbout();
     testGameBoy();
     testSaves();

@@ -28,16 +28,25 @@ static void drawBolt(Display *display, Vec2 pos) {
 
 void drawBatteryIcon(Display *display) {
 #ifdef ENABLE_BATTERY_MONITOR
+    // Visible on dark and on bright screens
+    int brightness = 0;
+    for (int y = 6; y < 22; y++) { // Next to the icon
+        const Color behind = display->getRow(y)[DISPLAY_WIDTH - 3];
+        brightness += 6 * behind.Colors.red + 6 * behind.Colors.green + 2 * behind.Colors.blue;
+    }
+    const bool isDark = brightness / 16 < 250; // White is 626
+    const Color line = isDark ? WHITECOLOR : BLACKCOLOR;
+
     Battery &battery = Battery::instance();
     if(!battery.isAttached()) {
-        drawText(display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
+        drawText(display, smallFont, "USB", DISPLAY_WIDTH - 10, 6, line, Align::RIGHT);
         return;
     }
 
-    display->fillRect(Rect2(310, 11, 4, 6), BLACKCOLOR);
-    display->rect(Rect2(280, 8, 31, 13), BLACKCOLOR);
+    display->fillRect(Rect2(310, 11, 4, 6), line);
+    display->rect(Rect2(280, 8, 31, 13), line);
     uint8_t level = battery.getLevel();
-    Color color = BLACKCOLOR;
+    Color color = line;
     if(battery.isCharging())
         color = Color(30, 195, 6);
     else if(level < 20)

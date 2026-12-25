@@ -15,6 +15,7 @@
 #define protected public
 #include "../src/engine/assets.cpp"
 #include "../src/engine/cardsave.cpp"
+#include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/game.cpp"
 #include "../src/engine/image.cpp"
@@ -22,6 +23,7 @@
 #include "../src/engine/romstore.cpp"
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
+#include "../src/engine/theme.cpp"
 #include "../src/engine/tilemap.cpp"
 #include "../src/screens/pythonscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
@@ -33,6 +35,8 @@
 
 #include "gameflash.h"
 #include "simcard.h"
+#include "testsettings.h"
+#include "testregistry.h"
 
 // Replaces engine/common.cpp and drivers/keyboard.cpp. The time goes on with every
 // question, so that endless scripts get stopped.
@@ -133,6 +137,11 @@ static void testErrors() {
         {"no tile", GAME START "    def on_draw(self, screen): screen.tiles((1,), b'', 2)\n" RUN, 4, "needs an Image"},
         {"place", GAME START "    def on_draw(self, screen): screen.images(Image(('a',), {'a': 1}), [(1,)])\n" RUN, 4, "needs x and y"},
         {"draw later", GAME START "    def on_draw(self, screen): self.screen = screen\n    def on_key(self, key): self.screen.clear(0)\n" RUN, 5, "only in on_draw"},
+        {"font", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, font=4)\n" RUN, 4, "font is SMALL"},
+        {"text color", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, 1, LARGE, 0)\n" RUN, 4, "Write font="},
+        {"centered", GAME START "    def on_draw(self, screen): screen.text_center('a', 1, 2, LARGE)\n" RUN, 4, "extra positional"},
+        {"text name", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, size=2)\n" RUN, 4, "extra keyword"},
+        {"text scale", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, scale=9)\n" RUN, 4, "1 to 8"},
         {"text of error", "class E(Exception):\n    def __str__(self): return 1 // 0\nraise E()\n", 3, ""},
         {"exit", "raise SystemExit\n", 1, "SystemExit"},
     };
@@ -224,6 +233,46 @@ static void testDrawing() {
     show(script.screen, "drawing");
 }
 
+// Leftmost and rightmost column with a color, or 320 and -1
+static std::pair<int, int> findColumns(uint16_t color, int top, int bottom) {
+    std::pair<int, int> found(DISPLAY_WIDTH, -1);
+    for (int y = top; y < bottom; y++)
+        for (int x = 0; x < DISPLAY_WIDTH; x++)
+            if(pixel(x, y) == color)
+                found = {std::min(found.first, x), std::max(found.second, x)};
+    return found;
+}
+
+static void testText() {
+    Script script(GAME
+        "    def on_start(self):\n"
+        "        self.score = text_width('Tiger', LARGE)\n"
+        "        if text_width('Tiger', LARGE, 2) != 2 * self.score or text_width(12) != text_width('12', None): 1 // 0\n"
+        "    def on_draw(self, s):\n"
+        "        s.clear(0)\n"
+        "        s.text('HTigerH', 20, 0, font=LARGE, color=0xFF0000)\n"
+        "        s.text_right('H\u00e9H', 300, 50, font=NORMAL, color=0x00FF00)\n"
+        "        s.text_center('HTigerH', 80, color=0x0000FF)\n"
+        "        s.text_center('H4H', 110, scale=3, font=PIXEL, color=0xFF0000)\n"
+        "        s.text_center('HTigerH', 140, 2, font=SMALL)\n"
+        "        s.text('white', 20, 190)\n" RUN);
+    script.run(2);
+    CHECK(script.screen.state == PythonScreen::PLAYING);
+    CHECK(script.screen.game->score() == (uint32_t)getTextWidth(largeFont, "Tiger"));
+    const uint16_t red = Color(255, 0, 0).value, blue = Color(0, 0, 255).value, green = Color(0, 255, 0).value;
+    auto isNear = [](int a, int b) { return abs(a - b) <= 4; };
+    auto columns = findColumns(red, 0, 40);
+    CHECK(isNear(columns.first, 20) && isNear(columns.second, 20 + getTextWidth(largeFont, "HTigerH")));
+    columns = findColumns(green, 50, 80);
+    CHECK(isNear(columns.second, 300) && isNear(columns.first, 300 - getTextWidth(normalFont, "H\u00e9H")));
+    columns = findColumns(blue, 80, 110);
+    CHECK(isNear(columns.first + columns.second, 320) && isNear(columns.second - columns.first, getTextWidth(normalFont, "HTigerH")));
+    columns = findColumns(red, 110, 134);
+    CHECK(isNear(columns.first, 160 - 36) && isNear(columns.second, 160 + 36));
+    CHECK(findColumns(0xffff, 140, 180).second > 0);
+    show(script.screen, "text");
+}
+
 static void testRules() {
     formatCard();
     // A mark at the start and the line ends of Windows, and no line end at the end
@@ -303,45 +352,101 @@ static void testRules() {
     CHECK(Script(text, "/saves/Other.py.sav").screen.game->highScore() == 0);
 }
 
-// From the list on the card, as a player does it
+static uint8_t openedScreen, openedOption;
+static void onOpen(int8_t id, uint8_t option) {
+    openedScreen = id;
+    openedOption = option;
+}
+
+static void press(RomListScreen &screen, uint8_t key) {
+    screen.keyPressed(key);
+    screen.keyReleased(key);
+    screen.draw(&display);
+}
+
+// From the list, as a player does it
 static void testList(const std::string &examples) {
+    testSettings = Settings();
+    // The built-in games need no card
+    card.insert(CARD_NONE, 0);
+    testHighScore = 12480;
+    {
+        RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
+        CHECK(screen.state == RomListScreen::LIST && screen.count == 2 && screen.selected == 0);
+        CHECK(strcmp(screen.cardNote, "No SD card found") == 0);
+        press(screen, KEY_RIGHT); // This game has no levels
+        CHECK(screen.level == 1);
+        press(screen, KEY_DOWN);
+        for (int level : {2, 3, 3}) {
+            press(screen, KEY_RIGHT);
+            CHECK(screen.level == level);
+        }
+        show(screen, "list-nocard");
+        press(screen, KEY_A);
+        CHECK(openedScreen == TETRISSCREEN && openedOption == 3);
+        CHECK(testSettings.lastGame == TETRISSCREEN && testSettings.lastOption == 3);
+        press(screen, KEY_B);
+        CHECK(openedScreen == PYTHONSCREEN);
+    }
     formatCard();
     {
-        RomListScreen empty(pythonGames, onReturn, NULL, 0, 1);
-        empty.draw(&display);
-        CHECK(empty.state == RomListScreen::MESSAGE && strcmp(empty.message, "No games in the folder python") == 0);
+        // Comes back to the same game and level
+        RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
+        CHECK(screen.state == RomListScreen::LIST && screen.cardNote == NULL && screen.selected == 1 && screen.level == 3);
+        press(screen, KEY_UP);
+        press(screen, KEY_DOWN);
+        CHECK(screen.level == 3);
     }
+
     writeFile("/python/Snake.py", readLocal(examples + "/snake.py"));
     writeFile("/python/Binary.py", std::string("a\0b", 3));
     writeFile("/python/Empty.py", "");
+    writeFile("/python/Tetris.py", "x = 1\n");
     writeFile("/python/notes.txt", "x");
     writeFile("/top.py", "x");
-    RomListScreen screen(pythonGames, onReturn, NULL, 0, 1);
-    CHECK(screen.count == 3);
-    for (int i : {0, 1}) {
-        screen.selected = i;
-        screen.keyPressed(KEY_A);
+    RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
+    const char *titles[] = {"2048", "Binary", "Empty", "Snake", "Tetris", "Tetris"};
+    CHECK(screen.count == 6);
+    for (int i = 0; i < 6; i++)
+        CHECK(strcmp(screen.entries[i].title, titles[i]) == 0);
+    // Not the script with the same name
+    CHECK(screen.entries[screen.selected].folder == BUILT_IN && screen.level == 3);
+    for (int i : {1, 2}) {
+        screen.select(i);
+        press(screen, KEY_A);
         CHECK(screen.state == RomListScreen::MESSAGE && strcmp(screen.message, "This is not a Python script") == 0);
-        screen.keyPressed(KEY_A);
+        press(screen, KEY_A);
     }
-    auto start = [&] {
-        screen.selected = 2;
-        screen.keyPressed(KEY_A);
+    auto play = [](RomListScreen &screen) {
         for (int i = 0; screen.state == RomListScreen::COPYING && i < 100; i++)
             screen.update(17);
         CHECK(screen.state == RomListScreen::PLAYING);
         return static_cast<PythonScreen*>(screen.game);
     };
-    CHECK(start()->state == PythonScreen::PLAYING);
-    screen.keyPressed(KEY_SELECT);
+    screen.select(3);
+    show(screen, "list");
+    press(screen, KEY_A);
+    CHECK(play(screen)->state == PythonScreen::PLAYING);
+    press(screen, KEY_SELECT);
     screen.update(17);
-    CHECK(screen.state == RomListScreen::LIST);
+    CHECK(screen.state == RomListScreen::LIST && screen.selected == 3);
     // The script was changed on a computer
     writeFile("/python/Snake.py", "x = 1\nx.y\n");
-    CHECK(start()->state == PythonScreen::FAILED && pyErrorLine == 2);
-    screen.keyPressed(KEY_A);
+    press(screen, KEY_A);
+    CHECK(play(screen)->state == PythonScreen::FAILED && pyErrorLine == 2);
+    press(screen, KEY_A);
     screen.update(17);
     CHECK(screen.state == RomListScreen::LIST);
+
+    // The home screen starts the last game, if it is still there
+    CHECK(testSettings.lastGame == PYTHONSCREEN && testSettings.lastOption == START_LAST_GAME);
+    {
+        RomListScreen last(pythonGames, onOpen, NULL, 0, START_LAST_GAME);
+        CHECK(play(last)->state == PythonScreen::FAILED && last.option == 1);
+    }
+    CHECK(f_unlink("/python/Snake.py") == FR_OK);
+    RomListScreen last(pythonGames, onOpen, NULL, 0, START_LAST_GAME);
+    CHECK(last.state == RomListScreen::LIST && last.count == 5);
 }
 
 // Plays an example with random keys
@@ -412,6 +517,7 @@ int main(int argc, char **argv) {
     testErrors();
     testStop();
     testDrawing();
+    testText();
     testRules();
     testList(argv[1]);
     testExample(argv[1], "snake");

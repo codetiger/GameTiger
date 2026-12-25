@@ -11,7 +11,7 @@
 struct RomFormat;
 
 struct RomEntry {
-    char title[48];   // The name up to the first bracket, with letters the font has
+    char title[48];   // The name up to the first bracket, with characters the fonts have
     char details[32]; // The rest, such as the region
     uint16_t fileNumber; // Position in its folder
     uint8_t folder;

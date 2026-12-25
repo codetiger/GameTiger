@@ -62,8 +62,8 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 
 1. Create a class derived from `Game` in `firmware/src/screens`. Source files in this folder are built automatically.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
-3. Add an entry with the id, name, icon index and options to `firmware/src/screens/registry.cpp`. During development, it can use the icon of another game.
-4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet has space for twelve icons.
+3. Add an entry with the id, name, icon index and options at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
+4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. It is scaled down to 48x48. The sheet is full with twelve icons, so increase its size in `SHEETS`.
 5. Add the game to the [tests](game_api.md#testing-on-a-computer).
 
 ## Regenerating sprites and levels
@@ -76,7 +76,11 @@ python tools/sprite.py             # all sheets, or name the ones you need
 python tools/genlevels.py
 ```
 
-*alphanumfont.h* has no generator script and is maintained by hand.
+### Fonts
+
+`tools/font.py` converts the font files in `assets/fonts` to `fonts.h`, with smooth edges in four steps. To try another font in the menus, run it with `--smooth file.ttf`. The functions for drawing text are in `firmware/src/engine/font.h`, and the colors and panels of the menus in `firmware/src/engine/theme.h`.
+
+The older font *alphanumfont.h* has no generator script and is maintained by hand.
 
 ## Saved data
 
@@ -96,7 +100,7 @@ The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them wi
 
 ### Game Boy games
 
-Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *SD card* below *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit.
+Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit.
 
 Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 

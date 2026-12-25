@@ -116,9 +116,12 @@ class Sprite:
             alphaStr += "};\n"
         pixelStr += "};\n"
         color_count = len(palette)
+        if(color_count > 256):
+            sys.exit(filename + " has " + str(color_count) + " colors, but only 256 are possible")
 
         print ("Image Width:%d Height:%d Color Count:%d" % (width, height, color_count))
         file = open(OUTPUT_DIR / (filename + ".h"), "w")
+        file.write("#pragma once\n\n")
         file.write("const bool " + filename + "hasIndexedColors = " + ("true" if self.hasIndexedColor else "false") + ";\n")
         file.write("const uint16_t " + filename + "Width = " + str(width) + ";\n")
         file.write("const uint16_t " + filename + "Height = " + str(height) + ";\n")
@@ -139,11 +142,16 @@ class Sprite:
         file.close()
 
 
-def processSprite(imageList, image_name, image_width, image_height, hasIndexedColor):
+def processSprite(imageList, image_name, image_width, image_height, hasIndexedColor, scaledSize=None):
     sprite = Sprite(hasIndexedColor)
     for props in imageList:
         filename, name, origTileWidth, origTileHeight, colorCount, cropLeft, cropRight, cropTop, cropBottom = props
         img = Image.open(SPRITE_DIR / filename).convert('RGBA')
+        if(scaledSize is not None):
+            # Smooth, and with partly transparent edges
+            img = img.resize((scaledSize, scaledSize), Image.LANCZOS)
+            img = img.quantize(colors=colorCount, method=Image.Quantize.FASTOCTREE).convert('RGBA')
+            origTileWidth = origTileHeight = scaledSize
         width, height = img.size
         origColorCount = 0 if img.getcolors() == None else len(img.getcolors())
         if(origColorCount != colorCount):
@@ -209,24 +217,26 @@ logoSpriteList = [
 ]
 
 menuSpriteList = [
-    ("menu/snake.png", "menuItemFrames", 96, 96, 16, 0, 0, 0, 0),
-    ("menu/gameboy.png", "menuItemFrames", 96, 96, 64, 0, 0, 0, 0),
-    ("menu/g2048.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/tetris.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/mine.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/ttt.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/ninjafrog.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/settings.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/about.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
-    ("menu/python.png", "menuItemFrames", 96, 96, 12, 0, 0, 0, 0),
+    ("menu/snake.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/gameboy.png", "menuItemFrames", 96, 96, 32, 0, 0, 0, 0),
+    ("menu/g2048.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/tetris.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/mine.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/ttt.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/ninjafrog.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/settings.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/about.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/python.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/doom.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/nes.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
 ]
 
-# name: (images, sheet width, sheet height, has indexed colors)
+# name: (images, sheet width, sheet height, has indexed colors, size to scale the images to)
 SHEETS = {
-    "allGameAlphaSprite": (allGameAlphaSpriteList, 380, 380, True),
-    "allGameSprite": (allGameSpriteList, 330, 256, False),
-    "logoSprite": (logoSpriteList, 128, 128, True),
-    "menuSprite": (menuSpriteList, 384, 288, True),
+    "allGameAlphaSprite": (allGameAlphaSpriteList, 380, 380, True, None),
+    "allGameSprite": (allGameSpriteList, 330, 256, False, None),
+    "logoSprite": (logoSpriteList, 128, 128, True, None),
+    "menuSprite": (menuSpriteList, 192, 144, True, 48),
 }
 
 
@@ -239,8 +249,8 @@ def main():
         if name not in SHEETS:
             parser.error("unknown sheet: " + name)
     for name in names:
-        images, width, height, indexed = SHEETS[name]
-        processSprite(images, name, width, height, indexed)
+        images, width, height, indexed, scaledSize = SHEETS[name]
+        processSprite(images, name, width, height, indexed, scaledSize)
 
 
 if __name__ == "__main__":

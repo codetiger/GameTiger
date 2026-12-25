@@ -1,3 +1,5 @@
+#pragma once
+
 const bool allGameSpritehasIndexedColors = false;
 const uint16_t allGameSpriteWidth = 330;
 const uint16_t allGameSpriteHeight = 256;

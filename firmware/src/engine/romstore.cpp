@@ -7,6 +7,7 @@
 #include "drivers/saveflash.h"
 #include "engine/cardsave.h"
 #include "engine/crc32.h"
+#include "engine/font.h"
 
 // The last sector of the area says which game is in it. It is erased first and
 // written last, so a game that was only partly copied is never used.
@@ -37,27 +38,25 @@ static bool isGame(const RomFormat &format, const FILINFO &info) {
     return false;
 }
 
-// The character of the font for the next one in the UTF-8 text, 0 for none
-static char nextCharacter(const char *&text) {
-    static const char accented[] = "AAAAAAACEEEEIIIIDNOOOOOxOUUUUYTsaaaaaaaceeeeiiiidnooooo-ouuuuyty";
-    uint8_t c = *text++;
-    if(c < 0x80)
-        return strchr("'`,!", c) ? 0 : strchr("()[]_", c) ? ' ' : c;
-    uint8_t second = *text;
-    while((*text & 0xc0) == 0x80)
-        text++;
-    if(c == 0xc3 && (second & 0xc0) == 0x80)
-        return accented[second & 0x3f];
-    return c == 0xcc || c == 0xcd ? 0 : ' '; // Accents that follow their letter
-}
-
-static void copyText(char *dest, size_t size, const char *text, const char *end) {
+// Leaves out what the fonts do not have, and turns brackets into spaces
+static void copyText(char *dest, size_t size, std::string_view text) {
     size_t length = 0;
-    while(text < end && length < size - 1) {
-        char c = nextCharacter(text);
-        if(c == 0 || (c == ' ' && (length == 0 || dest[length - 1] == ' ')))
+    while(!text.empty()) {
+        const char *start = text.data();
+        uint32_t character = nextCharacter(text);
+        size_t bytes = text.data() - start;
+        if(character >= 0x300 && character < 0x370) // Accents that follow their letter
             continue;
-        dest[length++] = c;
+        if(!hasGlyph(character) || character == 0xa0 || (character < 0x80 && strchr("()[]_", character))) {
+            start = " ";
+            bytes = 1;
+        }
+        if(length + bytes >= size)
+            break;
+        if(*start == ' ' && (length == 0 || dest[length - 1] == ' '))
+            continue;
+        memcpy(dest + length, start, bytes);
+        length += bytes;
     }
     while(length > 0 && dest[length - 1] == ' ')
         length--;
@@ -69,8 +68,8 @@ static void setNames(RomEntry &entry, const char *name) {
     const char *split = name + strcspn(name, "([");
     if(split > end)
         split = end;
-    copyText(entry.title, sizeof(entry.title), name, split);
-    copyText(entry.details, sizeof(entry.details), split, end);
+    copyText(entry.title, sizeof(entry.title), std::string_view(name, split - name));
+    copyText(entry.details, sizeof(entry.details), std::string_view(split, end - split));
     if(entry.title[0] == 0) // For example only Japanese letters
         snprintf(entry.title, sizeof(entry.title), "Game %d", entry.fileNumber);
 }

@@ -42,6 +42,7 @@ add_executable(${PROJECT_NAME}
     src/engine/batteryicon.cpp
     src/engine/cardsave.cpp
     src/engine/common.cpp
+    src/engine/font.cpp
     src/engine/framebuffer.cpp
     src/engine/game.cpp
     src/engine/gamesave.cpp
@@ -50,6 +51,7 @@ add_executable(${PROJECT_NAME}
     src/engine/sound.cpp
     src/engine/storage.cpp
     src/engine/text.cpp
+    src/engine/theme.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
     src/drivers/audio.cpp
