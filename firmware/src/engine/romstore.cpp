@@ -8,14 +8,6 @@
 #include "engine/cardsave.h"
 #include "engine/crc32.h"
 
-static const char *const folders[] = {"/roms", "/"};
-
-// The header of a cartridge
-#define ROM_HEADER_SIZE 0x150
-#define ROM_TITLE 0x134
-#define ROM_SIZE_CODE 0x148
-#define ROM_CHECKSUM 0x14d
-
 // The last sector of the area says which game is in it. It is erased first and
 // written last, so a game that was only partly copied is never used.
 struct RomHeader {
@@ -34,12 +26,15 @@ static uint32_t headerChecksum(const RomHeader &header) {
     return crc32((const uint8_t*)&header, offsetof(RomHeader, checksum));
 }
 
-static bool isGame(const FILINFO &info) {
+static bool isGame(const RomFormat &format, const FILINFO &info) {
     // macOS adds a hidden file that starts with a dot for each file
     if(info.fattrib & (AM_DIR | AM_HID) || info.fname[0] == '.')
         return false;
     const char *dot = strrchr(info.fname, '.');
-    return dot != NULL && (strcasecmp(dot, ".gb") == 0 || strcasecmp(dot, ".gbc") == 0);
+    for (const char *const *extension = format.extensions; dot != NULL && *extension != NULL; extension++)
+        if(strcasecmp(dot, *extension) == 0)
+            return true;
+    return false;
 }
 
 // The character of the font for the next one in the UTF-8 text, 0 for none
@@ -80,15 +75,15 @@ static void setNames(RomEntry &entry, const char *name) {
         snprintf(entry.title, sizeof(entry.title), "Game %d", entry.fileNumber);
 }
 
-int listRoms(RomEntry *entries, int maxCount) {
+int listRoms(const RomFormat &format, RomEntry *entries, int maxCount) {
     int count = 0;
-    for (uint8_t i = 0; i < sizeof(folders) / sizeof(folders[0]); i++) {
+    for (uint8_t i = 0; format.folders[i] != NULL; i++) {
         DIR folder;
         FILINFO info;
-        if(f_opendir(&folder, folders[i]) != FR_OK)
+        if(f_opendir(&folder, format.folders[i]) != FR_OK)
             continue;
         for (uint16_t number = 0; f_readdir(&folder, &info) == FR_OK && info.fname[0] != 0; number++) {
-            if(!isGame(info))
+            if(!isGame(format, info))
                 continue;
             if(entries != NULL && count < maxCount) {
                 RomEntry &entry = entries[count];
@@ -107,36 +102,29 @@ int listRoms(RomEntry *entries, int maxCount) {
 RomCopy::Status RomCopy::check(const RomEntry &entry) {
     DIR folder;
     FILINFO info;
-    if(f_opendir(&folder, folders[entry.folder]) != FR_OK)
+    if(f_opendir(&folder, this->format.folders[entry.folder]) != FR_OK)
         return READ_ERROR;
     for (int i = 0; i <= entry.fileNumber; i++)
         if(f_readdir(&folder, &info) != FR_OK || info.fname[0] == 0)
             return READ_ERROR;
     f_closedir(&folder);
 
-    char path[sizeof(info.fname) + 8];
-    snprintf(path, sizeof(path), "%s/%s", folders[entry.folder], info.fname);
-    if(!isGame(info) || f_open(&this->file, path, FA_READ) != FR_OK)
+    char path[sizeof(info.fname) + 12];
+    snprintf(path, sizeof(path), "%s/%s", this->format.folders[entry.folder], info.fname);
+    if(!isGame(this->format, info) || f_open(&this->file, path, FA_READ) != FR_OK)
         return READ_ERROR;
     this->isOpen = true;
-    snprintf(this->savePath, sizeof(this->savePath), "%s/%.*s.sav", CARD_SAVE_FOLDER, (int)(strrchr(info.fname, '.') - info.fname), info.fname);
+    snprintf(this->savePath, sizeof(this->savePath), "%s/%.*s%s", CARD_SAVE_FOLDER, (int)(strrchr(info.fname, '.') - info.fname), info.fname, this->format.saveExtension);
 
     // The file system does not notice when a file is replaced, but its date changes
     uint32_t id[] = {crc32((const uint8_t*)path, strlen(path)), (uint32_t)info.fsize, info.fdate, info.ftime};
     this->fileId = crc32((const uint8_t*)id, sizeof(id));
 
-    uint8_t header[ROM_HEADER_SIZE];
-    UINT length;
-    if(f_read(&this->file, header, sizeof(header), &length) != FR_OK || f_lseek(&this->file, 0) != FR_OK)
+    Status status = this->format.check(this->file, this->size);
+    if(status != COPYING)
+        return status;
+    if(f_lseek(&this->file, 0) != FR_OK)
         return READ_ERROR;
-    if(length < sizeof(header))
-        return NOT_A_GAME;
-    uint8_t checksum = 0;
-    for (int i = ROM_TITLE; i < ROM_CHECKSUM; i++)
-        checksum -= header[i] + 1;
-    if(checksum != header[ROM_CHECKSUM] || header[ROM_SIZE_CODE] > 8)
-        return NOT_A_GAME;
-    this->size = 0x8000u << header[ROM_SIZE_CODE];
     if(this->size > MAX_ROM_SIZE)
         return TOO_LARGE;
     return info.fsize < this->size ? INCOMPLETE : COPYING;
@@ -167,15 +155,19 @@ RomCopy::Status RomCopy::copyPart() {
     for (int i = 0; i < SECTORS_PER_STEP && status == COPYING; i++) {
         int sector = this->done / SAVE_SECTOR_SIZE;
         UINT length;
-        if(f_read(&this->file, buffer, SAVE_SECTOR_SIZE, &length) != FR_OK || length != SAVE_SECTOR_SIZE)
+        const uint32_t left = this->size - this->done, part = left < SAVE_SECTOR_SIZE ? left : SAVE_SECTOR_SIZE;
+        if(f_read(&this->file, buffer, part, &length) != FR_OK || length != part)
             status = READ_ERROR;
         else {
+            memset(buffer + part, 0xff, SAVE_SECTOR_SIZE - part);
             writeRomSector(sector, buffer);
             if(memcmp(readRomFlash(sector), buffer, SAVE_SECTOR_SIZE) != 0)
                 status = FLASH_ERROR;
             else
-                this->done += SAVE_SECTOR_SIZE;
+                this->done += part;
         }
+        if(this->done == this->size)
+            break;
     }
     if(status == COPYING && this->done == this->size) {
         memset(buffer, 0xff, SAVE_SECTOR_SIZE);
@@ -210,4 +202,10 @@ void RomCopy::close() {
 
 const uint8_t *RomCopy::getRom() {
     return getRomAddress();
+}
+
+uint32_t RomCopy::getRomSize() {
+    RomHeader header;
+    memcpy(&header, readRomFlash(HEADER_SECTOR), sizeof(header));
+    return header.size;
 }

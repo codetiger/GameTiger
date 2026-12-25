@@ -3,12 +3,13 @@
 #include "engine/romstore.h"
 #include "engine/screen.h"
 #include "engine/tilemap.h"
-#include "screens/gameboyscreen.h"
+#include "screens/cardgame.h"
 
-// Lists the Game Boy games on the microSD card, and runs the chosen one
+// Lists the games of one kind on the microSD card, and runs the chosen one
 class RomListScreen : public Screen
 {
 private:
+    const CardGameKind &kind;
     enum {LIST, COPYING, MESSAGE, PLAYING} state = LIST;
     TileMap *bgLayer = NULL;
     // Freed while a game runs, as it needs the memory
@@ -19,7 +20,7 @@ private:
     bool cardProblem = false; // The message is about the card, not about one game
     char title[sizeof(RomEntry::title)]; // Of the chosen game
     RomCopy *copy = NULL;
-    GameBoyScreen *game = NULL;
+    CardGame *game = NULL;
 
     void openList();
     void closeList();
@@ -31,7 +32,7 @@ private:
     void drawList(Display *display);
 
 public:
-    RomListScreen(ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
+    RomListScreen(const CardGameKind &kind, ReturnCallback returnCallBack, HighScoreCallback highScoreCallBack, uint32_t highscore, uint8_t option);
     ~RomListScreen();
 
     void update(uint16_t deltaTimeMS);

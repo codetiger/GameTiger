@@ -23,6 +23,7 @@
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
 #include "../src/engine/tilemap.cpp"
+#include "../src/screens/gameboygames.cpp"
 #include "../src/screens/gameboyscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
 #undef private
@@ -133,10 +134,14 @@ static void leaveGame(RomListScreen &screen) {
     CHECK(screen.state == RomListScreen::LIST && !display.hasPicture());
 }
 
+static GameBoyScreen *gameBoy(RomListScreen &screen) {
+    return static_cast<GameBoyScreen*>(screen.game);
+}
+
 static void testMessages() {
     exits = 0;
     card.insert(CARD_NONE, 0);
-    RomListScreen screen(onReturn, NULL, 0, 1);
+    RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
     CHECK(shows(screen, "No SD card found"));
     show(screen, "nocard");
     card.insert(CARD_LARGE, CARD_SECTORS);
@@ -162,7 +167,7 @@ static void testList() {
     writeFile("/roms/Cafe\xcc\x81.gb", small);
     writeFile("/roms/A very long name that does not fit on the display at all, and goes on, and on, and on.gbc", small);
 
-    RomListScreen screen(onReturn, NULL, 0, 1);
+    RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
     const char *titles[] = {"A very long name that does not fit on the displa", "Apple Game", "Cafe", NULL, "Tigers Quest - Ete", "zebra"};
     CHECK(screen.state == RomListScreen::LIST && screen.count == 6);
     for (int i = 0; i < 6; i++)
@@ -196,7 +201,7 @@ static void testManyGames() {
         snprintf(name, sizeof(name), "/roms/Game %03d.gb", (i * 7) % 600);
         writeFile(name, {1});
     }
-    RomListScreen screen(onReturn, NULL, 0, 1);
+    RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
     // As many as half of the free memory can hold
     CHECK(screen.count == std::min(MAX_GAMES, (int)(32 * 1024 / sizeof(RomEntry))));
     for (int i = 1; i < screen.count; i++)
@@ -224,7 +229,7 @@ static void testGames() {
     for (uint8_t &byte : gameFlash)
         byte = 0xff;
     exits = 0;
-    RomListScreen screen(onReturn, NULL, 0, 1);
+    RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
 
     const char *problems[][2] = {{"Huge", "This game is too large"}, {"Damaged", "This is not a Game Boy game"}, {"Short", "The file is incomplete"}};
     for (auto &problem : problems) {
@@ -247,16 +252,16 @@ static void testGames() {
         screen.update(17);
         screen.draw(&display);
     }
-    CHECK(screen.game->gb != NULL && screen.game->hasBattery && screen.entries == NULL);
-    screen.game->cartRam[5] = 77;
-    screen.game->cartRamChanged = true;
+    CHECK(gameBoy(screen)->gb != NULL && gameBoy(screen)->hasBattery && screen.entries == NULL);
+    gameBoy(screen)->cartRam[5] = 77;
+    gameBoy(screen)->cartRamChanged = true;
     leaveGame(screen);
     CHECK(strcmp(screen.entries[screen.selected].title, "Tigers Quest - Ete") == 0);
     int erases = romErases;
     press(screen, KEY_A);
     CHECK(screen.state == RomListScreen::PLAYING && romErases == erases);
     screen.draw(&display);
-    CHECK(screen.game->cartRam[5] == 77); // Found its save
+    CHECK(gameBoy(screen)->cartRam[5] == 77); // Found its save
     leaveGame(screen);
 
     // Another game replaces it
@@ -266,7 +271,7 @@ static void testGames() {
         CHECK(waitForCopy(screen) > 0 && screen.state == RomListScreen::PLAYING);
         CHECK(memcmp(romFlash, game.second->data(), game.second->size()) == 0);
         screen.draw(&display);
-        CHECK(screen.game->gb != NULL);
+        CHECK(gameBoy(screen)->gb != NULL);
         leaveGame(screen);
     }
 
@@ -298,7 +303,7 @@ static void testGames() {
             CHECK(shows(screen, "Cannot store the game"));
             press(screen, KEY_A);
         } else { // Switched off
-            RomListScreen restarted(onReturn, NULL, 0, 1);
+            RomListScreen restarted(gameBoyGames, onReturn, NULL, 0, 1);
             select(restarted, "Other");
             press(restarted, KEY_A);
             CHECK(restarted.state == RomListScreen::COPYING);
@@ -313,6 +318,105 @@ static void testGames() {
         }
     }
 
+    CHECK(exits == 0);
+}
+
+// A second kind of game, whose files can have any size. The first byte is 'X', and
+// the rest is copied without checks.
+
+class OtherGame : public CardGame {
+public:
+    const uint8_t *rom;
+    std::string savePath;
+
+    OtherGame(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
+        : CardGame(SNAKESCREEN, rcb, hscb, option), rom(rom), savePath(savePath) {}
+    bool finishSave() override { return true; }
+    void update(uint16_t) override {}
+    void draw(Display *) override {}
+    void keyPressed(uint8_t key) override { this->returnCallBack(this->screenId, this->option); }
+};
+
+static RomCopy::Status checkOther(FIL &file, uint32_t &size) {
+    char first;
+    UINT length;
+    if(f_read(&file, &first, 1, &length) != FR_OK)
+        return RomCopy::READ_ERROR;
+    size = f_size(&file);
+    return length == 1 && first == 'X' ? RomCopy::COPYING : RomCopy::NOT_A_GAME;
+}
+
+static CardGame *createOther(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, uint32_t size, const char *savePath) {
+    CHECK(size > 0 && rom[0] == 'X' && size == RomCopy::getRomSize());
+    return new OtherGame(rcb, hscb, option, rom, savePath);
+}
+
+static const char *const otherFolders[] = {"/roms", NULL};
+static const char *const otherExtensions[] = {".xyz", NULL};
+static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther};
+static const CardGameKind otherGames = {SNAKESCREEN, &otherFormat, "No other games", "This is something else", createOther};
+
+static void testOtherKind() {
+    formatCard();
+    CHECK(f_mkdir("/roms") == FR_OK);
+    std::vector<uint8_t> tiger = makeRom(1, 0x01, 'T');
+    writeFile("/roms/Same.gb", tiger);
+    // Around the sizes in which the copy works, and the largest one
+    const uint32_t sizes[] = {1, 4095, 4096, 4097, 16384, 24592, 65536, 65537, MAX_ROM_SIZE};
+    std::vector<std::vector<uint8_t>> files;
+    for (uint32_t size : sizes) {
+        std::vector<uint8_t> file(size);
+        for (uint32_t i = 0; i < size; i++)
+            file[i] = (i * 2654435761u + size) >> 24;
+        file[0] = 'X';
+        writeFile(("/roms/Size " + std::to_string(size) + ".XYZ").c_str(), file);
+        files.push_back(file);
+    }
+    writeFile("/roms/Same.xyz", files[3]);
+    writeFile("/roms/Wrong.xyz", {'Y', 1, 2});
+    writeFile("/roms/Empty.xyz", {});
+    std::vector<uint8_t> large(MAX_ROM_SIZE + 1, 'X');
+    writeFile("/roms/Large.xyz", large);
+
+    // Each list only has its own kind
+    exits = 0;
+    RomListScreen games(gameBoyGames, onReturn, NULL, 0, 1), others(otherGames, onReturn, NULL, 0, 1);
+    CHECK(games.count == 1 && others.count == 13 && games.screenId == GAMEBOYSCREEN && others.screenId == SNAKESCREEN);
+
+    const char *problems[][2] = {{"Wrong", "This is something else"}, {"Empty", "This is something else"}, {"Large", "This game is too large"}};
+    for (auto &problem : problems) {
+        select(others, problem[0]);
+        press(others, KEY_A);
+        CHECK(shows(others, problem[1]));
+        press(others, KEY_A);
+    }
+    for (size_t i = 0; i < files.size(); i++) {
+        for (int again = 0; again < 2; again++) {
+            select(others, ("Size " + std::to_string(sizes[i])).c_str());
+            press(others, KEY_A);
+            CHECK((waitForCopy(others) > 0) == !again);
+            CHECK(others.state == RomListScreen::PLAYING);
+            CHECK(memcmp(static_cast<OtherGame*>(others.game)->rom, files[i].data(), files[i].size()) == 0);
+            press(others, KEY_A);
+            others.update(17);
+            CHECK(others.state == RomListScreen::LIST);
+        }
+    }
+
+    // Both kinds share the slot, but not the saves of games with the same name
+    for (int i = 0; i < 2; i++) {
+        select(others, "Same");
+        press(others, KEY_A);
+        CHECK(waitForCopy(others) > 0);
+        CHECK(static_cast<OtherGame*>(others.game)->savePath == "/saves/Same.xyz.sav");
+        press(others, KEY_A);
+        others.update(17);
+        select(games, "Same");
+        press(games, KEY_A);
+        CHECK(waitForCopy(games) > 0 && memcmp(romFlash, tiger.data(), tiger.size()) == 0);
+        CHECK(strcmp(gameBoy(games)->savePath, "/saves/Same.sav") == 0);
+        leaveGame(games);
+    }
     CHECK(exits == 0);
 }
 
@@ -451,8 +555,8 @@ static void startGame(RomListScreen &screen, const char *title) {
 }
 
 static void change(RomListScreen &screen, uint8_t value) {
-    screen.game->cartRam[5] = value;
-    screen.game->cartRamChanged = true;
+    gameBoy(screen)->cartRam[5] = value;
+    gameBoy(screen)->cartRamChanged = true;
 }
 
 #define SAVE_FILE "/saves/Save.sav"
@@ -479,9 +583,9 @@ static void testCardSaves() {
     CHECK(storeGameSave(id, flashSave.data(), 8192, clock));
     flashSave[5] = 11;
     CHECK(storeGameSave(id, flashSave.data(), 8192, clock));
-    RomListScreen screen(onReturn, NULL, 0, 1);
+    RomListScreen screen(gameBoyGames, onReturn, NULL, 0, 1);
     startGame(screen, "Save");
-    CHECK(screen.game->cartRam[5] == 11 && savedValue() == 11 && !inFlash());
+    CHECK(gameBoy(screen)->cartRam[5] == 11 && savedValue() == 11 && !inFlash());
 
     // Saves about a second after the last change
     change(screen, 12);
@@ -503,7 +607,7 @@ static void testCardSaves() {
 
     // Without the card it goes to the flash, and later to the card
     startGame(screen, "Save");
-    CHECK(screen.game->cartRam[5] == 13);
+    CHECK(gameBoy(screen)->cartRam[5] == 13);
     change(screen, 14);
     card.type = CARD_NONE;
     screen.keyPressed(KEY_SELECT);
@@ -514,7 +618,7 @@ static void testCardSaves() {
     press(screen, KEY_A);
     CHECK(savedValue() == 13);
     startGame(screen, "Save");
-    CHECK(screen.game->cartRam[5] == 14 && savedValue() == 14 && !inFlash());
+    CHECK(gameBoy(screen)->cartRam[5] == 14 && savedValue() == 14 && !inFlash());
     CHECK(readFile(SAVE_FILE ".old")[5] == 13);
     leaveGame(screen);
 
@@ -523,7 +627,7 @@ static void testCardSaves() {
     file[5] = 15;
     writeFile(SAVE_FILE, file);
     startGame(screen, "Save");
-    CHECK(screen.game->cartRam[5] == 15);
+    CHECK(gameBoy(screen)->cartRam[5] == 15);
 
     // Tells the player if nothing works
     std::vector<uint8_t> other(8192, 1);
@@ -548,7 +652,7 @@ static void testCardSaves() {
     screen.game = new GameBoyScreen(onGameLeft, NULL, 1, RomCopy::getRom(), SAVE_FILE);
     card.corruptReads = 1000;
     screen.draw(&display);
-    CHECK(screen.game->errorText != NULL && strcmp(screen.game->errorText, "Cannot read the save of this game") == 0);
+    CHECK(gameBoy(screen)->errorText != NULL && strcmp(gameBoy(screen)->errorText, "Cannot read the save of this game") == 0);
     card.corruptReads = 0;
     press(screen, KEY_SELECT);
     screen.update(17);
@@ -569,6 +673,7 @@ int main(int argc, char **argv) {
     testList();
     testManyGames();
     testGames();
+    testOtherKind();
     testUnfinishedSave();
     testOtherFiles();
     testCardSaves();

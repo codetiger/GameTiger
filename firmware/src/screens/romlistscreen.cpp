@@ -24,8 +24,8 @@
 static bool gameLeft;
 static void onGameLeft(int8_t, uint8_t) { gameLeft = true; }
 
-RomListScreen::RomListScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option) {
+RomListScreen::RomListScreen(const CardGameKind &kind, ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(kind.id, rcb, hscb, option), kind(kind) {
     this->openList();
 }
 
@@ -50,13 +50,13 @@ void RomListScreen::openList() {
         this->showMessage("Cannot write to the SD card", true);
         return;
     }
-    this->count = std::min(listRoms(NULL, 0), std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))));
+    this->count = std::min(listRoms(*this->kind.format, NULL, 0), std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))));
     if(this->count == 0) {
-        this->showMessage("No games in the folder roms", true);
+        this->showMessage(this->kind.noGames, true);
         return;
     }
     this->entries = new RomEntry[this->count];
-    this->count = std::min(this->count, listRoms(this->entries, this->count));
+    this->count = std::min(this->count, listRoms(*this->kind.format, this->entries, this->count));
     // Not std::sort, as that can need more than the 4 KB of the stack
     auto isBefore = [](const RomEntry &a, const RomEntry &b) {
         int order = strcasecmp(a.title, b.title);
@@ -92,7 +92,7 @@ void RomListScreen::startCopy() {
     const RomEntry &entry = this->entries[this->selected];
     snprintf(this->title, sizeof(this->title), "%s", entry.title);
     this->state = COPYING;
-    this->copy = new RomCopy();
+    this->copy = new RomCopy(*this->kind.format);
     this->handleCopy(this->copy->open(entry));
 }
 
@@ -105,7 +105,7 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
     this->copy = NULL;
     switch(status) {
         case RomCopy::READY: break;
-        case RomCopy::NOT_A_GAME: this->showMessage("This is not a Game Boy game", false); break;
+        case RomCopy::NOT_A_GAME: this->showMessage(this->kind.notAGame, false); break;
         case RomCopy::INCOMPLETE: this->showMessage("The file is incomplete", false); break;
         case RomCopy::TOO_LARGE: this->showMessage("This game is too large", false); break;
         case RomCopy::FLASH_ERROR: this->showMessage("Cannot store the game", false); break;
@@ -116,7 +116,7 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
 void RomListScreen::play(const char *savePath) {
     this->closeList();
     gameLeft = false;
-    this->game = new GameBoyScreen(onGameLeft, this->highScoreCallBack, this->option, RomCopy::getRom(), savePath);
+    this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->option, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
     this->state = PLAYING;
 }
 

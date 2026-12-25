@@ -147,7 +147,7 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
-    : Screen(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
+    : CardGame(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
     this->savePath = new char[strlen(savePath) + 1];
     strcpy(this->savePath, savePath);
 }

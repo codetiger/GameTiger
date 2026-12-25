@@ -100,7 +100,7 @@ Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top
 
 Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 
-The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`.
+The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`. What is special about Game Boy files is in `firmware/src/screens/gameboygames.cpp`. To add another kind of game, write a similar file and add it to `registry.cpp`.
 
 ## Running the tests
 

@@ -5,8 +5,10 @@
 
 #include "fatfs/ff.h"
 
-// Game Boy games on the microSD card. The console cannot run them from there, so
-// it copies the chosen one to the flash.
+// Games on the microSD card. The console cannot run them from there, so it copies
+// the chosen one to a slot in the flash, which holds one game of any format.
+
+struct RomFormat;
 
 struct RomEntry {
     char title[48];   // The name up to the first bracket, with letters the font has
@@ -18,15 +20,16 @@ struct RomEntry {
 // The longest path of a file with the save of a game
 #define SAVE_PATH_SIZE 280
 
-// Finds games in the folder "roms" and at the top of the card, after openStorage.
-// Returns how many there are, which can be more than maxCount. Only counts them if
-// entries is NULL.
-int listRoms(RomEntry *entries, int maxCount);
+// Finds games on the card, after openStorage.
+// Returns how many of this format there are, which can be more than maxCount. Only
+// counts them if entries is NULL.
+int listRoms(const RomFormat &format, RomEntry *entries, int maxCount);
 
 class RomCopy {
 public:
     enum Status { COPYING, READY, NOT_A_GAME, INCOMPLETE, TOO_LARGE, READ_ERROR, FLASH_ERROR };
 
+    RomCopy(const RomFormat &format) : format(format) {}
     ~RomCopy() { this->close(); }
     // Returns READY if the flash already has this game, or COPYING
     Status open(const RomEntry &entry);
@@ -39,8 +42,10 @@ public:
 
     // Only valid after READY
     static const uint8_t *getRom();
+    static uint32_t getRomSize();
 
 private:
+    const RomFormat &format;
     FIL file;
     bool isOpen = false;
     char savePath[SAVE_PATH_SIZE] = "";
@@ -48,6 +53,18 @@ private:
 
     Status check(const RomEntry &entry);
     Status copyPart();
+};
+
+// What is different for each kind of game
+struct RomFormat {
+    const char *const *folders; // Where these games are, with a NULL at the end
+    const char *const *extensions; // With the dot, and a NULL at the end
+    // The save of a game has the name of its file with this ending. Each format
+    // needs its own one, as games of two consoles can have the same name.
+    const char *saveExtension;
+    // Looks into a file that was just opened. Returns COPYING and how many bytes to
+    // copy, or what is wrong with the file.
+    RomCopy::Status (*check)(FIL &file, uint32_t &size);
 };
 
 #endif
