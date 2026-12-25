@@ -21,6 +21,7 @@
 #include "../src/engine/image.cpp"
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
+#include "../src/engine/theme.cpp"
 #include "../src/engine/tilemap.cpp"
 #include "../src/screens/settingsscreen.cpp"
 #include "../src/screens/usbscreen.cpp"
@@ -140,6 +141,40 @@ static void testTransfers() {
     CHECK(getUsbStorageState() == USB_STORAGE_IN_USE);
 }
 
+static void testSettingKeys() {
+    card.insert(CARD_NONE, 0);
+    settings = Settings();
+    exits = resets = 0;
+    SettingsScreen screen(onReturn, NULL, 0, 1);
+    for (int i = 0; i < 12; i++)
+        screen.keyPressed(KEY_RIGHT);
+    CHECK(screen.settings.volume == MAX_VOLUME);
+    for (uint8_t key : {KEY_LEFT, KEY_DOWN, KEY_A})
+        screen.keyPressed(key);
+    CHECK(settings.volume == MAX_VOLUME - 1 && screen.settings.music == 0);
+    screen.keyPressed(KEY_DOWN);
+    screen.keyPressed(KEY_DOWN);
+    CHECK(settings.music == 0 && screen.selectedRow == SettingsScreen::RESET);
+
+    // Erasing needs a second press, and B or another row cancels it
+    screen.keyPressed(KEY_A);
+    show(screen, "reset");
+    screen.keyPressed(KEY_B);
+    CHECK(exits == 0 && screen.resetState == SettingsScreen::IDLE);
+    screen.keyPressed(KEY_A);
+    screen.keyPressed(KEY_UP);
+    screen.keyPressed(KEY_DOWN);
+    screen.keyPressed(KEY_A);
+    CHECK(resets == 0);
+    screen.keyPressed(KEY_A);
+    CHECK(resets == 1 && screen.resetState == SettingsScreen::DONE);
+    screen.draw(&display);
+    screen.keyPressed(KEY_B);
+    CHECK(exits == 1 && resets == 1);
+    settings = Settings();
+    exits = resets = 0;
+}
+
 static void testStorage() {
     card.insert(CARD_LARGE, CARD_SECTORS);
     SettingsScreen screen(onReturn, NULL, 0, 1);
@@ -174,7 +209,11 @@ static void testStorage() {
     screen.keyPressed(KEY_A);
     screen.keyPressed(KEY_START);
     CHECK(screen.usbScreen != NULL);
-    screen.keyPressed(KEY_SELECT);
+    screen.keyPressed(KEY_B);
+    screen.keyPressed(KEY_B);
+    screen.keyPressed(KEY_START);
+    CHECK(screen.usbScreen != NULL);
+    screen.keyPressed(KEY_B);
     screen.keyPressed(KEY_START);
     CHECK(screen.usbScreen == NULL && !hasStorageInterface());
 
@@ -228,6 +267,7 @@ int main(int argc, char **argv) {
     folder = argc > 1 ? argv[1] : "";
     if(!freopen("/dev/null", "w", stdout))
         return 1;
+    testSettingKeys();
     testStorage();
     testSettings();
     fprintf(stderr, "USB storage passed\n");

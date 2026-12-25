@@ -299,14 +299,37 @@ static void testFonts(const char *folder) {
     display.save((std::string(folder) + "/fonts.ppm").c_str());
 }
 
-static void testAbout() {
+static void testAbout(const char *folder) {
     AboutScreen about(onReturn, onHighScore, 0, 1);
-    for (int i = 0; i < 2100; i++) {
+    about.draw(&display);
+    if(folder != NULL)
+        display.save((std::string(folder) + "/about.ppm").c_str());
+    const int start = about.textTop;
+    for (int i = 0; i < 100; i++)
         about.update(FRAME_MS);
-        if(i % 20 == 0)
-            about.draw(&display);
+    CHECK(about.textTop == start - 100 * FRAME_MS / 33);
+    // Goes around in both directions, also with a key held
+    const int height = AboutScreen::getTextHeight();
+    for (uint8_t key : {KEY_COUNT, KEY_UP, KEY_DOWN}) {
+        int jumps = 0;
+        for (int i = 0; i < 2500; i++) {
+            const int before = about.textTop;
+            about.update(FRAME_MS);
+            about.keyDown(key);
+            CHECK(about.textTop >= CONTENT_TOP - height && about.textTop <= CONTENT_BOTTOM);
+            jumps += abs(about.textTop - before) > 10;
+            if(i % 50 == 0)
+                about.draw(&display);
+            if(folder != NULL && key == KEY_COUNT && i == 900)
+                display.save((std::string(folder) + "/about-text.ppm").c_str());
+        }
+        CHECK(jumps > 0);
     }
-    CHECK(about.scroll == 2100 * FRAME_MS / 33 % 1000);
+    exits = 0;
+    about.keyPressed(KEY_A);
+    CHECK(exits == 0);
+    about.keyPressed(KEY_B);
+    CHECK(exits == 1);
 }
 
 static void run(GameBoyScreen &screen, int frames) {
@@ -609,7 +632,7 @@ int main(int argc, char **argv) {
     testPicture();
     testFonts(argc > 1 ? argv[1] : NULL);
     testMenu(argc > 1 ? argv[1] : NULL);
-    testAbout();
+    testAbout(argc > 1 ? argv[1] : NULL);
     testGameBoy();
     testSaves();
     testGameBoyColor(argc > 1 ? argv[1] : NULL);

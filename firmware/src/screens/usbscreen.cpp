@@ -2,7 +2,8 @@
 
 #include "drivers/keyboard.h"
 #include "drivers/usbstorage.h"
-#include "engine/text.h"
+#include "engine/common.h"
+#include "engine/theme.h"
 
 UsbScreen::UsbScreen() : hasCard(startUsbStorage()) {}
 
@@ -12,8 +13,8 @@ UsbScreen::~UsbScreen() {
 }
 
 void UsbScreen::draw(Display *display) {
-    drawTextCentered(display, "USB storage", 14, 2);
-    const char *lines[] = {"", "", "Press Select to go back"};
+    drawTitle(display, "USB storage");
+    const char *lines[] = {"", ""};
     UsbStorageState state = getUsbStorageState();
     if(state != USB_STORAGE_IN_USE)
         this->isLeaving = false;
@@ -30,14 +31,18 @@ void UsbScreen::draw(Display *display) {
     else if(this->isLeaving) {
         lines[0] = "The SD card is not ejected yet";
         lines[1] = "Leaving now can damage its files";
-        lines[2] = "Press A to stay or Start to leave";
     } else {
-        lines[0] = "The computer now shows the SD card";
+        lines[0] = "The computer shows the SD card";
         lines[1] = "Eject it there when you are done";
     }
-    drawTextCentered(display, lines[0], 88);
-    drawTextCentered(display, lines[1], 112);
-    drawTextCentered(display, lines[2], 160);
+    drawPanel(display, Rect2(8, 76, DISPLAY_WIDTH - 16, 92), 10, false);
+    const int middle = DISPLAY_WIDTH / 2, y = lines[1][0] != 0 ? 98 : 110;
+    drawText(display, normalFont, lines[0], middle, y, THEME_TEXT, Align::CENTER);
+    drawText(display, normalFont, lines[1], middle, y + 24, THEME_TEXT, Align::CENTER);
+    if(this->isLeaving)
+        drawKeyHints(display, {{"A", "Stay"}, {"Start", "Leave anyway"}});
+    else
+        drawKeyHints(display, {{"B", "Back"}});
 }
 
 bool UsbScreen::keyPressed(uint8_t key) {
@@ -47,7 +52,7 @@ bool UsbScreen::keyPressed(uint8_t key) {
         this->isLeaving = key == KEY_SELECT;
         return false;
     }
-    if(key != KEY_SELECT)
+    if(key != KEY_SELECT && key != KEY_B)
         return false;
     this->isLeaving = this->hasCard && getUsbStorageState() == USB_STORAGE_IN_USE;
     return !this->isLeaving;

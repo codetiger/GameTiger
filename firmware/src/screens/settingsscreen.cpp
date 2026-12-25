@@ -8,7 +8,11 @@
 #include "engine/common.h"
 #include "engine/savedata.h"
 #include "engine/sound.h"
-#include "engine/text.h"
+#include "engine/theme.h"
+
+#define ROW_HEIGHT 26
+#define INFO_TOP 136
+#define INFO_WIDTH 138 // Of one value
 
 SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::SETTINGSSCREEN, rcb, hscb, option) {
@@ -17,62 +21,73 @@ SettingsScreen::SettingsScreen(ReturnCallback rcb, HighScoreCallback hscb, uint3
     this->selectedRow = VOLUME;
     this->settings = getSettings();
     this->storageStatus = openStorage();
-
-    uint16_t tileWidth = 32, tileHeight = 16;
-    uint8_t xCount = (DISPLAY_WIDTH / tileWidth);
-    uint8_t yCount = (DISPLAY_HEIGHT / tileHeight);
-    this->bgLayer = createCheckerboard(xCount, yCount, tileWidth, tileHeight, Color(211, 156, 180), Color(198, 151, 178));
-
     printf("[SettingsScreen] Done\n");
 }
 
 SettingsScreen::~SettingsScreen() {
     delete this->usbScreen;
-    delete this->bgLayer;
 }
 
 void SettingsScreen::draw(Display *display) {
-    display->clear(BLACKCOLOR);
-    this->bgLayer->draw(display, 0, 0);
-
     if(this->usbScreen != NULL) {
         this->usbScreen->draw(display);
         return;
     }
 
-    drawTextCentered(display, "Settings", 10, 2);
-
-    const char *resetText[] = {"Press A", "Press A again", "Erased"};
-    this->drawRow(display, 44, "Volume", "", this->selectedRow == VOLUME);
+    drawTitle(display, "Settings");
+    const char *resetText[] = {"", "Erase all?", "Erased"};
+    this->drawRow(display, VOLUME, "Volume", "");
     for (int i = 0; i < MAX_VOLUME; i++) {
         // One bar for each step, getting higher
-        int height = 3 + i;
-        Color color = i < this->settings.volume ? WHITECOLOR : Color(130, 96, 112);
-        display->fillRect(Rect2(DISPLAY_WIDTH - 24 - (MAX_VOLUME - i) * 8, 56 - height, 6, height), color);
+        const int height = 3 + i;
+        const Color color = i < this->settings.volume ? THEME_HIGHLIGHT : THEME_DIM;
+        display->fillRect(Rect2(DISPLAY_WIDTH - 20 - (MAX_VOLUME - i) * 8, CONTENT_TOP + 19 - height, 6, height), color);
     }
-    this->drawRow(display, 65, "Music", this->settings.music ? "On" : "Off", this->selectedRow == MUSIC);
-    this->drawRow(display, 86, "USB storage", "Press A", this->selectedRow == USB_STORAGE);
-    this->drawRow(display, 107, "Reset high scores", resetText[this->resetState], this->selectedRow == RESET);
+    this->drawRow(display, MUSIC, "Music", this->settings.music ? "On" : "Off");
+    this->drawRow(display, USB_STORAGE, "USB storage", "");
+    this->drawRow(display, RESET, "Reset high scores", resetText[this->resetState]);
 
+    drawPanel(display, Rect2(8, INFO_TOP, DISPLAY_WIDTH - 16, 82), 9, false);
     Battery &battery = Battery::instance();
     char text[32];
     snprintf(text, sizeof(text), "%.2f V", battery.getVoltage());
-    this->drawRow(display, 134, "Battery", battery.isAttached() ? text : "Not attached");
-    this->drawRow(display, 154, "Power", battery.isCharging() ? "USB charging" : battery.isUsbConnected() ? "USB" : "Battery");
-    const char *storageText[] = {"Not found", "Format as FAT32", "Read error", text};
+    this->drawInfo(display, 0, "Battery", battery.isAttached() ? text : "Not attached");
+    this->drawInfo(display, 1, "Power", battery.isCharging() ? "USB, charging" : battery.isUsbConnected() ? "USB" : "Battery");
+    const char *storageText[] = {"Not found", "Not FAT32", "Read error", text};
     uint32_t size = getStorageSize();
     snprintf(text, sizeof(text), "%lu.%lu GB", (unsigned long)size / 10, (unsigned long)size % 10);
-    this->drawRow(display, 174, "SD card", storageText[this->storageStatus]);
-    this->drawRow(display, 194, "Version", GAMETIGER_VERSION);
+    this->drawInfo(display, 2, "SD card", storageText[this->storageStatus]);
+    this->drawInfo(display, 3, "Version", GAMETIGER_VERSION);
 
-    drawTextCentered(display, "Press Select to go back", 219);
+    if(this->selectedRow == VOLUME)
+        drawKeyHints(display, {{"Left / Right", "Change"}, {"B", "Back"}});
+    else if(this->selectedRow == MUSIC)
+        drawKeyHints(display, {{"A", "Change"}, {"B", "Back"}});
+    else if(this->selectedRow == USB_STORAGE)
+        drawKeyHints(display, {{"A", "Open"}, {"B", "Back"}});
+    else if(this->resetState == CONFIRM)
+        drawKeyHints(display, {{"A", "Erase"}, {"B", "Cancel"}});
+    else
+        drawKeyHints(display, {{"A", this->resetState == DONE ? "OK" : "Reset"}, {"B", "Back"}});
 }
 
-void SettingsScreen::drawRow(Display *display, int16_t y, const char *label, const char *value, bool selected) {
-    if(selected)
-        display->fillRect(Rect2(16, y - 5, DISPLAY_WIDTH - 32, 21), BLACKCOLOR, 110);
-    drawText(display, label, 24, y);
-    drawText(display, value, DISPLAY_WIDTH - 24, y, Align::RIGHT);
+void SettingsScreen::drawRow(Display *display, int row, const char *label, const char *value) {
+    const bool isSelected = row == this->selectedRow;
+    const int y = CONTENT_TOP + row * ROW_HEIGHT;
+    if(isSelected)
+        drawPanel(display, Rect2(8, y, DISPLAY_WIDTH - 16, ROW_HEIGHT), 7, true);
+    drawText(display, normalFont, label, 18, y + 1, isSelected ? THEME_TEXT : THEME_DIM);
+    drawText(display, normalFont, value, DISPLAY_WIDTH - 20, y + 1, THEME_HIGHLIGHT, Align::RIGHT);
+}
+
+// Two columns with two values each
+void SettingsScreen::drawInfo(Display *display, int index, const char *label, const char *value) {
+    const int x = 18 + index % 2 * 146, y = INFO_TOP + 1 + index / 2 * 38;
+    drawText(display, smallFont, label, x, y, THEME_DIM);
+    if(getTextWidth(normalFont, value) <= INFO_WIDTH)
+        drawText(display, normalFont, value, x, y + 15, THEME_TEXT);
+    else
+        drawFittedText(display, smallFont, value, x, y + 18, THEME_TEXT, INFO_WIDTH);
 }
 
 void SettingsScreen::changeRow(int direction) {
@@ -109,14 +124,20 @@ void SettingsScreen::keyPressed(uint8_t key) {
         playSound(SOUND_CLICK);
         return;
     }
+    // Only cancels, so that it is clear that nothing was erased
+    const bool isCancelled = this->resetState == CONFIRM && key == KEY_B;
     this->resetState = IDLE;
+    if(isCancelled) {
+        playSound(SOUND_CLICK);
+        return;
+    }
 
-    if(key == KEY_SELECT || key == KEY_UP || key == KEY_DOWN) {
+    if(key == KEY_SELECT || key == KEY_B || key == KEY_UP || key == KEY_DOWN) {
         // Not on every change, as this writes to the flash
         saveSettings(this->settings);
         playSound(SOUND_CLICK);
     }
-    if(key == KEY_SELECT)
+    if(key == KEY_SELECT || key == KEY_B)
         this->returnCallBack(this->screenId, this->option);
     else if(key == KEY_UP)
         this->selectedRow = std::max(this->selectedRow - 1, 0);
