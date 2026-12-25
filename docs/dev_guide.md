@@ -98,6 +98,20 @@ An OBJ file can also be changed in Blender, but `models.py` overwrites it when i
 
 The older font *alphanumfont.h* has no generator script and is maintained by hand.
 
+### Recordings for the README
+
+`tools/record.py` records the menus and the games as GIF files in `docs/images`. Run it after changing how they look:
+
+```bash
+python tools/record.py                    # All of them, which takes about a minute
+python tools/record.py menu 2048          # Only some
+python tools/record.py python/catch.py --from 2 --to 8 --output /tmp
+```
+
+It needs `tools/requirements.txt`, and SDL2 for the [simulator](python_api.md), which runs the games. The computer players in `tools/players` press the keys: each file replaces the last line of the game with the same name. Which part of a game to record is in `GAMES` in the script.
+
+The menus come from the firmware in the folder `build`, which runs on an [emulated chip](#checking-on-an-emulated-chip). So build it first, and run `npm ci` in `tools/emulator`.
+
 ## Saved data
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.

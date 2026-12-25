@@ -13,17 +13,22 @@ A retro-themed gaming console, crafted and tailored exclusively for educational 
     <img src="./docs/images/pcb-back.jpeg" alt="GameTiger Console" width="48%">
 </div>
 
+## Menus
+<p align="center">
+    <img src="docs/images/menu.gif" alt="Start screen and menus of the GameTiger Console" width="320">
+</p>
+
 ## Games
 All of them are written in Python, and you can change them or add your own from the microSD card. The console also plays Game Boy, Game Boy Color and NES games from the card, and [Doom](apps/doom/README.md).
 
 |   |   |
 |---|---|
 | Blocks | Garden Snake |
-| ![Blocks](/docs/images/blocks.png) | ![Garden Snake](/docs/images/garden-snake.png) |
+| ![Blocks](/docs/images/blocks.gif) | ![Garden Snake](/docs/images/garden-snake.gif) |
 | 2048 | Minesweeper |
-| ![2048](/docs/images/2048.png) | ![Minesweeper](/docs/images/minesweeper.png) |
+| ![2048](/docs/images/2048.gif) | ![Minesweeper](/docs/images/minesweeper.gif) |
 | Ninja Frog | Tic Tac Toe |
-| ![Ninja Frog](/docs/images/ninja-frog.png) | ![Tic Tac Toe](/docs/images/tic-tac-toe.png) |
+| ![Ninja Frog](/docs/images/ninja-frog.gif) | ![Tic Tac Toe](/docs/images/tic-tac-toe.gif) |
 
 ## Software
 The firmware is constructed using the Pico C++ SDK, incorporating essential hardware interfacing functionalities. The games are Python scripts, which it runs with MicroPython. The following modules are currently available and are continually being developed.

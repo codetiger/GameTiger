@@ -148,6 +148,35 @@ static void getPixels(uint32_t *pixels) {
     }
 }
 
+// Plays without any keys, and writes the pixels of all pictures as red, green and blue
+static bool record(Script &script, const std::string &path, int from, int to, int fps) {
+    FILE *file = fopen(path.c_str(), "wb");
+    if(file == NULL)
+        return false;
+    script.screen->keyPressed(KEY_A);
+    script.screen->keyReleased(KEY_A);
+    std::vector<uint32_t> pixels(DISPLAY_WIDTH * DISPLAY_HEIGHT);
+    std::vector<uint8_t> bytes(pixels.size() * 3);
+    bool ok = true;
+    for (int i = 1; ok && pictureTime < (uint32_t)to; i++) {
+        const uint32_t next = i * 1000 / fps;
+        while(pictureTime < next) {
+            const int step = std::min<int>(FRAME_MS, next - pictureTime);
+            script.screen->update(step);
+            script.screen->draw(&display);
+            pictureTime += step;
+        }
+        if(next <= (uint32_t)from)
+            continue;
+        getPixels(pixels.data());
+        for (size_t j = 0; j < pixels.size(); j++)
+            for (int k = 0; k < 3; k++)
+                bytes[j * 3 + k] = pixels[j] >> (16 - 8 * k);
+        ok = fwrite(bytes.data(), 1, bytes.size(), file) == bytes.size();
+    }
+    return fclose(file) == 0 && ok;
+}
+
 static bool savePicture(Script &script, const std::string &path, float seconds) {
     // Starts games that wait for it
     script.screen->keyPressed(KEY_A);
@@ -253,6 +282,8 @@ static int play(Script &script, const char *name, int level) {
 int main(int argc, char **argv) {
     int level = 1;
     float seconds = 0;
+    int from = 0, to = 0, fps = 0; // Of a recording, the first two in ms
+    unsigned seed = time(NULL);
     std::string path, picture;
     for (int i = 1; i < argc; i++) {
         if(strcmp(argv[i], "--level") == 0 && i + 1 < argc)
@@ -260,18 +291,27 @@ int main(int argc, char **argv) {
         else if(strcmp(argv[i], "--picture") == 0 && i + 2 < argc) {
             picture = argv[++i];
             seconds = atof(argv[++i]);
-        } else if(argv[i][0] != '-' && path.empty())
+        } else if(strcmp(argv[i], "--record") == 0 && i + 4 < argc) {
+            picture = argv[++i];
+            from = atof(argv[++i]) * 1000;
+            to = atof(argv[++i]) * 1000;
+            fps = std::max(atoi(argv[++i]), 1);
+        } else if(strcmp(argv[i], "--seed") == 0 && i + 1 < argc)
+            seed = atoi(argv[++i]);
+        else if(argv[i][0] != '-' && path.empty())
             path = argv[i];
         else
             path = "", i = argc;
     }
     if(path.empty() || level < 1 || level > 6) {
         fprintf(stderr, "Usage: simulator game.py [--level 1 to 6] [--picture file.bmp seconds]\n"
-            "With --picture, plays without a window and any keys, and saves the screen after this time.\n");
+            "    [--record file.raw from to fps] [--seed number]\n"
+            "With --picture, plays without a window and any keys, and saves the screen after this time.\n"
+            "With --record, saves all pictures between two times. tools/record.py makes a GIF from them.\n");
         return 1;
     }
     setvbuf(stdout, NULL, _IOLBF, 0); // Shows what the script prints right away
-    srand(time(NULL));
+    srand(seed);
     isPicture = !picture.empty();
     if(isPicture && picture[0] != '/') {
         std::unique_ptr<char, void (*)(void*)> folder(getcwd(NULL, 0), free);
@@ -289,7 +329,7 @@ int main(int argc, char **argv) {
     }
     if(!isPicture)
         return play(script, name.c_str(), level);
-    if(!savePicture(script, picture, seconds)) {
+    if(fps > 0 ? !record(script, picture, from, to, fps) : !savePicture(script, picture, seconds)) {
         fprintf(stderr, "Cannot write the picture\n");
         return 1;
     }

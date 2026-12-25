@@ -34,6 +34,8 @@ c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -Isrc tests/nes_test.cp
 
 `tools/simulator.sh python/catch.py` plays a Python game in a window (needs SDL2). Add `--level 2` or `--picture out.bmp 3` for a picture after 3 seconds.
 
+`python tools/record.py [name ...]` records the GIF files of the README (menus and games) with the simulator and `tools/emulator`, see `docs/dev_guide.md`.
+
 ## Flashing the console
 
 Ask the user before flashing a build. The console is connected by USB and running the firmware:

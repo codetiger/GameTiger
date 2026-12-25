@@ -15,13 +15,15 @@ const sym: Record<string, number> = {};
 for (const l of execSync(`arm-none-eabi-nm ${elf}`, {maxBuffer: 1e8}).toString().split('\n')) { const p = l.split(' '); if (p.length === 3) sym[p[2]] = parseInt(p[0], 16); }
 const keys: Record<string, number> = { U: 17, D: 20, L: 19, R: 18, A: 6, B: 7, S: 8, E: 9 };
 for (const k of Object.values(keys)) mcu.gpio[k].setInputValue(true);
+mcu.adc.channelValues[0] = 2440; // A battery with 3.93 V, as half of it arrives
 // Display
 const screen = new Uint16Array(320 * 240);
+const shown = new Uint16Array(screen); // The last picture that is complete
 let cmd = 0, args: number[] = [], win = [0, 319, 0, 239], px = 0, py = 0, pixels = 0;
 mcu.spi[0].onTransmit = (v: number) => {
   const dc = mcu.gpio[0].value === GPIOPinState.High;
   if (!dc) { cmd = v & 0xff; args = []; if (cmd === 0x2c) { px = win[0]; py = win[2]; } }
-  else if (cmd === 0x2c) { screen[py * 320 + px] = v; pixels++; if (++px > win[1]) { px = win[0]; if (++py > win[3]) py = win[2]; } }
+  else if (cmd === 0x2c) { screen[py * 320 + px] = v; pixels++; if (++px > win[1]) { px = win[0]; if (++py > win[3]) { py = win[2]; shown.set(screen); } } }
   else { args.push(v); if (args.length === 4 && (cmd === 0x2a || cmd === 0x2b)) { const o = cmd === 0x2a ? 0 : 2; win[o] = args[0] << 8 | args[1]; win[o + 1] = args[2] << 8 | args[3]; } }
   mcu.spi[0].completeTransmit(0);
 };
@@ -44,6 +46,14 @@ const changed = sym['_ZN7Display16findChangedLinesERiS0_'] & ~1, sdinit = sym['_
 const timed = process.env.TIME ? sym[process.env.TIME] & ~1 : -1, times: number[] = [];
 if (process.env.TIME && !(process.env.TIME in sym)) throw new Error(`There is no function ${process.env.TIME}`);
 let startTime = -1, returnTo = 0;
+// RECORD=file saves the pixels of 25 pictures per second as red, green and blue, for tools/record.py
+const recording = process.env.RECORD ? fs.openSync(process.env.RECORD, 'w') : -1, RECORD_NANOS = 40e6;
+let nextPicture = RECORD_NANOS;
+function record() {
+  const b = Buffer.alloc(320 * 240 * 3), wide = (v: number, bits: number) => v << (8 - bits) | v >> (2 * bits - 8);
+  shown.forEach((p, i) => { b[i * 3] = wide(p & 31, 5); b[i * 3 + 1] = wide(p >> 5 & 63, 6); b[i * 3 + 2] = wide(p >> 11, 5); });
+  fs.writeSync(recording, b);
+}
 while (steps.length && Date.now() - wall < parseFloat(limit) * 1000) {
   if (core.waiting) clock.tick(Math.min(clock.nanosToNextAlarm || 1000, 1e6));
   else {
@@ -64,6 +74,7 @@ while (steps.length && Date.now() - wall < parseFloat(limit) * 1000) {
     clock.tick(core.executeInstruction() * nanos);
   }
   if (reset) { reset = false; resets++; console.log(`${(clock.nanos / 1e9).toFixed(2)} s: restart, note ${wd.scratchData[0].toString(16)}`); boot(); }
+  if (recording >= 0 && clock.nanos >= nextPicture) { record(); nextPicture += RECORD_NANOS; }
   if (steps.length && clock.nanos >= steps[0].t) {
     while (steps.length && clock.nanos >= steps[0].t) {
       const { a } = steps.shift()!;
