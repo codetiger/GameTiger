@@ -69,18 +69,18 @@ static void drawGlyph(Display *display, const Font &font, const Glyph &glyph, in
     const int top = std::max(y, area.top), bottom = std::min(y + glyph.height * scale, area.bottom);
     if(left >= right)
         return;
-    const uint8_t alphas[] = {0, (uint8_t)(alpha / 3), (uint8_t)(alpha * 2 / 3), alpha};
+    const int step = alpha * 17 + 17; // Of 16 levels, to a value of up to 255
     const uint8_t *pixels = font.pixels + glyph.offset;
     for (int row = top; row < bottom; row++) {
         Color *dest = display->getRow(row) + left;
         int index = (row - y) / scale * glyph.width + (left - x) / scale;
         int part = (left - x) % scale; // Of a scaled pixel
         for (int column = left; column < right; column++, dest++) {
-            const uint8_t coverage = pixels[index >> 2] >> (index & 3) * 2 & 3;
-            if(alphas[coverage] > 250)
+            const uint8_t coverage = pixels[index >> 1] >> (index & 1) * 4 & 15;
+            if(coverage * step >> 8 > 250)
                 *dest = color;
             else if(coverage != 0)
-                dest->mix(color, alphas[coverage]);
+                dest->mix(color, coverage * step >> 8);
             if(++part == scale) {
                 part = 0;
                 index++;

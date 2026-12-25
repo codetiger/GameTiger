@@ -45,9 +45,7 @@ void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 sp
         Color *end = dest + width;
         for (uint32_t xPos = xStart; dest < end; dest++, xPos += xStep) {
             uint8_t index = src[xPos >> 16];
-            uint8_t a = alphas[index];
-            if(a > alpha)
-                a = alpha;
+            uint8_t a = alphas[index] * (alpha + 1) >> 8;
             if(a > 250)
                 *dest = colors[index];
             else if(a != 0)

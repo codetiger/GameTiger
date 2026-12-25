@@ -1,5 +1,6 @@
 #include "screens/pythonscreen.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
@@ -162,6 +163,19 @@ void pgRect(int x, int y, int width, int height, int color) {
 void pgRoundRect(int x, int y, int width, int height, int radius, int color) {
     if(width > 0 && height > 0)
         fillRoundRect(current->display, Rect2(shakenX(x), shakenY(y), width, height), std::min(radius, std::min(width, height) / 2), Color((uint32_t)color));
+}
+
+void pgLine(int x1, int y1, int x2, int y2, int width, int color) {
+    const int moveX = shakenX(0) * 16, moveY = shakenY(0) * 16;
+    drawLine(current->display, x1 + moveX, y1 + moveY, x2 + moveX, y2 + moveY, width, Color((uint32_t)color));
+}
+
+void pgRing(int x, int y, int radius, int width, int part, int color) {
+    if(part <= 0)
+        return;
+    const float angle = part * (2 * (float)M_PI / 1024);
+    drawRing(current->display, x + shakenX(0) * 16, y + shakenY(0) * 16, radius, width, Color((uint32_t)color),
+        part >= 1024, sinf(angle) * 1024, -cosf(angle) * 1024);
 }
 
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels) {

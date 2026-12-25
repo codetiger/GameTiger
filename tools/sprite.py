@@ -6,12 +6,34 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
 from PIL import Image, ImageChops
 from rectpack import newPacker
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 SPRITE_DIR = ROOT_DIR / "assets" / "sprites"
 OUTPUT_DIR = ROOT_DIR / "firmware" / "assets" / "generated"
+
+def quantizeSheet(img, colors=256):
+    """One palette for the whole sheet, chosen by the colors and alphas the display can show"""
+    a = np.asarray(img).astype(float).reshape(-1, 4)
+    a[:, 3] = np.round(a[:, 3] / 17) * 17
+    a[:, :3] = np.round(a[:, :3] / 255 * [31, 63, 31]) / [31, 63, 31] * 255
+    a[a[:, 3] == 0] = 0
+    unique, inverse, counts = np.unique(a, axis=0, return_inverse=True, return_counts=True)
+    if len(unique) > colors:
+        # k-means, where colors of faint pixels matter less
+        scale = np.concatenate([unique[:, :3] * unique[:, 3:] / 255, unique[:, 3:]], 1)
+        centers = scale[np.argsort(-counts)[:colors]].copy()
+        for _ in range(30):
+            near = np.concatenate([((part[:, None] - centers) ** 2).sum(2).argmin(1) for part in np.array_split(scale, 20)])
+            for i in range(1, colors):
+                own = near == i
+                if own.any(): centers[i] = np.average(scale[own], axis=0, weights=counts[own])
+        centers = np.concatenate([centers[:, :3] * 255 / np.maximum(centers[:, 3:], 1), centers[:, 3:]], 1)
+        unique = centers[near]
+    out = unique[inverse.reshape(-1)].round().clip(0, 255).astype("uint8")
+    return Image.fromarray(out.reshape(img.height, img.width, 4), "RGBA")
 
 class Sprite:
     tiles = []
@@ -76,7 +98,7 @@ class Sprite:
         else:
             sys.exit("Unable to fit " + filename + " in " + str(width) + "x" + str(height))
 
-        spriteImg = spriteImg.convert('RGBA')
+        spriteImg = quantizeSheet(spriteImg.convert('RGBA'))
 
         palette = []
         alphaStr = "const uint8_t " + filename + "PaletteAlphas[] = {\n"
@@ -121,23 +143,12 @@ class Sprite:
         file.close()
 
 
-def processSprite(imageList, image_name, image_width, image_height, scaledSize=None):
+def processSprite(imageList, image_name, image_width, image_height):
     sprite = Sprite()
     for props in imageList:
         filename, name, origTileWidth, origTileHeight, colorCount, cropLeft, cropRight, cropTop, cropBottom = props
         img = Image.open(SPRITE_DIR / filename).convert('RGBA')
-        if(scaledSize is not None):
-            # Smooth, and with partly transparent edges
-            img = img.resize((scaledSize, scaledSize), Image.LANCZOS)
-            img = img.quantize(colors=colorCount, method=Image.Quantize.FASTOCTREE).convert('RGBA')
-            origTileWidth = origTileHeight = scaledSize
         width, height = img.size
-        origColorCount = 0 if img.getcolors() == None else len(img.getcolors())
-        if(origColorCount != colorCount):
-            img = img.convert('P', palette=Image.ADAPTIVE, colors=colorCount)
-        img = img.convert('RGBA')
-        colorCount = 0 if img.getcolors() == None else len(img.getcolors())
-        print(filename, origColorCount, colorCount, "colours")
         tiles = []
         for iy in range(0, height, origTileHeight):
             for ix in range(0, width, origTileWidth):
@@ -148,28 +159,33 @@ def processSprite(imageList, image_name, image_width, image_height, scaledSize=N
     sprite = None
 
 logoSpriteList = [
-    ("menu/tiger.png", "tigerFrame", 128, 128, 96, 0, 0, 0, 0),
+    ("menu/tiger.png", "tigerFrame", 128, 128, 0, 0, 0, 0, 0),
+    ("menu/wordmark.png", "wordFrame", 236, 66, 0, 0, 0, 0, 0),
 ]
 
 menuSpriteList = [
-    ("menu/snake.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/gameboy.png", "menuItemFrames", 96, 96, 32, 0, 0, 0, 0),
-    ("menu/g2048.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/tetris.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/mine.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/ttt.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/ninjafrog.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/settings.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/about.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/python.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/doom.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
-    ("menu/nes.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
+    ("menu/snake.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/gameboy.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/g2048.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/tetris.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/mine.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/ttt.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/ninjafrog.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/settings.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/about.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/python.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/doom.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
+    ("menu/nes.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
 ]
 
-# name: (images, sheet width, sheet height, size to scale the images to)
+# The same models, drawn for the home screen
+largeSpriteList = [(props[0].replace(".png", "-large.png"), "largeItemFrames", 96, 96) + props[4:] for props in menuSpriteList]
+
+# name: (images, sheet width, sheet height)
 SHEETS = {
-    "logoSprite": (logoSpriteList, 128, 128, None),
-    "menuSprite": (menuSpriteList, 192, 144, 48),
+    "logoSprite": (logoSpriteList, 236, 194),
+    "menuSprite": (menuSpriteList, 192, 144),
+    "largeSprite": (largeSpriteList, 384, 288),
 }
 
 
@@ -182,8 +198,8 @@ def main():
         if name not in SHEETS:
             parser.error("unknown sheet: " + name)
     for name in names:
-        images, width, height, scaledSize = SHEETS[name]
-        processSprite(images, name, width, height, scaledSize)
+        images, width, height = SHEETS[name]
+        processSprite(images, name, width, height)
 
 
 if __name__ == "__main__":

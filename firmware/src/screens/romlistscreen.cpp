@@ -294,11 +294,11 @@ void RomListScreen::drawList(Display *display) {
             drawPanel(display, Rect2(8, y, right - 8, ROW_HEIGHT), 7, true);
             if(!hasPanel && entry.details[0] != 0) {
                 const int detailsWidth = std::min(getTextWidth(smallFont, entry.details), 110);
-                drawFittedText(display, smallFont, entry.details, right - 8 - detailsWidth, y + 4, THEME_DIM, detailsWidth);
+                drawFittedText(display, smallFont, entry.details, right - 8 - detailsWidth, y + 4, THEME_INK, detailsWidth);
                 width -= detailsWidth + 10;
             }
         }
-        drawFittedText(display, normalFont, entry.title, MARGIN, y + 1, isSelected ? THEME_TEXT : THEME_DIM, width);
+        drawFittedText(display, normalFont, entry.title, MARGIN, y + 1, isSelected ? THEME_INK : THEME_DIM, width);
     }
     char position[24];
     snprintf(position, sizeof(position), "%d of %d", this->selected + 1, this->count);
@@ -321,8 +321,7 @@ void RomListScreen::draw(Display *display) {
     if(this->state == LIST)
         this->drawList(display);
     else if(this->state == MESSAGE) {
-        drawPanel(display, Rect2(20, 88, DISPLAY_WIDTH - 40, 68), 10, false);
-        drawText(display, normalFont, this->message, middle, 110, THEME_TEXT, Align::CENTER);
+        drawMessage(display, this->message);
         if(this->cardProblem)
             drawKeyHints(display, {{"A", "Try again"}, {"B", "Back"}});
         else

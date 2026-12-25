@@ -6,6 +6,7 @@
 // Sprite sheets. Include generated/<sheet>.h as well for its sprite indexes.
 extern Image alphanumfont;
 extern Image menuSprite;
+extern Image largeSprite; // The icons of menuSprite, twice as large
 extern Image logoSprite;
 
 #endif

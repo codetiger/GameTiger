@@ -355,14 +355,6 @@ void Display::fillRect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->frameBuffer->fillRect(rect, c, alpha);
 }
 
-void Display::hLine(Vec2 pos, int width, const Color &c, uint8_t alpha) {
-    this->frameBuffer->hLine(pos, width, c, alpha);
-}
-
-void Display::vLine(Vec2 pos, int height, const Color &c, uint8_t alpha) {
-    this->frameBuffer->vLine(pos, height, c, alpha);
-}
-
 void Display::rect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->frameBuffer->rect(rect, c, alpha);
 }

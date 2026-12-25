@@ -23,12 +23,12 @@ static Screen *createScript(ReturnCallback rcb, HighScoreCallback hscb, uint32_t
 }
 
 const ScreenInfo screenRegistry[] = {
-    {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}},
-    {DOOMSCREEN, "Doom", "From SD card", 10, createCardList<doomGames>, 0, {}},
-    {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}},
-    {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}},
-    {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}},
-    {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}},
+    {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}, false, 0x4c66d8},
+    {DOOMSCREEN, "Doom", "From SD card", 10, createCardList<doomGames>, 0, {}, false, 0xc83a1c},
+    {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}, false, 0x5a9c34},
+    {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}, false, 0xc0304c},
+    {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}, false, 0xc8801c},
+    {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}, false, 0x2c6cd8},
     // Built-in games. The levels of scripts are the ones in their first lines.
     {BLOCKSSCREEN, "Blocks", "", 3, createScript<BLOCKSSCREEN, blocksScript, blocksScriptEnd>, 3, {"Easy", "Normal", "Hard"}, true},
     {GARDENSNAKESCREEN, "Garden Snake", "", 0, createScript<GARDENSNAKESCREEN, gardenSnakeScript, gardenSnakeScriptEnd>, 3, {"Meadow", "Fence", "Maze"}, true},

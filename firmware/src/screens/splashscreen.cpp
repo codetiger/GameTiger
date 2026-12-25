@@ -1,55 +1,47 @@
 #include "screens/splashscreen.h"
 
-#include <math.h>
-#include <stdio.h>
+#include <algorithm>
 
-#include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
-#include "engine/text.h"
+#include "engine/theme.h"
 #include "generated/logoSprite.h"
 
-#define TILE_SIZE 20
+#define DURATION_MS 2200
+#define MIDDLE_Y 86
 
 SplashScreen::SplashScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(ScreenEnum::SPLASHSCREEN, rcb, hscb, option) {
-    printf("[SplashScreen] loading...\n");
-    this->imageAlpha = 0;
-    this->accDeltaTimeMS = 0;
-    this->totalDuration = 0;
-    printf("[SplashScreen] Done\n");
-}
+    : Screen(ScreenEnum::SPLASHSCREEN, rcb, hscb, option) {}
 
 void SplashScreen::update(uint16_t deltaTimeMS) {
-    this->totalDuration += deltaTimeMS;
-    if(this->totalDuration > 3000) {
+    this->time += deltaTimeMS;
+    if(this->time > DURATION_MS)
         this->returnCallBack(this->screenId, this->option);
-        return;
-    }
+}
 
-    this->accDeltaTimeMS += deltaTimeMS;
-    uint8_t frameQuotient = accDeltaTimeMS / 16;
-    this->accDeltaTimeMS -= 16 * frameQuotient;
+// From 0 to 256 between two times, and slower towards the end
+static int ease(int time, int start, int duration) {
+    const int left = 256 - std::max(std::min((time - start) * 256 / duration, 256), 0);
+    return 256 - left * left / 256;
+}
 
-    this->tileMoveX += frameQuotient;
-    if(this->tileMoveX >= 80)
-        this->tileMoveX = 0;
-    this->tileMoveY = 40 * sin(this->tileMoveX * 2 * M_PI / 80);
-    if(this->imageAlpha < 255 - frameQuotient * 3)
-        this->imageAlpha += frameQuotient * 3;
+static void drawCircle(Display *display, int radius, Color color) {
+    if(radius > 0)
+        fillRoundRect(display, Rect2(DISPLAY_WIDTH / 2 - radius, MIDDLE_Y - radius, 2 * radius, 2 * radius), radius, color);
 }
 
 void SplashScreen::draw(Display *display) {
-    // A moving checkerboard
-    const int left = -this->tileMoveX, top = -this->tileMoveY - 40;
-    for (int y = 0; top + y * TILE_SIZE < DISPLAY_HEIGHT; y++)
-        for (int x = 0; left + x * TILE_SIZE < DISPLAY_WIDTH; x++)
-            display->fillRect(Rect2(left + x * TILE_SIZE, top + y * TILE_SIZE, TILE_SIZE, TILE_SIZE), (x + y) % 2 ? Color(158, 228, 254) : Color(135, 220, 255));
-    uint16_t width = logoSprite.getSpriteWidth(tigerFrame);
-    logoSprite.drawSprite(display, tigerFrame, Vec2((DISPLAY_WIDTH - width)/2, 56), this->imageAlpha);
-    drawTextCentered(display, "GameTiger", 190, 2, this->imageAlpha);
+    display->clear(THEME_BACKGROUND);
+    // Rings in the colors of the panels open behind the tiger
+    drawCircle(display, 82 * ease(this->time, 0, 700) / 256, Color(29, 32, 58));
+    drawCircle(display, 70 * ease(this->time, 100, 700) / 256, THEME_PANEL);
+    drawCircle(display, 58 * ease(this->time, 200, 700) / 256, THEME_SELECTED);
+    const int tiger = ease(this->time, 250, 600), word = ease(this->time, 600, 500);
+    logoSprite.drawSprite(display, tigerFrame, Vec2(DISPLAY_WIDTH / 2 - 64, MIDDLE_Y - 64 + (256 - tiger) / 12), tiger * 255 / 256);
+    logoSprite.drawSprite(display, wordFrame, Vec2(DISPLAY_WIDTH / 2 - 118, 163 + (256 - word) / 20), word * 255 / 256);
 }
 
+// Any key goes on to the menu
 void SplashScreen::keyPressed(uint8_t key) {
-    printf("[SplashScreen] Key: %c\n", KEY_NAMES[key]);
+    this->returnCallBack(this->screenId, this->option);
 }

@@ -115,11 +115,11 @@ static void testGameClass() {
     game->keyReleased(KEY_UP);
 
     // Only a better score is saved, and only once
-    game->addScore(10);
+    game->setScore(game->score() + 10);
     game->pause();
     CHECK(saves == 0);
     press(*game, KEY_START);
-    game->addScore(5);
+    game->setScore(game->score() + 5);
     CHECK(game->highScore() == 15);
     game->gameOver();
     game->gameOver();
@@ -140,7 +140,7 @@ static void testGameClass() {
     game->pause();
     press(*game, KEY_B);
     CHECK(game->isPlaying() && exits == 1 && game->starts == 2);
-    game->addScore(3);
+    game->setScore(game->score() + 3);
     game->pause();
     press(*game, KEY_UP);
     press(*game, KEY_A);
@@ -212,7 +212,7 @@ static void testMenus(const char *folder) {
         // Nothing covers the outline
         for (int y = top + 10; y <= bottom - 10; y++)
             for (int x : {left, right})
-                CHECK(display.getPixel(x, y).value == THEME_HIGHLIGHT.value);
+                CHECK(display.getPixel(x, y).value == THEME_OUTLINE.value);
         if(folder != NULL)
             display.save((std::string(folder) + "/menu-" + test.name + ".ppm").c_str());
     }

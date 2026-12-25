@@ -492,6 +492,48 @@ static void testRules() {
     CHECK(Script(text, "/saves/Other.py.sav").screen.game->highScore() == 0);
 }
 
+static void testLines() {
+    Script script(GAME START
+        "    def on_draw(self, screen):\n"
+        "        screen.clear(0)\n"
+        "        screen.line(20, 20.5, 60, 20.5, 5, 0x0000FF)\n"
+        "        screen.line(100, 20, 140, 60, 6, 0x0000FF)\n"
+        "        screen.line(30, 60, 30, 60, 10, 0x0000FF)\n"
+        "        screen.ring(60, 120, 20, 6, 0x0000FF)\n"
+        "        screen.ring(160, 120, 20, 6, 0x0000FF, 0.25)\n"
+        "        screen.ring(260, 120, 20, 6, 0x0000FF, 0.75)\n"
+        "        screen.ring(60, 200, 20, 6, 0x0000FF, 0)\n"
+        "        screen.line(100, 200, 140, 200, 0, 0x0000FF)\n"
+        "        screen.ring(160, 200, 20, -5, 0x0000FF)\n"
+        "        for x in (-1e9, 1e9, float('nan'), float('inf')):\n"
+        "            screen.line(x, 230, x, 1e9, 3, 0x0000FF)\n"
+        "            screen.ring(x, x, 10, 3, 0x0000FF, x)\n"
+        "        screen.ring(160, 120, 1e9, 3, 0x0000FF)\n" RUN);
+    const uint16_t blue = Color(0, 0, 255).value;
+    script.run(1);
+    CHECK(pixel(40, 20) == blue && pixel(40, 18) == blue && pixel(40, 22) == blue && pixel(40, 16) == 0 && pixel(40, 24) == 0);
+    // Round ends, which are a bit longer
+    CHECK(pixel(18, 20) == blue && pixel(18, 18) != blue && pixel(16, 20) == 0);
+    CHECK(pixel(120, 40) == blue && pixel(127, 40) == 0 && pixel(113, 40) == 0);
+    // The edge of a diagonal line is smooth
+    int steps = 0;
+    for (int x = 113; x < 127; x++)
+        steps += pixel(x, 40) != 0 && pixel(x, 40) != blue;
+    CHECK(steps >= 2);
+    CHECK(pixel(30, 60) == blue && pixel(33, 60) == blue && pixel(36, 60) == 0);
+    // All of it, the first quarter, and three quarters
+    const int centers[] = {60, 160, 260};
+    const bool shown[][4] = {{true, true, true, true}, {true, false, false, false}, {true, true, true, false}};
+    for (int i = 0; i < 3; i++) {
+        const int x = centers[i];
+        CHECK(pixel(x, 120) == 0 && pixel(x, 100) == blue && pixel(x, 90) == 0);
+        CHECK((pixel(x + 14, 106) == blue) == shown[i][0] && (pixel(x + 14, 134) == blue) == shown[i][1]);
+        CHECK((pixel(x - 14, 134) == blue) == shown[i][2] && (pixel(x - 14, 106) == blue) == shown[i][3]);
+    }
+    CHECK(pixel(60, 180) == 0 && pixel(120, 200) == 0 && pixel(160, 180) == 0);
+    show(script.screen, "lines");
+}
+
 static void testEffects() {
     const uint16_t red = Color(255, 0, 0).value;
     Script script(GAME
@@ -1683,6 +1725,7 @@ int main(int argc, char **argv) {
     testPictures();
     testText();
     testRules();
+    testLines();
     testEffects();
     testData();
     testLevels();

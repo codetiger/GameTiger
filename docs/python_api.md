@@ -112,6 +112,8 @@ The screen has 320 x 240 pixels (`WIDTH` and `HEIGHT`), and x and y start at the
 | `screen.fill_rect(x, y, width, height, color, alpha)` | A filled rectangle. With an alpha from 0 to 255, things behind it shine through |
 | `screen.round_rect(x, y, width, height, radius, color)` | A filled rectangle with round corners |
 | `screen.circle(x, y, radius, color)` | A filled circle around x and y |
+| `screen.line(x1, y1, x2, y2, width, color)` | A line with smooth edges and round ends. Unlike the other shapes, it can start between two pixels |
+| `screen.ring(x, y, radius, width, color, part)` | A circle that is not filled, with a line of this width. With a part from 0 to 1, only as much of it, clockwise from the top |
 | `screen.rect(x, y, width, height, color)` | An outline |
 | `screen.pixel(x, y, color)` | One pixel |
 | `screen.text(text, x, y, scale, font=, color=)` | Text or a number. Only the text and its position are needed, see below |

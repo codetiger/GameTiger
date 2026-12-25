@@ -184,6 +184,12 @@ static void testMenu(const char *folder) {
     auto press = [&](std::initializer_list<uint8_t> keys) {
         for (uint8_t key : keys) {
             menu.keyPressed(key);
+            for (int i = 0; i < 40; i++) {
+                menu.update(16);
+                if(i % 4 == 0)
+                    menu.draw(&display);
+            }
+            CHECK(menu.position == menu.selected * 256);
             menu.draw(&display);
         }
     };
@@ -191,12 +197,12 @@ static void testMenu(const char *folder) {
         if(folder != NULL)
             display.save((std::string(folder) + "/" + name + ".ppm").c_str());
     };
-    // The selection stays on the screen
+    // The row goes on at both ends
     press({KEY_UP, KEY_LEFT});
-    CHECK(menu.selected == 0);
-    press({KEY_RIGHT, KEY_RIGHT, KEY_RIGHT});
-    CHECK(menu.selected == 2);
-    press({KEY_DOWN, KEY_DOWN, KEY_RIGHT});
+    CHECK(menu.selected == homeScreenCount - 2);
+    press({KEY_RIGHT, KEY_DOWN, KEY_RIGHT});
+    CHECK(menu.selected == 1);
+    press({KEY_LEFT, KEY_LEFT});
     CHECK(menu.selected == 5);
     press({KEY_A});
     CHECK(openedScreen == ABOUTSCREEN && openedOption == 1);
@@ -388,7 +394,7 @@ static void testGameBoy() {
     }
     CHECK(!display.hasPicture());
 
-    // An error in a game shows a text, and Select goes back
+    // An error in a game shows a text, and Select or B goes back
     exits = 0;
     GameBoyScreen screen(onReturn, onHighScore, 1, matrixrain_gb, "/saves/Test.sav");
     run(screen, 10);
@@ -402,6 +408,8 @@ static void testGameBoy() {
     CHECK(exits == 0);
     screen.keyPressed(KEY_SELECT);
     CHECK(exits == 1);
+    screen.keyPressed(KEY_B);
+    CHECK(exits == 2);
 }
 
 static uint32_t hashDisplay() {

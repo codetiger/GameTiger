@@ -8,7 +8,7 @@
 #include "engine/crc32.h"
 #include "engine/gamesave.h"
 #include "engine/overlay.h"
-#include "engine/text.h"
+#include "engine/theme.h"
 
 // Hold Select this long to return to the menu
 #define EXIT_HOLD_MS 1500
@@ -308,9 +308,9 @@ void GameBoyScreen::draw(Display *display) {
     if(this->gb == NULL && this->errorText == NULL)
         this->load(display);
     if(this->errorText != NULL) {
-        display->clear(BLACKCOLOR);
-        drawTextCentered(display, this->errorText, 100);
-        drawTextCentered(display, "Press Select to go back", 124);
+        drawTitle(display, "Game Boy");
+        drawMessage(display, this->errorText);
+        drawKeyHints(display, {{"B", "Back"}});
         return;
     }
     // The emulator only draws the picture, so remove the old battery icon next to it
@@ -323,7 +323,7 @@ static const uint8_t joypadBits[KEY_COUNT] = {0x40, 0x80, 0x20, 0x10, 0x01, 0x02
 void GameBoyScreen::keyPressed(uint8_t key) {
     if(this->gb != NULL)
         this->gb->direct.joypad &= ~joypadBits[key];
-    else if(key == KEY_SELECT && this->errorText != NULL)
+    else if((key == KEY_SELECT || key == KEY_B) && this->errorText != NULL)
         this->returnCallBack(this->screenId, this->option);
 }
 

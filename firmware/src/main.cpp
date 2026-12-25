@@ -15,6 +15,7 @@
 #include "engine/common.h"
 #include "engine/savedata.h"
 #include "engine/sound.h"
+#include "engine/theme.h"
 #include "screens/menuscreen.h"
 #include "screens/registry.h"
 #include "screens/splashscreen.h"
@@ -80,7 +81,7 @@ int main(int argc, char *argv[]) {
     Display *display = new Display();
     display->initDMAChannel();
     display->initSequence();
-    display->clear(Color(255, 255, 255));
+    display->clear(THEME_BACKGROUND);
     display->update();
 
     Battery &battery = Battery::instance();

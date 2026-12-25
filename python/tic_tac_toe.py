@@ -1,7 +1,6 @@
 # Tic Tac Toe, one of the games of the console. Copy this file to the folder "python"
 # of the card to change it. See docs/python_api.md.
 # Levels: Easy, Normal, Hard, 2 players
-from math import sin, cos, pi
 from gametiger import *
 
 ROUNDS = 5
@@ -27,23 +26,6 @@ ORDER = (4, 0, 2, 6, 8, 1, 3, 5, 7)
 DRAW_MS = 260
 THINK_MS = 550
 SHOW_MS = 1500
-
-
-def dot(size, color):
-    rows = []
-    for y in range(size):
-        rows.append("".join("#" if (2 * x - size + 1) ** 2 + (2 * y - size + 1) ** 2 <= size * size else "."
-                            for x in range(size)))
-    return Image(rows, {"#": color})
-
-
-# Signs are drawn with many dots, one after the other. These are their places.
-CIRCLE = [(32 + 21 * sin(i * pi / 15), 32 - 21 * cos(i * pi / 15)) for i in range(31)]
-CROSS = [(12 + i * 2.8, 12 + i * 2.8) for i in range(15)] + [(52 - i * 2.8, 12 + i * 2.8) for i in range(15)]
-SIGNS = (None, CIRCLE, CROSS)
-DOTS = (None, dot(10, COLORS[1]), dot(10, COLORS[2]))
-SMALL_DOTS = (dot(12, PANEL), dot(12, COLORS[1]), dot(12, COLORS[2]), dot(12, DIM))
-LINE_DOT = dot(8, 0xFFFFFF)
 
 
 def find_row(board, player):
@@ -193,8 +175,14 @@ class TicTacToe(Game):
         self.selected = x + y * 3
 
     def draw_sign(self, screen, player, part, x, y):
-        points = SIGNS[player]
-        screen.images(DOTS[player], points[:int(len(points) * part + 0.5)], x, y)
+        # In the middle of a cell, as if somebody draws it
+        if player == 1:
+            screen.ring(x, y, 21, 10, COLORS[1], part)
+            return
+        for start, side in ((0, 1), (0.5, -1)):
+            length = min((part - start) * 2, 1) * 39
+            if length > 0:
+                screen.line(x - 19.5 * side, y - 19.5, x + (length - 19.5) * side, y - 19.5 + length, 10, COLORS[2])
 
     def on_draw(self, screen):
         screen.clear(BACKGROUND)
@@ -206,15 +194,14 @@ class TicTacToe(Game):
                 screen.round_rect(x - 3, y - 3, CELL, CELL, 11, 0xFFBE3C)
             screen.round_rect(x, y, CELL - 6, CELL - 6, 9, SELECTED if is_selected else PANEL)
             if self.board[i]:
-                self.draw_sign(screen, self.board[i], min((self.time - self.times[i]) / DRAW_MS, 1), x - 3, y - 3)
+                self.draw_sign(screen, self.board[i], min((self.time - self.times[i]) / DRAW_MS, 1), x + 34, y + 34)
         if self.row and self.turn_ms > DRAW_MS:
             # The line through all three
             first, last = self.row[0], self.row[2]
             part = ease((self.turn_ms - DRAW_MS) / 300)
-            dx = (last % 3 - first % 3) * CELL * part / 24
-            dy = (last // 3 - first // 3) * CELL * part / 24
-            places = [(dx * i, dy * i) for i in range(25)]
-            screen.images(LINE_DOT, places, LEFT + first % 3 * CELL + 30, TOP + first // 3 * CELL + 30)
+            x = LEFT + first % 3 * CELL + 34
+            y = TOP + first // 3 * CELL + 34
+            screen.line(x, y, x + (last % 3 - first % 3) * CELL * part, y + (last // 3 - first // 3) * CELL * part, 8, 0xFFFFFF)
 
         two = self.level == TWO_PLAYERS
         for player, name, y in ((1, "Blue" if two else "You", 34), (2, "Orange" if two else "Computer", 78)):
@@ -225,7 +212,7 @@ class TicTacToe(Game):
             screen.text(self.results.count(player), 242, y + 11, font=NORMAL, color=COLORS[player])
         for i in range(ROUNDS):
             result = self.results[i] if i < len(self.results) else 0
-            screen.image(SMALL_DOTS[result], 238 + i * 15, 134)
+            screen.circle(244 + i * 15, 140, 6, (PANEL, COLORS[1], COLORS[2], DIM)[result])
         screen.text("Round " + str(min(len(self.results) + (not self.is_over), ROUNDS)), 242, 150, font=SMALL, color=DIM)
         if not two:
             screen.text("Points", 242, 178, font=SMALL, color=DIM)

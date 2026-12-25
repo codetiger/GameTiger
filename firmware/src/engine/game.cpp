@@ -188,7 +188,7 @@ void Game::draw(Display *display) {
     this->onDraw(display);
 
     if(this->state == State::READY) {
-        drawPanel(display, Rect2(70, 102, DISPLAY_WIDTH - 140, 36), 9, true);
+        drawDialog(display, Rect2(70, 102, DISPLAY_WIDTH - 140, 36), 9);
         drawText(display, normalFont, "Press A to start", DISPLAY_WIDTH / 2, 108, THEME_TEXT, Align::CENTER);
     } else if(this->state == State::PAUSED || (this->state == State::OVER && this->endTime >= END_DELAY_MS))
         this->drawMenu(display);
@@ -205,8 +205,7 @@ void Game::drawMenu(Display *display) {
 
     const int height = 8 + largeFont.height + 4 + (hasScore ? smallFont.height + 4 : 0) + (isLarge ? SCORE_HEIGHT : 0) + count * ROW_HEIGHT + 10;
     int y = (DISPLAY_HEIGHT - height) / 2;
-    drawPanel(display, Rect2(left, y, WIDTH, height), 10, true);
-    fillRoundRect(display, Rect2(left + 2, y + 2, WIDTH - 4, height - 4), 8, THEME_PANEL);
+    drawDialog(display, Rect2(left, y, WIDTH, height), 10);
     y += 8;
 
     // Games can end with a text of their own, which can be long
@@ -223,9 +222,9 @@ void Game::drawMenu(Display *display) {
     char text[48];
     if(isLarge) {
         snprintf(text, sizeof(text), "%lu", (unsigned long)this->currentScore);
-        // Hard edges look good at this size. A very long number is smaller.
-        const int scale = getTextWidth(pixelFont, text, 3) <= textWidth ? 3 : 2;
-        drawText(display, pixelFont, text, middle, y + 15 - 4 * scale, THEME_TEXT, Align::CENTER, scale);
+        // A very long number is smaller
+        const bool fits = getTextWidth(scoreFont, text) <= textWidth;
+        drawText(display, fits ? scoreFont : largeFont, text, middle, fits ? y - 10 : y - 3, THEME_TEXT, Align::CENTER);
         y += SCORE_HEIGHT;
         if(this->newHighScore)
             snprintf(text, sizeof(text), "New best score!");
@@ -242,6 +241,6 @@ void Game::drawMenu(Display *display) {
         const bool isSelected = i == this->choice;
         if(isSelected)
             drawPanel(display, Rect2(middle - 80, y, 160, ROW_HEIGHT), 7, true);
-        drawText(display, normalFont, choices[i], middle, y, isSelected ? THEME_TEXT : THEME_DIM, Align::CENTER);
+        drawText(display, normalFont, choices[i], middle, y, isSelected ? THEME_INK : THEME_DIM, Align::CENTER);
     }
 }

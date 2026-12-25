@@ -24,7 +24,4 @@ public:
 // characters leave a space. The ones in font.h have more, and smooth edges.
 void drawText(Display *display, std::string_view text, int x, int y, Align align = Align::LEFT, uint8_t scale = 1, uint8_t alpha = 255);
 
-// Draws text in the middle of the screen
-void drawTextCentered(Display *display, std::string_view text, int y, uint8_t scale = 1, uint8_t alpha = 255);
-
 #endif

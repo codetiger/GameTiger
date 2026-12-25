@@ -37,6 +37,14 @@ static int getSize(mp_obj_t value) {
     return size < 0 ? 0 : size;
 }
 
+// In 1/16 pixels, for shapes that move smoothly
+static int getFinePosition(mp_obj_t value) {
+    const int LIMIT = 16000;
+    const mp_float_t number = mp_obj_get_float(value) * 16;
+    // Also catches numbers that are not a number
+    return number > -LIMIT ? (number < LIMIT ? (int)number : LIMIT) : -LIMIT;
+}
+
 // Images
 
 typedef struct {
@@ -188,6 +196,24 @@ static mp_obj_t screenCircle(size_t count, const mp_obj_t *args) {
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenCircleObj, 5, 5, screenCircle);
+
+// line(x1, y1, x2, y2, width, color)
+static mp_obj_t screenLine(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    pgLine(getFinePosition(args[1]), getFinePosition(args[2]), getFinePosition(args[3]), getFinePosition(args[4]),
+        getFinePosition(args[5]), mp_obj_get_int(args[6]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenLineObj, 7, 7, screenLine);
+
+// ring(x, y, radius, width, color, part), with x and y in the middle, and a part up to 1
+static mp_obj_t screenRing(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const int part = count > 6 ? (int)(MICROPY_FLOAT_C_FUN(fmin)(MICROPY_FLOAT_C_FUN(fmax)(mp_obj_get_float(args[6]), 0), 1) * 1024) : 1024;
+    pgRing(getFinePosition(args[1]), getFinePosition(args[2]), getFinePosition(args[3]), getFinePosition(args[4]), part, mp_obj_get_int(args[5]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenRingObj, 6, 7, screenRing);
 
 static mp_obj_t screenRect(size_t count, const mp_obj_t *args) {
     checkDraw();
@@ -396,6 +422,8 @@ static const mp_rom_map_elem_t screenTable[] = {
     {MP_ROM_QSTR(MP_QSTR_rect), MP_ROM_PTR(&screenRectObj)},
     {MP_ROM_QSTR(MP_QSTR_round_rect), MP_ROM_PTR(&screenRoundRectObj)},
     {MP_ROM_QSTR(MP_QSTR_circle), MP_ROM_PTR(&screenCircleObj)},
+    {MP_ROM_QSTR(MP_QSTR_line), MP_ROM_PTR(&screenLineObj)},
+    {MP_ROM_QSTR(MP_QSTR_ring), MP_ROM_PTR(&screenRingObj)},
     {MP_ROM_QSTR(MP_QSTR_pixel), MP_ROM_PTR(&screenPixelObj)},
     {MP_ROM_QSTR(MP_QSTR_text), MP_ROM_PTR(&screenTextObj)},
     {MP_ROM_QSTR(MP_QSTR_text_right), MP_ROM_PTR(&screenTextRightObj)},

@@ -20,9 +20,6 @@
 // Time between keyDown calls while a key is held, independent of the frame rate
 #define KEY_REPEAT_MS 24
 
-// Single letter names for logging, indexed by key id
-const char KEY_NAMES[KEY_COUNT] = {'U', 'D', 'L', 'R', 'A', 'B', 'S', 'E'};
-
 // Reads the key itself, for code that keeps the others from running
 bool isKeyDown(uint8_t key);
 

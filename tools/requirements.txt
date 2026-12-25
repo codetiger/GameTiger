@@ -1,2 +1,3 @@
 Pillow>=10,<14
 rectpack==0.2.2
+numpy

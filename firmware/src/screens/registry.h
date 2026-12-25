@@ -24,6 +24,7 @@ struct ScreenInfo {
     // A game in Python. The list hides it if the card has one with the same name, so
     // that players can change it.
     bool isScript = false;
+    uint32_t accent = 0x4c5cb4; // Color of the home screen behind the icon
 };
 
 // First the entries of the home screen, and then the games that are built in. Those

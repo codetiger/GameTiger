@@ -23,6 +23,10 @@ void pgFillRect(int x, int y, int width, int height, int color, int alpha);
 void pgRect(int x, int y, int width, int height, int color);
 // With round corners
 void pgRoundRect(int x, int y, int width, int height, int radius, int color);
+// These two are in 1/16 pixels, and not over 16000
+void pgLine(int x1, int y1, int x2, int y2, int width, int color);
+// Closed from a part of 1024 on
+void pgRing(int x, int y, int radius, int width, int part, int color);
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels);
 // A frame of a sheet, whose size and position is the one with its empty borders
 void pgSheet(const PictureSheet *sheet, int frame, int x, int y, bool flip);

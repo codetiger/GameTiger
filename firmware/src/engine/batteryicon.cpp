@@ -4,25 +4,15 @@
 #include "drivers/battery.h"
 #include "engine/common.h"
 #include "engine/text.h"
+#include "engine/theme.h"
 
 #ifdef ENABLE_BATTERY_MONITOR
-// White lightning bolt with a black outline
+// A white bolt. The digits are how much of a pixel it covers, from 0 to 9.
 static void drawBolt(Display *display, Vec2 pos) {
-    static const char *rows[] = {
-        "....###.",
-        "...#oo#.",
-        "..#oo#..",
-        ".#oo###.",
-        "#oooooo#",
-        ".###oo#.",
-        "..#oo#..",
-        ".#oo#...",
-        ".###....",
-    };
-    for (uint8_t y = 0; y < 9; y++)
+    static const char *rows[] = {"00005940", "00049800", "00399200", "02999996", "06999992", "00029930", "00089400", "00495000"};
+    for (uint8_t y = 0; y < 8; y++)
         for (uint8_t x = 0; x < 8; x++)
-            if(rows[y][x] != '.')
-                display->setPixel(Vec2(pos.x + x, pos.y + y), rows[y][x] == 'o' ? WHITECOLOR : BLACKCOLOR, 255);
+            display->setPixel(Vec2(pos.x + x, pos.y + y), WHITECOLOR, (rows[y][x] - '0') * 28);
 }
 #endif
 
@@ -43,19 +33,20 @@ void drawBatteryIcon(Display *display) {
         return;
     }
 
-    display->fillRect(Rect2(310, 11, 4, 6), line);
-    display->rect(Rect2(280, 8, 31, 13), line);
+    const Color inside = isDark ? THEME_BAR : WHITECOLOR;
     uint8_t level = battery.getLevel();
     Color color = line;
     if(battery.isCharging())
-        color = Color(30, 195, 6);
+        color = Color(76, 200, 90);
     else if(level < 20)
-        color = Color(180, 0, 8);
+        color = Color(240, 84, 74);
     else if(level < 50)
-        color = Color(220, 116, 8);
-
-    display->fillRect(Rect2(282, 10, 27 * level / 100, 9), color);
+        color = THEME_HIGHLIGHT;
+    fillRoundRect(display, Rect2(308, 10, 5, 7), 2, line);
+    fillRoundRect(display, Rect2(282, 6, 28, 15), 4, line);
+    fillRoundRect(display, Rect2(283, 7, 26, 13), 3, inside);
+    fillRoundRect(display, Rect2(285, 9, 5 + 17 * level / 100, 9), 2, color);
     if(battery.isCharging())
-        drawBolt(display, Vec2(291, 10));
+        drawBolt(display, Vec2(292, 9));
 #endif
 }

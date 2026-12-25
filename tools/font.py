@@ -21,13 +21,14 @@ FONTS = {
     "smallFont": (SMOOTH, 12, 700, True),
     "normalFont": (SMOOTH, 17, 700, True),
     "largeFont": (SMOOTH, 26, 800, True),
+    "scoreFont": (SMOOTH, 38, 800, True),
     "pixelFont": (PIXEL, 8, None, False),
 }
 
 # The characters in the ranges, and then these. Has to match findGlyph in font.cpp.
 RANGES = [(0x20, 0x7e), (0xa0, 0xff)]
 EXTRAS = "\u0152\u0153\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\u20ac"
-LEVELS = 4
+LEVELS = 16
 
 
 def openFont(path, size, weight):
@@ -46,6 +47,9 @@ def convert(name, path, size, weight, smooth):
     missing = font.getmask("\uffff").getbbox(), bytes(font.getmask("\uffff"))
     characters = [chr(code) for first, last in RANGES for code in range(first, last + 1)] + list(EXTRAS)
     for character in characters:
+        if name == "scoreFont" and not character.isdecimal():
+            glyphs.append((len(pixels), 0, 0, 0, 0, 0)) # Only for numbers
+            continue
         advance = round(font.getlength(character))
         image = Image.new("L", (size * 3, ascent + descent + size))
         draw = ImageDraw.Draw(image)
@@ -60,10 +64,10 @@ def convert(name, path, size, weight, smooth):
         box = image.getbbox() or (size, size // 2, size, size // 2)
         width, height = box[2] - box[0], box[3] - box[1]
         glyphs.append((len(pixels), width, height, box[0] - size, box[1] - size // 2, advance))
-        # Two bits per pixel, starting with the lowest ones. Each character starts a new byte.
+        # Four bits per pixel, starting with the lowest ones. Each character starts a new byte.
         values = list(image.crop(box).getdata()) if width else []
-        for i in range(0, len(values), 4):
-            pixels.append(sum(value << 2 * j for j, value in enumerate(values[i:i + 4])))
+        for i in range(0, len(values), 2):
+            pixels.append(sum(value << 4 * j for j, value in enumerate(values[i:i + 2])))
     if len(pixels) > 0xffff:
         raise SystemExit(name + " is too large")
     print("%s: %d pixels high, %d bytes" % (name, ascent + descent, len(pixels) + 8 * len(glyphs)))

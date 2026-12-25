@@ -7,7 +7,7 @@
 #include "drivers/keyboard.h"
 #include "engine/overlay.h"
 #include "engine/sound.h"
-#include "engine/text.h"
+#include "engine/theme.h"
 #include "nes/nes.h"
 
 // Hold Select this long to return to the menu
@@ -143,8 +143,9 @@ void NesScreen::draw(Display *display) {
     // The emulator draws the picture, so this only removes the old battery icon next to it
     display->clear(BLACKCOLOR);
     if(this->errorText != NULL) {
-        drawTextCentered(display, this->errorText, 100);
-        drawTextCentered(display, "Press Select to go back", 124);
+        drawTitle(display, "NES");
+        drawMessage(display, this->errorText);
+        drawKeyHints(display, {{"B", "Back"}});
     }
 }
 
@@ -154,7 +155,7 @@ static const uint8_t buttonBits[KEY_COUNT] = {NES_UP, NES_DOWN, NES_LEFT, NES_RI
 
 void NesScreen::keyPressed(uint8_t key) {
     this->buttons |= buttonBits[key];
-    if(key == KEY_SELECT && this->errorText != NULL)
+    if((key == KEY_SELECT || key == KEY_B) && this->errorText != NULL)
         this->returnCallBack(this->screenId, this->option);
 }
 

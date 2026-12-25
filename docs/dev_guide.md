@@ -65,7 +65,7 @@ All games are written in Python, see [Writing a game in Python](python_api.md). 
 1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`. If it has [pictures](python_api.md#pictures), add its `.pic` file there as well.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
 3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
-4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. It is scaled down to 48x48. The sheet is full with twelve icons, so increase its size in `SHEETS`.
+4. Add the icon as a function in `tools/models.py`, which builds it from cubes. Then write its OBJ file and render it, see [below](#icons-and-logos), and list it at the end of `menuSpriteList` in `tools/sprite.py`. The sheets are full with twelve icons, so increase the sizes of `menuSprite` and `largeSprite` in `SHEETS`.
 5. Add its rules and a player to `firmware/tests/python_test.cpp`.
 
 Built-in games run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
@@ -80,9 +80,21 @@ python tools/sprite.py             # all sheets, or name the ones you need
 python tools/pictures.py python/ninja_frog.pictures
 ```
 
+### Icons and logos
+
+`tools/models.py` builds them from cubes and writes OBJ files to `assets/models`. `tools/render_models.py` renders those with Blender, all with the same camera, tones and black outline. The menu needs each icon in 48x48 and in 96x96 (`-large`):
+
+```bash
+python tools/models.py doom
+blender -b -P tools/render_models.py -- --output assets/sprites/menu doom
+python tools/sprite.py
+```
+
+An OBJ file can also be changed in Blender, but `models.py` overwrites it when it runs for that model.
+
 ### Fonts
 
-`tools/font.py` converts the font files in `assets/fonts` to `fonts.h`, with smooth edges in four steps. To try another font in the menus, run it with `--smooth file.ttf`. The functions for drawing text are in `firmware/src/engine/font.h`, and the colors and panels of the menus in `firmware/src/engine/theme.h`.
+`tools/font.py` converts the font files in `assets/fonts` to `fonts.h`, with smooth edges in 16 steps. To try another font in the menus, run it with `--smooth file.ttf`. The functions for drawing text are in `firmware/src/engine/font.h`, and the colors and panels of the menus in `firmware/src/engine/theme.h`.
 
 The older font *alphanumfont.h* has no generator script and is maintained by hand.
 

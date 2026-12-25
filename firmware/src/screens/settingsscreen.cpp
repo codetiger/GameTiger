@@ -37,12 +37,12 @@ void SettingsScreen::draw(Display *display) {
     drawTitle(display, "Settings");
     const char *resetText[] = {"", "Erase all?", "Erased"};
     this->drawRow(display, VOLUME, "Volume", "");
-    for (int i = 0; i < MAX_VOLUME; i++) {
-        // One bar for each step, getting higher
-        const int height = 3 + i;
-        const Color color = i < this->settings.volume ? THEME_HIGHLIGHT : THEME_DIM;
-        display->fillRect(Rect2(DISPLAY_WIDTH - 20 - (MAX_VOLUME - i) * 8, CONTENT_TOP + 19 - height, 6, height), color);
-    }
+    const int WIDTH = 100, left = DISPLAY_WIDTH - 20 - WIDTH, middle = CONTENT_TOP + ROW_HEIGHT / 2;
+    const bool isSelected = this->selectedRow == VOLUME;
+    const int filled = (WIDTH - 12) * this->settings.volume / MAX_VOLUME;
+    fillRoundRect(display, Rect2(left, middle - 3, WIDTH, 6), 3, isSelected ? Color(196, 138, 30) : THEME_PANEL);
+    fillRoundRect(display, Rect2(left, middle - 3, filled + 6, 6), 3, isSelected ? THEME_INK : THEME_HIGHLIGHT);
+    fillRoundRect(display, Rect2(left + filled, middle - 6, 12, 12), 6, isSelected ? THEME_INK : THEME_TEXT);
     this->drawRow(display, MUSIC, "Music", this->settings.music ? "On" : "Off");
     this->drawRow(display, USB_STORAGE, "USB storage", "");
     this->drawRow(display, RESET, "Reset high scores", resetText[this->resetState]);
@@ -76,8 +76,8 @@ void SettingsScreen::drawRow(Display *display, int row, const char *label, const
     const int y = CONTENT_TOP + row * ROW_HEIGHT;
     if(isSelected)
         drawPanel(display, Rect2(8, y, DISPLAY_WIDTH - 16, ROW_HEIGHT), 7, true);
-    drawText(display, normalFont, label, 18, y + 1, isSelected ? THEME_TEXT : THEME_DIM);
-    drawText(display, normalFont, value, DISPLAY_WIDTH - 20, y + 1, THEME_HIGHLIGHT, Align::RIGHT);
+    drawText(display, normalFont, label, 18, y + 1, isSelected ? THEME_INK : THEME_DIM);
+    drawText(display, normalFont, value, DISPLAY_WIDTH - 20, y + 1, isSelected ? THEME_INK : THEME_HIGHLIGHT, Align::RIGHT);
 }
 
 // Two columns with two values each

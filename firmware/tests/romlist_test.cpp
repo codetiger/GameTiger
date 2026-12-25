@@ -755,6 +755,7 @@ static void testNes() {
         screen.update(17);
     }
     CHECK(strcmp(nesScreen(screen)->errorText, "The game has crashed") == 0 && !display.hasPicture());
+    show(screen, "crash");
     press(screen, KEY_SELECT);
     screen.update(17);
     CHECK(screen.state == RomListScreen::LIST && exits == 0);

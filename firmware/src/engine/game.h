@@ -97,7 +97,6 @@ protected:
     // Ends the round, saves the high score and plays a sound. The text must stay
     // valid, so pass a fixed one.
     void gameOver(const char *text = "Game Over", const SoundEffect &sound = SOUND_LOSE);
-    void gameWon(const char *text = "You won") { this->gameOver(text, SOUND_WIN); }
     bool isPlaying() const { return this->state == State::PLAYING; }
     bool isPaused() const { return this->state == State::PAUSED; }
 
@@ -121,7 +120,6 @@ protected:
     }
 
     // The score starts at 0 in each round
-    void addScore(uint32_t points) { this->currentScore += points; }
     void setScore(uint32_t score) { this->currentScore = score; }
     uint32_t score() const { return this->currentScore; }
     // Best score, including the current round

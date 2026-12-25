@@ -14,7 +14,7 @@ struct Glyph {
     uint8_t advance; // Distance to the next character
 };
 
-// Fonts with smooth edges: each pixel has two bits for how much of it is covered.
+// Fonts with smooth edges: each pixel has four bits for how much of it is covered.
 // tools/font.py creates them.
 struct Font {
     uint8_t height; // Of a line
@@ -23,6 +23,7 @@ struct Font {
 };
 
 extern const Font smallFont, normalFont, largeFont;
+extern const Font scoreFont; // Only has digits
 extern const Font pixelFont; // Has hard edges, and looks good when it is scaled
 
 enum class Align { LEFT, CENTER, RIGHT };

@@ -60,8 +60,8 @@ void AboutScreen::draw(Display *display) {
         y += SECTION_GAP;
     }
     // Over the text that leaves the space between the bars
-    display->fillRect(Rect2(0, 0, DISPLAY_WIDTH, CONTENT_TOP), THEME_BAR);
-    drawText(display, normalFont, "About", 10, 3, THEME_TEXT);
+    display->fillRect(Rect2(0, 0, DISPLAY_WIDTH, CONTENT_TOP), THEME_BACKGROUND);
+    drawText(display, normalFont, "About", 12, 3, THEME_TEXT);
     drawKeyHints(display, {{"B", "Back"}, {"Up / Down", "Move"}});
 }
 

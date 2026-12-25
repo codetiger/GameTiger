@@ -1,8 +1,8 @@
 <p align="center">
-    <img src="docs/images/tiger.png" width="200">
+    <img src="docs/images/tiger.png" alt="Tiger" width="200">
 </p>
 <p align="center">
-    <img src="docs/images/gametiger.png" width="300"></p>
+    <img src="docs/images/gametiger.png" alt="GameTiger" width="300"></p>
 </p>
 
 ## About GameTiger Console

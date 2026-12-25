@@ -68,8 +68,6 @@ public:
     void clear(Color c) { this->frameBuffer.clear(c); }
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255) { this->frameBuffer.fillRect(rect, c, alpha); }
     void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255) { this->frameBuffer.setPixel(pos, c, alpha); }
-    void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255) { this->frameBuffer.hLine(pos, width, c, alpha); }
-    void vLine(Vec2 pos, int height, const Color &c, uint8_t alpha = 255) { this->frameBuffer.vLine(pos, height, c, alpha); }
     void rect(Rect2 rect, const Color &c, uint8_t alpha = 255) { this->frameBuffer.rect(rect, c, alpha); }
 
     // Saves the screen as a picture in PPM format
