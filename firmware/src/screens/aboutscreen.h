@@ -19,12 +19,12 @@ private:
         {"Design and code", "Harishankar Narayanan"},
         {"Testing", "Mithila Muralidharan", "Naethraa H M", "Prajan H M"},
         {"Hardware", "Custom RP2040 board, 8 MB flash", "2 inch LCD, 320 x 240", "microSD card, speaker, USB-C", "Li-ion battery with charger"},
-        {"Game Boy", "Walnut-CGB by Mr. Paul", "Peanut-GB by Mahyar Koshkouei", "SameBoy by Lior Halphon"},
+        {"Game Boy", "Walnut-CGB by Mr. Paul"},
         {"Software", "Raspberry Pi Pico SDK, TinyUSB", "MicroPython by Damien P. George", "FatFs by ChaN"},
         {"Art and fonts", "Ninja Frog: Pixel Frog", "Nunito, Press Start 2P"},
-        {"Doom", "A separate program", "rp2040-doom by Graham Sanderson", "Doom by id Software"},
+        {"Doom", "rp2040-doom by Graham Sanderson", "Doom by id Software"},
         {"Open source", "MIT License", "github.com/codetiger/GameTiger"},
-        {"Thank You", "Remember that you are not alone"},
+        {"Thank You", "Remember that you are not alone", "There are others going through the same thing", "By Adam Levine"},
     };
 
     static int getTextHeight();
