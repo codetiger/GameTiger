@@ -164,3 +164,21 @@ Given a folder, they also save screenshots and sounds there:
 ```bash
 firmware/tests/run.sh screenshots
 ```
+
+### Checking on an emulated chip
+
+`tools/emulator` runs the real binaries on [rp2040js](https://github.com/wokwi/rp2040js), and finds problems that the tests cannot, such as code that is too slow. It needs Node.js and `arm-none-eabi-nm`. `npm ci` also downloads the boot ROM of the chip.
+
+```bash
+cd tools/emulator
+npm ci
+# The firmware, without sound
+QUIET=1 npx tsx firmware.ts ../../build/GameTiger.uf2 ../../build/GameTiger.elf out "1:splash,1.1:+A,1.2:-A,1.6:home" 50
+# Doom, with both cores, the flash cache and the speed of the display
+D=../../apps/doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_tiny.bin $D/out/src/doom_tiny.elf out "0.6:+S,0.7:-S,0.9:menu" 50
+python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
+```
+
+The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended.
+
+There is no SD card, and the speeds are estimates. One second of Doom takes about 12 seconds.

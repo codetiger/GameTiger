@@ -63,3 +63,8 @@ python/*.sav
 python/*.dat
 # Packed by tools/pictures.py
 python/*.game
+
+# Tool that runs the firmware on an emulated chip
+tools/emulator/bootrom.ts
+tools/emulator/node_modules/
+tools/emulator/out/

@@ -1,0 +1,12 @@
+{
+  "name": "gametiger-emulator",
+  "private": true,
+  "description": "Runs the firmware and separate programs on an emulated RP2040",
+  "scripts": {
+    "postinstall": "curl -sSfL https://raw.githubusercontent.com/wokwi/rp2040js/v1.4.4/demo/bootrom.ts -o bootrom.ts"
+  },
+  "dependencies": {
+    "rp2040js": "^1.4.4",
+    "tsx": "^4.23.16"
+  }
+}
