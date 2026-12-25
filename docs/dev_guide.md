@@ -63,7 +63,7 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 1. Create a class derived from `Game` in `firmware/src/screens`. Source files in this folder are built automatically.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
 3. Add an entry with the id, name, icon index and options to `firmware/src/screens/registry.cpp`. During development, it can use the icon of another game.
-4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet is full with nine icons, so increase its size in `SHEETS`.
+4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. The sheet has space for twelve icons.
 5. Add the game to the [tests](game_api.md#testing-on-a-computer).
 
 ## Regenerating sprites and levels
@@ -101,6 +101,12 @@ Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top
 Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 
 The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`. What is special about Game Boy files is in `firmware/src/screens/gameboygames.cpp`. To add another kind of game, write a similar file and add it to `registry.cpp`.
+
+### Python games
+
+[Writing a game in Python](python_api.md) describes these for players and game authors. They use the same list and copy as Game Boy games, so the script is read from the flash and does not take memory.
+
+`firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
 ## Running the tests
 

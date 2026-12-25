@@ -56,6 +56,16 @@ PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party \
     -c tests/romlist_test.cpp -o "$BUILD/romlist_test.o" &
 PIDS="$PIDS $!"
+${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party \
+    -c tests/python_test.cpp -o "$BUILD/python_test.o" &
+PIDS="$PIDS $!"
+# Without the sanitizers, as it searches the whole stack for objects
+mkdir "$BUILD/python"
+for part in 0 1 2 3; do
+    find "$PWD/third_party/micropython" "$PWD/src/python" -name "*.c" | awk "NR % 4 == $part" \
+        | (cd "$BUILD/python" && xargs ${CC:-cc} -O1 -g -w -I"$OLDPWD/src/python" -I"$OLDPWD/third_party/micropython" -c) &
+    PIDS="$PIDS $!"
+done
 for file in drivers/sdcard engine/storage; do
     ${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Isrc -Ithird_party -c src/$file.cpp -o "$BUILD/$(basename $file).o" &
     PIDS="$PIDS $!"
@@ -67,11 +77,15 @@ ${CXX:-c++} $FLAGS "$BUILD/usb_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BU
 PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS "$BUILD/storage_test.o" "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" -o "$BUILD/storage_test" &
 PIDS="$PIDS $!"
+${CXX:-c++} $FLAGS "$BUILD/python_test.o" "$BUILD"/python/*.o "$BUILD/sdcard.o" "$BUILD/storage.o" "$BUILD/ff.o" "$BUILD/ffunicode.o" \
+    -o "$BUILD/python_test" &
+PIDS="$PIDS $!"
 wait_all $PIDS
 
 PIDS=""
 start storage "$BUILD/storage_test"
 start romlist "$BUILD/romlist_test"
+start python "$BUILD/python_test" ../python
 for part in 0 1 2 3; do
     start "cardsave$part" "$BUILD/romlist_test" --power-cuts $part 4
 done
@@ -93,6 +107,7 @@ if [ -n "$1" ]; then
     "$BUILD/games_test" "$1"
     "$BUILD/screens_test" "$1"
     "$BUILD/romlist_test" "$1"
+    "$BUILD/python_test" ../python "$1"
     "$BUILD/usb_test" "$1"
     "$BUILD/sound_test" "$1"
 fi

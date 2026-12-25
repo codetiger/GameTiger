@@ -1,0 +1,135 @@
+# Writing a game in Python
+
+Games in Python run from the microSD card. You need a computer with a text editor, but no compiler, and nothing has to be flashed.
+
+1. Copy [`catch.py`](../python/catch.py) or [`snake.py`](../python/snake.py) to a folder called `python` on the card. Each game is one `.py` file, and its name is shown in the menu. *USB storage* in the settings shows the card as a drive on your computer.
+2. In the menu, choose *SD card* below *Python*, and then the game.
+3. Change the file, eject the drive, and start the game again.
+
+If a script has an error, the console shows its line and the reason.
+
+## A complete game
+
+```python
+from gametiger import *
+
+class Dodge(Game):
+    def on_start(self):
+        self.x = 150
+        self.rock_x = random_int(300)
+        self.rock_y = 0
+        self.set_tick_time(20)
+        self.wait_for_start()
+
+    def on_tick(self):
+        if self.is_held(KEY_LEFT):
+            self.x = max(self.x - 4, 0)
+        if self.is_held(KEY_RIGHT):
+            self.x = min(self.x + 4, WIDTH - 20)
+        self.rock_y += 4
+        if self.rock_y > 200 and abs(self.rock_x - self.x) < 20:
+            self.game_over()
+        elif self.rock_y > HEIGHT:
+            self.score += 1
+            self.rock_x = random_int(300)
+            self.rock_y = 0
+
+    def on_draw(self, screen):
+        screen.clear(0x101830)
+        screen.fill_rect(self.x, 220, 20, 20, 0xFFC800)
+        screen.fill_rect(self.rock_x, self.rock_y, 20, 20, 0xA0A0A0)
+        screen.text(self.score, 8, 8)
+
+run(Dodge)
+```
+
+The last line tells the console which class is the game.
+
+The system takes care of starting, pausing, trying again and leaving, of the high score, and of the texts and keys for all of this. Start pauses, and Select leaves the game. Select also stops a script that hangs: hold it until the list appears.
+
+## Functions of your class
+
+Only `on_start` and `on_draw` are required.
+
+| Function | Called |
+|---|---|
+| `on_start(self)` | At the start of each round. Set everything up here |
+| `on_draw(self, screen)` | On every frame. Draw the whole screen |
+| `on_tick(self)` | At the rate set with `set_tick_time`. Best for moving things |
+| `on_update(self, ms)` | On every frame, with the time since the last one |
+| `on_key(self, key)` | When a key is pressed |
+| `on_key_held(self, key)` | Again and again while a key is held |
+| `on_key_released(self, key)` | When a key is released |
+
+The keys are `KEY_UP`, `KEY_DOWN`, `KEY_LEFT`, `KEY_RIGHT`, `KEY_A` and `KEY_B`.
+
+## What `self` offers
+
+| | Purpose |
+|---|---|
+| `self.score` | The score, starting at 0 in each round. Change it as you like, for example with `self.score += 1` |
+| `self.high_score` | The best score, which is saved on the card. Read only |
+| `self.set_tick_time(ms)` | Time between calls of `on_tick` |
+| `self.wait_for_start()` | In `on_start`: shows "Press A to start" before the first round |
+| `self.is_held(key)` | Whether a key is held right now |
+| `self.set_key_repeat(delay_ms, interval_ms)` | When `on_key_held` is called |
+| `self.game_over()` | Ends the round. Takes a text of up to 31 letters and a sound, if you like |
+| `self.game_won()` | Ends the round with "You won", or your own text |
+| `self.pause()`, `self.is_playing()` | Pauses the game, and tells whether it is neither paused nor over |
+| `self.set_music(melody, bass)` | In `on_start`: plays music during the round, see [Sound](game_api.md#sound). The bass is optional |
+
+## Drawing
+
+The screen has 320 x 240 pixels (`WIDTH` and `HEIGHT`), and x and y start at the top left. Colors are written as `0xRRGGBB`. Positions can have a fraction, and be outside of the screen.
+
+| Function | Draws |
+|---|---|
+| `screen.clear(color)` | The whole screen in one color |
+| `screen.fill_rect(x, y, width, height, color)` | A filled rectangle |
+| `screen.rect(x, y, width, height, color)` | An outline |
+| `screen.pixel(x, y, color)` | One pixel |
+| `screen.text(text, x, y, scale)` | Text or a number. The scale is optional |
+| `screen.text_right(text, x, y, scale)` | The same, but ending at x |
+| `screen.text_center(text, y, scale)` | The same, in the middle of the screen |
+| `screen.image(image, x, y)` | An image |
+| `screen.images(image, places, x, y, step)` | The same image at many places |
+| `screen.tiles(images, cells, columns, x, y)` | A board made of images |
+
+The font has letters, digits, dots and dashes.
+
+**Images** are drawn with letters, and each letter stands for a color. Dots and spaces are transparent. Create images once, outside of the class, and not while the game runs:
+
+```python
+HEART = Image((
+    ".rr.rr.",
+    "rrrrrrr",
+    "rrrrrrr",
+    ".rrrrr.",
+    "..rrr..",
+    "...r...",
+), {"r": 0xE03030})
+```
+
+**Many things at once:** each call takes time, so draw many things with a single one.
+
+- `images` takes a list of places. With a step, the places count in cells: `screen.images(BLOCK, [(0, 0), (3, 1)], 10, 30, 8)` draws at 10, 30 and at 34, 38.
+- `tiles` takes a list of images and a board with the number of the image for each cell, row by row. `None` as image leaves the cell empty. A `bytearray` for the board saves memory.
+
+```python
+board = bytearray(10 * 20)
+board[3 + 5 * 10] = 1   # Column 3 in row 5
+screen.tiles((None, RED_BLOCK, BLUE_BLOCK), board, 10, 80, 20)
+```
+
+## Sounds and random numbers
+
+`play_sound(SOUND_PICKUP)` plays one of `SOUND_CLICK`, `SOUND_SELECT`, `SOUND_MOVE`, `SOUND_DROP`, `SOUND_PICKUP`, `SOUND_BONUS`, `SOUND_JUMP`, `SOUND_HIT`, `SOUND_EXPLOSION`, `SOUND_WIN` and `SOUND_LOSE`.
+
+`random_int(6)` returns 0 to 5.
+
+## Limits
+
+- **Memory:** a game has up to 48 KB for its variables, lists and images. Each pixel of an image takes 2 bytes. If this is not enough, the game ends with a `MemoryError`.
+- **Modules:** this is [MicroPython](https://micropython.org) with `math`, `array`, `collections` and `struct`, among others. A game cannot import other files, and cannot use the hardware directly.
+- **Deep recursion:** a function that calls itself more than about 20 levels deep ends with an error.
+- `print` writes to the USB serial port, which helps to find errors. The complete text of an error appears there too.

@@ -218,6 +218,7 @@ menuSpriteList = [
     ("menu/ninjafrog.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
     ("menu/settings.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
     ("menu/about.png", "menuItemFrames", 96, 96, 24, 0, 0, 0, 0),
+    ("menu/python.png", "menuItemFrames", 96, 96, 12, 0, 0, 0, 0),
 ]
 
 # name: (images, sheet width, sheet height, has indexed colors)
@@ -225,7 +226,7 @@ SHEETS = {
     "allGameAlphaSprite": (allGameAlphaSpriteList, 380, 380, True),
     "allGameSprite": (allGameSpriteList, 330, 256, False),
     "logoSprite": (logoSpriteList, 128, 128, True),
-    "menuSprite": (menuSpriteList, 288, 288, True),
+    "menuSprite": (menuSpriteList, 384, 288, True),
 }
 
 

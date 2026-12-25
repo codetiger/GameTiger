@@ -1,0 +1,455 @@
+#include "modgametiger.h"
+
+#include <math.h>
+#include <string.h>
+
+#include "py/binary.h"
+#include "py/builtin.h"
+#include "py/objstr.h"
+#include "py/runtime.h"
+#include "pygame.h"
+
+// Run tools/micropython.sh after adding a name (MP_QSTR_...) to this file
+
+MP_REGISTER_ROOT_POINTER(mp_obj_t gametiger_class);
+// Keeps the texts of the music in memory, as they are read while it plays: the
+// melody and bass of this round if the game has replaced them, and the latest ones
+MP_REGISTER_ROOT_POINTER(mp_obj_t gametiger_music[4]);
+
+// Positions can have a fraction, and be far outside of the screen
+static int getPosition(mp_obj_t value) {
+    const int LIMIT = 4000;
+    int position;
+    if(mp_obj_is_float(value)) {
+        mp_float_t number = mp_obj_get_float(value);
+        position = number > -LIMIT && number < LIMIT ? (int)MICROPY_FLOAT_C_FUN(floor)(number) : (number > 0 ? LIMIT : -LIMIT);
+    } else
+        position = mp_obj_get_int_truncated(value);
+    return position < -LIMIT ? -LIMIT : (position > LIMIT ? LIMIT : position);
+}
+
+static int getSize(mp_obj_t value) {
+    int size = getPosition(value);
+    return size < 0 ? 0 : size;
+}
+
+// Images
+
+typedef struct {
+    mp_obj_base_t base;
+    uint16_t width, height;
+    uint16_t pixels[];
+} GtImage;
+
+static const mp_obj_type_t imageType;
+
+// Image(rows, colors): each letter in the rows stands for a color of the dict. Dots
+// and spaces are transparent.
+static mp_obj_t imageMakeNew(const mp_obj_type_t *type, size_t count, size_t keywords, const mp_obj_t *args) {
+    mp_arg_check_num(count, keywords, 2, 2, false);
+    size_t height, width, length;
+    mp_obj_t *rows;
+    mp_obj_get_array(args[0], &height, &rows);
+    if(!mp_obj_is_type(args[1], &mp_type_dict))
+        mp_raise_TypeError(MP_ERROR_TEXT("Image needs a dict with the colors"));
+    if(height > 0)
+        mp_obj_str_get_data(rows[0], &width);
+    if(height == 0 || width == 0 || width > 320 || height > 240)
+        mp_raise_ValueError(MP_ERROR_TEXT("An image needs 1 to 320 columns and 1 to 240 rows"));
+    GtImage *image = mp_obj_malloc_var(GtImage, pixels, uint16_t, width * height, type);
+    image->width = width;
+    image->height = height;
+    uint16_t *pixel = image->pixels;
+    for (size_t y = 0; y < height; y++) {
+        const char *row = mp_obj_str_get_data(rows[y], &length);
+        if(length != width)
+            mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("Row %d of the image has %d letters, not %d"), (int)y + 1, (int)length, (int)width);
+        for (size_t x = 0; x < width; x++) {
+            if(row[x] == '.' || row[x] == ' ') {
+                *pixel++ = PG_TRANSPARENT;
+                continue;
+            }
+            mp_map_elem_t *color = mp_map_lookup(mp_obj_dict_get_map(args[1]), mp_obj_new_str(row + x, 1), MP_MAP_LOOKUP);
+            if(color == NULL)
+                mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("The image has no color for %c"), row[x]);
+            *pixel++ = pgColor(mp_obj_get_int(color->value));
+        }
+    }
+    return MP_OBJ_FROM_PTR(image);
+}
+
+static void imageAttr(mp_obj_t self, qstr name, mp_obj_t *result) {
+    GtImage *image = MP_OBJ_TO_PTR(self);
+    if(result[0] != MP_OBJ_NULL) // Only reading is possible
+        return;
+    if(name == MP_QSTR_width)
+        result[0] = MP_OBJ_NEW_SMALL_INT(image->width);
+    else if(name == MP_QSTR_height)
+        result[0] = MP_OBJ_NEW_SMALL_INT(image->height);
+}
+
+static MP_DEFINE_CONST_OBJ_TYPE(imageType, MP_QSTR_Image, MP_TYPE_FLAG_NONE, make_new, imageMakeNew, attr, imageAttr);
+
+static const GtImage *getImage(mp_obj_t value) {
+    if(!mp_obj_is_type(value, &imageType))
+        mp_raise_TypeError(MP_ERROR_TEXT("This needs an Image"));
+    return MP_OBJ_TO_PTR(value);
+}
+
+// The screen. The first argument of all functions is the screen itself.
+
+static void checkDraw(void) {
+    if(!pgCanDraw())
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("Draw only in on_draw"));
+}
+
+static mp_obj_t screenClear(mp_obj_t self, mp_obj_t color) {
+    checkDraw();
+    pgClear(mp_obj_get_int(color));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(screenClearObj, screenClear);
+
+static mp_obj_t screenFillRect(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    pgFillRect(getPosition(args[1]), getPosition(args[2]), getSize(args[3]), getSize(args[4]), mp_obj_get_int(args[5]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenFillRectObj, 6, 6, screenFillRect);
+
+static mp_obj_t screenRect(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    pgRect(getPosition(args[1]), getPosition(args[2]), getSize(args[3]), getSize(args[4]), mp_obj_get_int(args[5]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenRectObj, 6, 6, screenRect);
+
+static mp_obj_t screenPixel(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    pgFillRect(getPosition(args[1]), getPosition(args[2]), 1, 1, mp_obj_get_int(args[3]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenPixelObj, 4, 4, screenPixel);
+
+static void drawText(mp_obj_t text, int x, int y, mp_obj_t scaleValue, PgAlign align) {
+    checkDraw();
+    int scale = scaleValue == MP_OBJ_NULL ? 1 : mp_obj_get_int(scaleValue);
+    if(scale < 1 || scale > 8)
+        mp_raise_ValueError(MP_ERROR_TEXT("The scale of a text is 1 to 8"));
+    if(!mp_obj_is_str(text)) { // For example a number
+        vstr_t buffer;
+        mp_print_t print;
+        vstr_init_print(&buffer, 16, &print);
+        mp_obj_print_helper(&print, text, PRINT_STR);
+        text = mp_obj_new_str_from_vstr(&buffer);
+    }
+    size_t length;
+    const char *data = mp_obj_str_get_data(text, &length);
+    pgText(data, length, x, y, scale, align);
+}
+
+static mp_obj_t screenText(size_t count, const mp_obj_t *args) {
+    drawText(args[1], getPosition(args[2]), getPosition(args[3]), count > 4 ? args[4] : MP_OBJ_NULL, PG_LEFT);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextObj, 4, 5, screenText);
+
+static mp_obj_t screenTextRight(size_t count, const mp_obj_t *args) {
+    drawText(args[1], getPosition(args[2]), getPosition(args[3]), count > 4 ? args[4] : MP_OBJ_NULL, PG_RIGHT);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextRightObj, 4, 5, screenTextRight);
+
+static mp_obj_t screenTextCenter(size_t count, const mp_obj_t *args) {
+    drawText(args[1], 160, getPosition(args[2]), count > 3 ? args[3] : MP_OBJ_NULL, PG_CENTER);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTextCenterObj, 3, 4, screenTextCenter);
+
+static mp_obj_t screenImage(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const GtImage *image = getImage(args[1]);
+    pgImage(getPosition(args[2]), getPosition(args[3]), image->width, image->height, image->pixels);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenImageObj, 4, 4, screenImage);
+
+// images(image, places, x=0, y=0, step=1): draws the image at x + place[0] * step and
+// y + place[1] * step, for each of the places
+static mp_obj_t screenImages(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const GtImage *image = getImage(args[1]);
+    size_t placeCount, length;
+    mp_obj_t *places, *place;
+    mp_obj_get_array(args[2], &placeCount, &places);
+    const int x = count > 3 ? getPosition(args[3]) : 0, y = count > 4 ? getPosition(args[4]) : 0;
+    const int step = count > 5 ? getPosition(args[5]) : 1;
+    for (size_t i = 0; i < placeCount; i++) {
+        mp_obj_get_array(places[i], &length, &place);
+        if(length < 2)
+            mp_raise_ValueError(MP_ERROR_TEXT("Each place needs x and y"));
+        pgImage(x + getPosition(place[0]) * step, y + getPosition(place[1]) * step, image->width, image->height, image->pixels);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenImagesObj, 3, 6, screenImages);
+
+// tiles(images, cells, columns, x=0, y=0): draws a board. Each cell is the index of its
+// image, which can be None. All images need the same size.
+static mp_obj_t screenTiles(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    size_t imageCount, cellCount;
+    mp_obj_t *images, *items = NULL;
+    mp_obj_get_array(args[1], &imageCount, &images);
+    mp_buffer_info_t bytes;
+    if(mp_get_buffer(args[2], &bytes, MP_BUFFER_READ)) {
+        if(mp_binary_get_size('@', bytes.typecode, NULL) != 1)
+            mp_raise_TypeError(MP_ERROR_TEXT("The cells have to be a list or a bytearray"));
+        cellCount = bytes.len;
+    } else
+        mp_obj_get_array(args[2], &cellCount, &items);
+    const int columns = mp_obj_get_int(args[3]);
+    if(columns <= 0)
+        mp_raise_ValueError(MP_ERROR_TEXT("Tiles need at least one column"));
+    const int left = count > 4 ? getPosition(args[4]) : 0, top = count > 5 ? getPosition(args[5]) : 0;
+    int width = 0, height = 0;
+    for (size_t i = 0; i < imageCount; i++) {
+        if(images[i] == mp_const_none)
+            continue;
+        const GtImage *image = getImage(images[i]);
+        if(width > 0 && (width != image->width || height != image->height))
+            mp_raise_ValueError(MP_ERROR_TEXT("All tiles need the same size"));
+        width = image->width;
+        height = image->height;
+    }
+    int x = 0, y = top;
+    for (size_t i = 0; i < cellCount && y < 240; i++) {
+        const mp_int_t cell = items == NULL ? ((const uint8_t*)bytes.buf)[i] : mp_obj_get_int(items[i]);
+        if(cell < 0 || (size_t)cell >= imageCount)
+            mp_raise_msg_varg(&mp_type_IndexError, MP_ERROR_TEXT("There is no image for cell %d"), (int)cell);
+        if(images[cell] != mp_const_none) {
+            const GtImage *image = MP_OBJ_TO_PTR(images[cell]);
+            pgImage(left + x * width, y, width, height, image->pixels);
+        }
+        if(++x == columns) {
+            x = 0;
+            y += height;
+        }
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenTilesObj, 4, 6, screenTiles);
+
+static const mp_rom_map_elem_t screenTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_clear), MP_ROM_PTR(&screenClearObj)},
+    {MP_ROM_QSTR(MP_QSTR_fill_rect), MP_ROM_PTR(&screenFillRectObj)},
+    {MP_ROM_QSTR(MP_QSTR_rect), MP_ROM_PTR(&screenRectObj)},
+    {MP_ROM_QSTR(MP_QSTR_pixel), MP_ROM_PTR(&screenPixelObj)},
+    {MP_ROM_QSTR(MP_QSTR_text), MP_ROM_PTR(&screenTextObj)},
+    {MP_ROM_QSTR(MP_QSTR_text_right), MP_ROM_PTR(&screenTextRightObj)},
+    {MP_ROM_QSTR(MP_QSTR_text_center), MP_ROM_PTR(&screenTextCenterObj)},
+    {MP_ROM_QSTR(MP_QSTR_image), MP_ROM_PTR(&screenImageObj)},
+    {MP_ROM_QSTR(MP_QSTR_images), MP_ROM_PTR(&screenImagesObj)},
+    {MP_ROM_QSTR(MP_QSTR_tiles), MP_ROM_PTR(&screenTilesObj)},
+};
+static MP_DEFINE_CONST_DICT(screenDict, screenTable);
+static MP_DEFINE_CONST_OBJ_TYPE(screenType, MP_QSTR_Screen, MP_TYPE_FLAG_NONE, locals_dict, &screenDict);
+const mp_obj_base_t gtScreen = {&screenType};
+
+// The class Game. Built-in functions of a Python class do not get the object, but
+// there is only one game anyway.
+
+static mp_obj_t gameSetTickTime(mp_obj_t ms) {
+    int time = getPosition(ms);
+    if(time < 0)
+        mp_raise_ValueError(MP_ERROR_TEXT("The tick time cannot be negative"));
+    pgSetTickTime(time);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameSetTickTimeObj, gameSetTickTime);
+
+static mp_obj_t gameWaitForStart(void) {
+    pgWaitForStart();
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(gameWaitForStartObj, gameWaitForStart);
+
+static mp_obj_t gamePause(void) {
+    pgPause();
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(gamePauseObj, gamePause);
+
+static int getSound(mp_obj_t value) {
+    int sound = mp_obj_get_int(value);
+    if(sound < 0 || sound >= PG_SOUND_COUNT)
+        mp_raise_ValueError(MP_ERROR_TEXT("There is no such sound"));
+    return sound;
+}
+
+static mp_obj_t gameGameOver(size_t count, const mp_obj_t *args) {
+    size_t length = 9;
+    const char *text = count > 0 ? mp_obj_str_get_data(args[0], &length) : "Game Over";
+    pgGameOver(text, length, count > 1 ? getSound(args[1]) : PG_SOUND_LOSE);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameGameOverObj, 0, 2, gameGameOver);
+
+static mp_obj_t gameGameWon(size_t count, const mp_obj_t *args) {
+    size_t length = 7;
+    const char *text = count > 0 ? mp_obj_str_get_data(args[0], &length) : "You won";
+    pgGameOver(text, length, PG_SOUND_WIN);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameGameWonObj, 0, 1, gameGameWon);
+
+static mp_obj_t gameIsPlaying(void) {
+    return mp_obj_new_bool(pgIsPlaying());
+}
+static MP_DEFINE_CONST_FUN_OBJ_0(gameIsPlayingObj, gameIsPlaying);
+
+static mp_obj_t gameIsHeld(mp_obj_t key) {
+    int number = mp_obj_get_int(key);
+    return mp_obj_new_bool(number >= 0 && number < 8 && pgIsHeld(number));
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameIsHeldObj, gameIsHeld);
+
+static mp_obj_t gameSetKeyRepeat(mp_obj_t delay, mp_obj_t interval) {
+    pgSetKeyRepeat(getSize(delay), getSize(interval));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(gameSetKeyRepeatObj, gameSetKeyRepeat);
+
+static mp_obj_t gameSetMusic(size_t count, const mp_obj_t *args) {
+    const char *melody = mp_obj_str_get_str(args[0]);
+    const char *bass = count > 1 && args[1] != mp_const_none ? mp_obj_str_get_str(args[1]) : NULL;
+    // The music of this round goes on until the next one starts
+    mp_obj_t *music = MP_STATE_VM(gametiger_music);
+    if(music[0] == MP_OBJ_NULL) {
+        music[0] = music[2];
+        music[1] = music[3];
+    }
+    music[2] = args[0];
+    music[3] = bass != NULL ? args[1] : MP_OBJ_NULL;
+    pgSetMusic(melody, bass);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameSetMusicObj, 1, 2, gameSetMusic);
+
+static mp_obj_t gameGetScore(mp_obj_t self) {
+    return mp_obj_new_int(pgScore());
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameGetScoreObj, gameGetScore);
+
+static mp_obj_t gameSetScore(mp_obj_t self, mp_obj_t score) {
+    int value = mp_obj_get_int(score);
+    pgSetScore(value < 0 ? 0 : value);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(gameSetScoreObj, gameSetScore);
+
+static mp_obj_t gameGetHighScore(mp_obj_t self) {
+    return mp_obj_new_int(pgHighScore());
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameGetHighScoreObj, gameGetHighScore);
+
+static const mp_rom_map_elem_t gameTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_set_tick_time), MP_ROM_PTR(&gameSetTickTimeObj)},
+    {MP_ROM_QSTR(MP_QSTR_wait_for_start), MP_ROM_PTR(&gameWaitForStartObj)},
+    {MP_ROM_QSTR(MP_QSTR_pause), MP_ROM_PTR(&gamePauseObj)},
+    {MP_ROM_QSTR(MP_QSTR_game_over), MP_ROM_PTR(&gameGameOverObj)},
+    {MP_ROM_QSTR(MP_QSTR_game_won), MP_ROM_PTR(&gameGameWonObj)},
+    {MP_ROM_QSTR(MP_QSTR_is_playing), MP_ROM_PTR(&gameIsPlayingObj)},
+    {MP_ROM_QSTR(MP_QSTR_is_held), MP_ROM_PTR(&gameIsHeldObj)},
+    {MP_ROM_QSTR(MP_QSTR_set_key_repeat), MP_ROM_PTR(&gameSetKeyRepeatObj)},
+    {MP_ROM_QSTR(MP_QSTR_set_music), MP_ROM_PTR(&gameSetMusicObj)},
+};
+static MP_DEFINE_CONST_DICT(gameDict, gameTable);
+
+void gtRoundStarted(void) {
+    MP_STATE_VM(gametiger_music)[0] = MP_STATE_VM(gametiger_music)[1] = MP_OBJ_NULL;
+}
+
+// The module
+
+static mp_obj_t gtRun(mp_obj_t type) {
+    if(!mp_obj_is_type(type, &mp_type_type))
+        mp_raise_TypeError(MP_ERROR_TEXT("run needs the name of your class, without brackets"));
+    MP_STATE_VM(gametiger_class) = type;
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gtRunObj, gtRun);
+
+static mp_obj_t gtPlaySound(mp_obj_t sound) {
+    pgPlaySound(getSound(sound));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gtPlaySoundObj, gtPlaySound);
+
+static mp_obj_t gtRandomInt(mp_obj_t count) {
+    int limit = mp_obj_get_int(count);
+    if(limit <= 0)
+        mp_raise_ValueError(MP_ERROR_TEXT("random_int needs a number above 0"));
+    return mp_obj_new_int(pgRandom(limit));
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gtRandomIntObj, gtRandomInt);
+
+static const mp_rom_map_elem_t moduleTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_Image), MP_ROM_PTR(&imageType)},
+    {MP_ROM_QSTR(MP_QSTR_run), MP_ROM_PTR(&gtRunObj)},
+    {MP_ROM_QSTR(MP_QSTR_play_sound), MP_ROM_PTR(&gtPlaySoundObj)},
+    {MP_ROM_QSTR(MP_QSTR_random_int), MP_ROM_PTR(&gtRandomIntObj)},
+    {MP_ROM_QSTR(MP_QSTR_WIDTH), MP_ROM_INT(320)},
+    {MP_ROM_QSTR(MP_QSTR_HEIGHT), MP_ROM_INT(240)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_UP), MP_ROM_INT(0)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_DOWN), MP_ROM_INT(1)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_LEFT), MP_ROM_INT(2)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_RIGHT), MP_ROM_INT(3)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_A), MP_ROM_INT(4)},
+    {MP_ROM_QSTR(MP_QSTR_KEY_B), MP_ROM_INT(5)},
+    // In the order of the list in pythonscreen.cpp
+    {MP_ROM_QSTR(MP_QSTR_SOUND_CLICK), MP_ROM_INT(0)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_SELECT), MP_ROM_INT(1)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_MOVE), MP_ROM_INT(2)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_DROP), MP_ROM_INT(3)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_PICKUP), MP_ROM_INT(4)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_BONUS), MP_ROM_INT(5)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_JUMP), MP_ROM_INT(6)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_HIT), MP_ROM_INT(7)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_EXPLOSION), MP_ROM_INT(8)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_WIN), MP_ROM_INT(PG_SOUND_WIN)},
+    {MP_ROM_QSTR(MP_QSTR_SOUND_LOSE), MP_ROM_INT(PG_SOUND_LOSE)},
+};
+static MP_DEFINE_CONST_DICT(moduleDict, moduleTable);
+
+static mp_obj_t newProperty(mp_const_obj_t getter, mp_const_obj_t setter) {
+    mp_obj_t functions[] = {(mp_obj_t)getter, (mp_obj_t)setter};
+    return mp_call_function_n_kw(MP_OBJ_FROM_PTR(&mp_type_property), setter == NULL ? 1 : 2, 0, functions);
+}
+
+// Not mp_obj_dict_copy, as a copy of a fixed dict cannot grow
+static mp_obj_t copyDict(const mp_obj_dict_t *source) {
+    mp_obj_t copy = mp_obj_new_dict(source->map.used + 2);
+    for (size_t i = 0; i < source->map.used; i++)
+        mp_obj_dict_store(copy, source->map.table[i].key, source->map.table[i].value);
+    return copy;
+}
+
+void gtInit(void) {
+    MP_STATE_VM(gametiger_class) = MP_OBJ_NULL;
+    for (int i = 0; i < 4; i++)
+        MP_STATE_VM(gametiger_music)[i] = MP_OBJ_NULL;
+
+    // An ordinary Python class, so that games can have their own __init__ without
+    // calling the one of Game
+    mp_obj_t members = copyDict(&gameDict);
+    mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_score), newProperty(MP_OBJ_FROM_PTR(&gameGetScoreObj), MP_OBJ_FROM_PTR(&gameSetScoreObj)));
+    mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_high_score), newProperty(MP_OBJ_FROM_PTR(&gameGetHighScoreObj), NULL));
+    mp_obj_t type[] = {MP_OBJ_NEW_QSTR(MP_QSTR_Game), mp_const_empty_tuple, members};
+
+    mp_obj_t globals = copyDict(&moduleDict);
+    mp_obj_dict_store(globals, MP_OBJ_NEW_QSTR(MP_QSTR_Game), mp_call_function_n_kw(MP_OBJ_FROM_PTR(&mp_type_type), 3, 0, type));
+    mp_obj_module_t *module = mp_obj_malloc(mp_obj_module_t, &mp_type_module);
+    module->globals = MP_OBJ_TO_PTR(globals);
+    mp_obj_dict_store(MP_OBJ_FROM_PTR(&MP_STATE_VM(mp_loaded_modules_dict)), MP_OBJ_NEW_QSTR(MP_QSTR_gametiger), MP_OBJ_FROM_PTR(module));
+}

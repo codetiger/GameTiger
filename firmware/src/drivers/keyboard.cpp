@@ -4,6 +4,12 @@
 
 #include "hardware/gpio.h"
 
+static const uint8_t pinId[KEY_COUNT] = {KEY_UP_PIN, KEY_DOWN_PIN, KEY_LEFT_PIN, KEY_RIGHT_PIN, KEY_A_PIN, KEY_B_PIN, KEY_START_PIN, KEY_SELECT_PIN};
+
+bool isKeyDown(uint8_t key) {
+    return !gpio_get(pinId[key]);
+}
+
 KeyBoard::KeyBoard() {
     printf("[Keyboard] driver loading...\n");
     for (uint8_t i = 0; i < KEY_COUNT; i++)
@@ -27,7 +33,7 @@ void KeyBoard::checkKeyState(Screen *screen) {
         this->lastRepeat = getTime();
 
     for (uint8_t i = 0; i < KEY_COUNT; i++) {
-        bool keyState = !gpio_get(pinId[i]);
+        bool keyState = isKeyDown(i);
         if (this->prevKeyState[i] != keyState) {
             if (keyState) {
                 screen->keyPressed(i);

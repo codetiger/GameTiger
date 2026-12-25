@@ -61,6 +61,8 @@ Hardware V1:
 If you're looking to contribute to the project by developing your own games for the GameTiger console, please refer to our developer guide for detailed instructions.
 [Developer's Guide](docs/dev_guide.md)
 
+The easiest way to start is a game in Python, which runs from the microSD card: [Writing a game in Python](docs/python_api.md)
+
 ## To Do
 * Add more games
 * Settings screen for display brightness and sleep time

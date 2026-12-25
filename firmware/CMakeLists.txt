@@ -63,6 +63,8 @@ add_executable(${PROJECT_NAME}
     src/engine/tilemap.cpp
     src/engine/level.cpp
     ${SCREEN_SOURCES}
+    src/python/modgametiger.c
+    src/python/pyrunner.c
     src/main.cpp
 )
 
@@ -71,6 +73,12 @@ get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
 set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
 
 target_sources(${PROJECT_NAME} PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+
+file(GLOB_RECURSE PYTHON_SOURCES ${CMAKE_CURRENT_LIST_DIR}/third_party/micropython/*.c)
+target_sources(${PROJECT_NAME} PRIVATE ${PYTHON_SOURCES})
+set_source_files_properties(${PYTHON_SOURCES} PROPERTIES COMPILE_OPTIONS "-Os;-w")
+set_property(SOURCE ${PYTHON_SOURCES} src/python/modgametiger.c src/python/pyrunner.c
+    PROPERTY INCLUDE_DIRECTORIES ${CMAKE_CURRENT_LIST_DIR}/src/python ${CMAKE_CURRENT_LIST_DIR}/third_party/micropython)
 
 pico_sdk_init()
 
