@@ -14,8 +14,10 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 | Raspberry Pi Pico SDK 2.3.1. It is downloaded for building and part of the firmware. Only its import script and a board header are here | `pico_sdk_import.cmake`, `firmware/boards` | BSD-3-Clause, https://github.com/raspberrypi/pico-sdk |
 | TinyUSB by Ha Thach and others, which comes with the Pico SDK and is part of the firmware | Not here | MIT, https://github.com/hathach/tinyusb |
 | Ninja Frog art from *Pixel Adventure* and *Pixel Adventure 2* by Pixel Frog | `assets/sprites/ninjafrog`, `assets/levels`, `python/ninja_frog.pic` | CC0 1.0, see https://pixelfrog-assets.itch.io/pixel-adventure-1 and https://pixelfrog-assets.itch.io/pixel-adventure-2 |
+| *Big Buck Bunny*, © 2008 Blender Foundation: a few seconds, converted to a GIF file | `docs/images/big-buck-bunny.gif` | CC BY 3.0, https://peach.blender.org |
 
 The following were also taken from elsewhere, and their license has not been recorded here yet:
 
 - Matrix Rain Game Boy ROM in `firmware/tests/gbgames`, only used by the tests
+- A few seconds of the *Bad Apple!!* shadow animation by Anira, with characters of *Touhou Project* by ZUN, in `docs/images/bad-apple.gif`
 - Vendor symbols, footprints and 3D models in `hardware/pcb/parts`

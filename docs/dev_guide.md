@@ -143,17 +143,19 @@ The older font *alphanumfont.h* has no generator script and is maintained by han
 
 ### Recordings for the README
 
-`tools/record.py` records the menus and the games as GIF files in `docs/images`. Run it after changing how they look:
+`tools/record.py` records the menus, the games, Doom and two videos as GIF files in `docs/images`. Run it after changing how they look:
 
 ```bash
-python tools/record.py                    # All of them, which takes about a minute
+python tools/record.py --videos folder    # All of them. Doom takes several minutes.
 python tools/record.py menu 2048          # Only some
 python tools/record.py python/catch.py --from 2 --to 8 --output /tmp
 ```
 
 It needs `tools/requirements.txt`, and SDL2 for the [simulator](python_api.md), which runs the games. The computer players in `tools/players` press the keys: each file replaces the last line of the game with the same name. Which part of a game to record is in `GAMES` in the script.
 
-The menus come from the firmware in the folder `build`, which runs on an [emulated chip](#checking-on-an-emulated-chip). So build it first, and run `npm ci` in `tools/emulator`.
+The menus come from the firmware in the folder `build`, which runs on an [emulated chip](#checking-on-an-emulated-chip). So build it first, and run `npm ci` in `tools/emulator`. Doom runs there as well, from `apps/doom/build`, and shows its own demo.
+
+The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` unpacks them with the decoder of the firmware.
 
 ## Saved data
 

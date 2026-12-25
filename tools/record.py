@@ -6,6 +6,8 @@ Usage: record.py [name ...]    (default: all of them)
 The games run in the simulator, see tools/simulator.sh. A computer player from
 tools/players presses the keys. A game without one only runs by itself. The menus
 come from the real firmware in the folder build, on the emulated chip in tools/emulator.
+So does Doom, from apps/doom/build, which plays its own demo. The videos are not part of the
+repository: --videos is the folder with the files that tools/video.py made.
 """
 import argparse
 import os
@@ -35,9 +37,17 @@ GAMES = {
     "ninja-frog": ("ninja_frog.py", 1, 0, 12, 1),
     "tic-tac-toe": ("tic_tac_toe.py", 1, 0, 10.5, 3),
 }
+# name: (file, first and last second, pictures per second). Busy pictures make large files.
+VIDEOS = {
+    "bad-apple": ("bad_apple.gtv", 52, 60, 25),
+    "big-buck-bunny": ("big_buck_bunny.gtv", 108, 114, 12.5),
+}
+DOOM_SECONDS = (4.5, 14) # The end of the title, and then its own demo
 # When keys are pressed. The start screen comes first, then all of the home screen.
 MENU_SECONDS = 9
 MENU_KEYS = ",".join(f"{2.9 + i * .8:.2f}:+R,{2.96 + i * .8:.2f}:-R" for i in range(7)) + f",{MENU_SECONDS}:end"
+
+OTHERS = ["menu", "doom", *VIDEOS]
 
 
 def readFrames(path):
@@ -45,7 +55,7 @@ def readFrames(path):
     size = SIZE[0] * SIZE[1] * 3
     return [Image.frombytes("RGB", SIZE, data[i:i + size]) for i in range(0, len(data) - size + 1, size)]
 
-def saveGif(frames, path):
+def saveGif(frames, path, fps=FPS):
     # The same colors for all pictures, so that only changed pixels need space
     samples = frames[::max(len(frames) // 24, 1)]
     sheet = Image.new("RGB", (SIZE[0], SIZE[1] * len(samples)))
@@ -53,8 +63,8 @@ def saveGif(frames, path):
         sheet.paste(frame, (0, i * SIZE[1]))
     palette = sheet.quantize(255, method=Image.Quantize.MEDIANCUT, kmeans=1)
     frames = [frame.quantize(palette=palette, dither=Image.Dither.NONE) for frame in frames]
-    frames[0].save(path, save_all=True, append_images=frames[1:], duration=1000 // FPS, loop=0, optimize=False)
-    print(f"{path}: {len(frames) / FPS:.0f} seconds, {path.stat().st_size / 1e6:.1f} MB")
+    frames[0].save(path, save_all=True, append_images=frames[1:], duration=round(1000 / fps), loop=0, optimize=False)
+    print(f"{path}: {len(frames) / fps:.0f} seconds, {path.stat().st_size / 1e6:.1f} MB")
 
 def recordGame(script, level, start, end, seed, output):
     with tempfile.TemporaryDirectory() as folder:
@@ -84,6 +94,26 @@ def recordMenu(output):
             cwd=EMULATOR_DIR, env={**os.environ, "RECORD": str(raw), "QUIET": "1"})
         saveGif(readFrames(raw)[2:], output) # The display is not set up before
 
+def recordDoom(output):
+    build = ROOT_DIR / "apps" / "doom" / "build"
+    program = build / "out" / "src" / "doom_tiny"
+    if not (build / "doom.tiger").exists() or not (EMULATOR_DIR / "node_modules").exists():
+        sys.exit("Doom needs apps/doom/build.sh, and `npm ci` in tools/emulator")
+    start, end = DOOM_SECONDS
+    with tempfile.TemporaryDirectory() as folder:
+        raw = Path(folder) / "frames.raw"
+        run(["npx", "tsx", "program.ts", program.with_suffix(".bin"), program.with_suffix(".elf"), folder, f"{end}:end", 900],
+            cwd=EMULATOR_DIR, env={**os.environ, "RECORD": str(raw), "FROM": str(start), "TIGER": str(build / "doom.tiger")})
+        saveGif(readFrames(raw), output)
+
+def recordVideo(path, start, end, fps, output):
+    with tempfile.TemporaryDirectory() as folder:
+        raw, program = Path(folder) / "frames.raw", Path(folder) / "video_frames"
+        source = ROOT_DIR / "firmware" / "src"
+        run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-I", source, ROOT_DIR / "tools" / "video_frames.cpp", source / "engine" / "video.cpp", "-o", program])
+        run([program, path, raw, start, end, fps])
+        saveGif(readFrames(raw), output, fps)
+
 def run(command, **options):
     result = subprocess.run([str(part) for part in command], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **options)
     if result.returncode != 0:
@@ -91,24 +121,32 @@ def run(command, **options):
 
 def main():
     parser = argparse.ArgumentParser(description="Record the screens of the firmware as GIF files")
-    parser.add_argument("names", nargs="*", help="menu, " + ", ".join(GAMES) + ", or a script (default: all)")
+    parser.add_argument("names", nargs="*", help=", ".join(OTHERS + list(GAMES)) + ", or a script (default: all)")
     parser.add_argument("--from", dest="start", type=float, default=0, help="first second of a script")
     parser.add_argument("--to", dest="end", type=float, default=10, help="last second of a script")
     parser.add_argument("--level", type=int, default=1, help="level of a script")
     parser.add_argument("--seed", type=int, default=1, help="another number gives another game of a script")
+    parser.add_argument("--videos", type=Path, help="folder with " + " and ".join(video[0] for video in VIDEOS.values()))
     parser.add_argument("--output", type=Path, default=ROOT_DIR / "docs" / "images")
     args = parser.parse_args()
-    names = args.names or ["menu", *GAMES]
+    names = args.names or [name for name in [*OTHERS, *GAMES] if args.videos or name not in VIDEOS]
     for name in names:
-        if name != "menu" and name not in GAMES and not Path(name).is_file():
+        if name not in OTHERS and name not in GAMES and not Path(name).is_file():
             parser.error("unknown name: " + name)
+        if name in VIDEOS and not (args.videos and (args.videos / VIDEOS[name][0]).is_file()):
+            parser.error(f"--videos has to be the folder with {VIDEOS[name][0]}")
     args.output.mkdir(parents=True, exist_ok=True)
-    if names != ["menu"]:
+    if any(name not in OTHERS for name in names):
         run([ROOT_DIR / "tools" / "simulator.sh", "--build"])
 
     def record(name):
         if name == "menu":
             recordMenu(args.output / "menu.gif")
+        elif name == "doom":
+            recordDoom(args.output / "doom.gif")
+        elif name in VIDEOS:
+            file, *options = VIDEOS[name]
+            recordVideo(args.videos / file, *options, args.output / (name + ".gif"))
         elif name in GAMES:
             script, *options = GAMES[name]
             recordGame(ROOT_DIR / "python" / script, *options, args.output / (name + ".gif"))

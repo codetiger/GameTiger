@@ -59,7 +59,8 @@ const screen = new Uint16Array(320 * 240);
 let cmd = 0, args: number[] = [], win = [0, 319, 0, 239], px = 0, py = 0, frames = 0, frameTimes: number[] = [];
 const spi = mcu.spi[0]; let spiBusyTo = 0;
 const spiAlarm = clock.createAlarm(() => spi.completeTransmit(0));
-const pixel = (v: number) => { screen[py * 320 + px] = v; if (++px > win[1]) { px = win[0]; if (++py > win[3]) py = win[2]; } };
+const shown = new Uint16Array(screen); // The last picture that is complete
+const pixel = (v: number) => { screen[py * 320 + px] = v; if (++px > win[1]) { px = win[0]; if (++py > win[3]) { py = win[2]; shown.set(screen); } } };
 spi.onTransmit = (v: number) => {
   const dc = mcu.gpio[0].value === GPIOPinState.High, wide = (spi.dataBits ?? 8) === 16;
   if (!dc) { cmd = v & 0xff; args = []; if (cmd === 0x2c) { px = win[0]; py = win[2]; frames++; frameTimes.push(clock.nanos); } }
@@ -71,6 +72,14 @@ function shot(name: string) {
   const b = Buffer.alloc(320 * 240 * 3);
   screen.forEach((p, i) => { b[i * 3] = (p & 31) << 3; b[i * 3 + 1] = (p >> 5 & 63) << 2; b[i * 3 + 2] = (p >> 11) << 3; });
   fs.writeFileSync(`${out}/${name}.ppm`, Buffer.concat([Buffer.from('P6 320 240 255\n'), b]));
+}
+// RECORD=file saves the pixels of 25 pictures per second as red, green and blue, for tools/record.py. FROM is the first second.
+const recording = process.env.RECORD ? fs.openSync(process.env.RECORD, 'w') : -1, RECORD_NANOS = 40e6;
+let nextPicture = parseFloat(process.env.FROM || '0') * 1e9 + RECORD_NANOS;
+function record() {
+  const b = Buffer.alloc(320 * 240 * 3), wide = (v: number, bits: number) => v << (8 - bits) | v >> (2 * bits - 8);
+  shown.forEach((p, i) => { b[i * 3] = wide(p & 31, 5); b[i * 3 + 1] = wide(p >> 5 & 63, 6); b[i * 3 + 2] = wide(p >> 11, 5); });
+  fs.writeSync(recording, b);
 }
 const sound: number[] = []; const wantSound = !!process.env.SOUND;
 // Whole blocks for the display and the sound, which take as long as single transfers
@@ -127,6 +136,7 @@ let lastFrames = 0, lastTime = 0;
 while (steps.length && !stopped && !reset && Date.now() - wall < parseFloat(limit) * 1000) {
   if (flashBusyTo <= clock.nanos) run(0); if (started) run(1);
   slices++; clock.tick(SLICE * nanos);
+  if (recording >= 0 && clock.nanos >= nextPicture) { record(); nextPicture += RECORD_NANOS; }
   while (steps.length && clock.nanos >= steps[0].t) {
     const { a } = steps.shift()!;
     if (a[0] === '+' || a[0] === '-') mcu.gpio[keys[a[1]]].setInputValue(a[0] === '-');

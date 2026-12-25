@@ -40,6 +40,15 @@ All of them are written in Python, and you can change them.
 | Ninja Frog | Tic Tac Toe |
 | ![Ninja Frog](/docs/images/ninja-frog.gif) | ![Tic Tac Toe](/docs/images/tic-tac-toe.gif) |
 
+## Doom and videos
+[Doom](apps/doom/README.md) runs as a program of its own, here with its built-in demo. The [video player](#videos) shows any video after a conversion.
+
+| Doom | Bad Apple!! | Big Buck Bunny |
+|---|---|---|
+| ![Doom](/docs/images/doom.gif) | ![Bad Apple!!](/docs/images/bad-apple.gif) | ![Big Buck Bunny](/docs/images/big-buck-bunny.gif) |
+
+These are not included, except for the shareware version of Doom in `doom.tiger`. *Big Buck Bunny* is © 2008 [Blender Foundation](https://peach.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). *Bad Apple!!* is a shadow animation by Anira to the song by Alstroemeria Records, from the world of *Touhou Project* by ZUN.
+
 ## Getting started
 
 ### Install the firmware
