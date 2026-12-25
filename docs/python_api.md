@@ -6,7 +6,7 @@ Games in Python run from the microSD card. You need a computer with a text edito
 2. In the menu, choose *Python*, and then the game. The list also has the games that are built into the console.
 3. Change the file, eject the drive, and start the game again.
 
-Two of the built-in games are written in Python as well: [`blocks.py`](../python/blocks.py) and [`garden_snake.py`](../python/garden_snake.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
+Most of the built-in games are written in Python as well: [`2048.py`](../python/2048.py), [`blocks.py`](../python/blocks.py), [`garden_snake.py`](../python/garden_snake.py), [`minesweeper.py`](../python/minesweeper.py) and [`tic_tac_toe.py`](../python/tic_tac_toe.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
 
 If a script has an error, the console shows its line and the reason.
 

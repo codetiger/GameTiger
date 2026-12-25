@@ -112,7 +112,7 @@ The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying
 
 `firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
-Games in the folder `python` can be built into the console: add them to `firmware/src/python/scripts.S`, `scripts.h`, `CMakeLists.txt` and `registry.cpp`. They run from the flash and need no card. Their high score is kept in the flash, but `save_data` does not store anything for them yet.
+Games in the folder `python` can be built into the console: add them to `firmware/src/python/scripts.S`, `scripts.h`, `CMakeLists.txt` and `registry.cpp`. They run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
 
 `firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
 

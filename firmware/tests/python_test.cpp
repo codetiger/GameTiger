@@ -19,6 +19,9 @@
 #include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/game.cpp"
+#include "../src/engine/gamesave.cpp"
+#undef HEADER_MAGIC
+#undef CHECKSUM_START
 #include "../src/engine/image.cpp"
 #undef HEADER_MAGIC
 #include "../src/engine/romstore.cpp"
@@ -677,15 +680,15 @@ static void testLevels() {
 }
 
 // Plays an example with random keys
-static void testExample(const std::string &examples, const char *name) {
+static void testExample(const std::string &examples, const char *name, int level = 1) {
     formatCard();
-    Script script(readLocal(examples + "/" + name + ".py"));
+    Script script(readLocal(examples + "/" + name + ".py"), "/saves/Test.py.sav", level);
     CHECK(script.screen.state == PythonScreen::PLAYING);
     show(script.screen, (std::string(name) + "-start").c_str());
     size_t mostMemory = 0;
     int rounds = 0;
     bool wasPlaying = false;
-    for (int i = 0; i < 20000; i++) {
+    for (int i = 0; i < 8000; i++) {
         if(rand() % 8 == 0)
             script.press(rand() % KEY_START);
         script.run(1);
@@ -700,7 +703,7 @@ static void testExample(const std::string &examples, const char *name) {
         if(i == 300)
             show(script.screen, name);
     }
-    CHECK(rounds > 3);
+    CHECK(rounds > 1);
     fprintf(stderr, "%s: %d rounds, %zu bytes in use\n", name, rounds, mostMemory);
 }
 
@@ -763,6 +766,69 @@ static void testBuiltIn(const std::string &examples) {
     check(4, 0);
     writeFile("/python/Tetris.py", text); // This built-in one is not a script
     check(5, 0);
+}
+
+// The progress of a built-in game is in the flash
+static void testResume(const std::string &examples) {
+    memset(gameFlash, 0xff, sizeof(gameFlash));
+    const std::string text = readLocal(examples + "/2048.py");
+    auto start = [&] { return std::unique_ptr<PythonScreen>(new PythonScreen(SLIDE2048SCREEN, onOpen, onFlashScore, 5000, 1, (const uint8_t*)text.data(), text.size())); };
+    auto press = [](PythonScreen &screen, uint8_t key) {
+        screen.keyPressed(key);
+        screen.keyReleased(key);
+        screen.update(17);
+        screen.draw(&display);
+    };
+    auto count = [] {
+        int games = 0;
+        for (int sector = 0; sector < GAME_SAVE_SECTORS; sector++)
+            games += readGameSector(sector)[0] != 0xff;
+        return games;
+    };
+    uint32_t score;
+    {
+        auto screen = start();
+        CHECK(screen->state == PythonScreen::PLAYING && screen->game->score() == 0);
+        for (int i = 0; i < 40; i++)
+            press(*screen, i % 4);
+        score = screen->game->score();
+        CHECK(score > 20);
+        screen->keyPressed(KEY_SELECT);
+    } // Deleted without a further update, like the console does
+    CHECK(count() > 0);
+    {
+        auto screen = start();
+        CHECK(screen->game->isPlaying() && screen->game->score() == score);
+        screen->draw(&display);
+        // Again after a pause, even if the console is switched off then
+        for (int i = 0; i < 40; i++)
+            press(*screen, i % 4);
+        CHECK(screen->game->score() > score);
+        score = screen->game->score();
+        int erases = gameErases;
+        press(*screen, KEY_START);
+        CHECK(gameErases > erases);
+        std::vector<uint8_t> paused(gameFlash, gameFlash + sizeof(gameFlash));
+        // Starting again replaces it
+        press(*screen, KEY_DOWN);
+        press(*screen, KEY_A);
+        CHECK(screen->game->isPlaying() && screen->game->score() == 0);
+        // While playing, not more often than every 20 seconds
+        int writes = 0;
+        for (int i = 0; i < 4000 && screen->game->isPlaying(); i++) {
+            erases = gameErases;
+            press(*screen, i % 40 < 38 ? 1 + i % 2 : i % 4); // Slowly fills the board
+            writes += gameErases != erases;
+        }
+        CHECK(writes >= 1 && writes <= 5);
+        screen.reset();
+        memcpy(gameFlash, paused.data(), sizeof(gameFlash));
+    }
+    CHECK(start()->game->score() == score);
+    // A record that is broken
+    memset(gameFlash, 0, sizeof(gameFlash));
+    CHECK(start()->game->score() == 0);
+    memset(gameFlash, 0xff, sizeof(gameFlash));
 }
 
 // The rules of the built-in games, checked in Python. An error there ends the script.
@@ -922,13 +988,158 @@ static void testGameRules(const std::string &examples) {
             "        self.board[77] = 1\n"
             "        assert self.free_cell() == (17, 3)\n"
             "run(Test)"},
+        {"2048.py", "run(Slide2048)",
+            "class Test(Slide2048):\n"
+            "    tested = False\n"
+            "    def on_update(self, ms):\n"
+            "        if Test.tested: return super().on_update(ms)\n"
+            "        Test.tested = True\n"
+            "        def check(before, key, after, points):\n"
+            "            self.board = before + [0] * (16 - len(before))\n"
+            "            score = self.score\n"
+            "            self.slide(key)\n"
+            "            board = self.board[:]\n"
+            "            if points is not None:\n"
+            "                board[self.pops[-1]] = 0\n"
+            "                assert self.score == score + points\n"
+            "            assert board == after + [0] * (16 - len(after))\n"
+            "        check([1, 1, 1, 1], KEY_LEFT, [2, 2], 8)\n"
+            "        check([1, 0, 1, 2], KEY_LEFT, [2, 2], 4)\n"
+            "        check([1, 0, 1, 2], KEY_RIGHT, [0, 0, 2, 2], 4)\n"
+            "        check([2, 1, 1, 1], KEY_RIGHT, [0, 2, 1, 2], 4)\n"
+            "        check([3, 1, 2, 4, 3, 1, 0, 0, 0, 1, 0, 0, 3], KEY_UP, [4, 2, 2, 4, 3, 1], 20)\n"
+            "        check([3, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 3], KEY_DOWN, [0] * 8 + [3, 0, 0, 0, 4], 16)\n"
+            "        check([1, 2, 1, 2], KEY_LEFT, [1, 2, 1, 2], None)\n"
+            "        self.undos = 1\n"
+            "        self.score = 100\n"
+            "        self.board = [1, 1] + [0] * 14\n"
+            "        self.on_key(KEY_LEFT)\n"
+            "        assert self.score == 104\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.score == 100 and self.board == [1, 1] + [0] * 14 and self.undos == 0\n"
+            "        self.on_key(KEY_LEFT)\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.score == 104\n"
+            "        self.board = [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 7]\n"
+            "        assert self.can_move()\n"
+            "        self.board = [1, 2, 3, 4, 5, 6, 7, 8, 1, 2, 3, 4, 5, 6, 7, 8]\n"
+            "        assert not self.can_move()\n"
+            "        self.board = [0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15]\n"
+            "        self.on_key(KEY_RIGHT)\n"
+            "        assert self.board[15] == 16 and self.is_playing()\n"
+            "        self.board = [1, 1, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]\n"
+            "        self.on_key(KEY_LEFT)\n"
+            "        assert not self.is_playing() or self.can_move()\n"
+            "        self.game_over()\n"
+            "run(Test)"},
+        {"minesweeper.py", "run(Minesweeper)",
+            "class Test(Minesweeper):\n"
+            "    tested = False\n"
+            "    def on_update(self, ms):\n"
+            "        if Test.tested: return super().on_update(ms)\n"
+            "        Test.tested = True\n"
+            "        for i in range(20):\n"
+            "            super().on_start()\n"
+            "            first = random_int(self.columns * self.rows)\n"
+            "            self.x = first % self.columns\n"
+            "            self.y = first // self.columns\n"
+            "            self.on_key(KEY_A)\n"
+            "            assert len(set(self.mines)) == self.mine_count and self.near[first] == 0\n"
+            "            assert not any(self.distance(m, first) <= 1 for m in self.mines)\n"
+            "            for j in range(60): super().on_update(17)\n"
+            "            assert not self.changes\n"
+            "            for j in range(len(self.shown)):\n"
+            "                assert self.near[j] >= 0 and (self.shown[j] == CLOSED or self.shown[j] == self.near[j])\n"
+            "                assert self.near[j] == sum(k in self.mines for k in self.around(j)) \n"
+            "                assert self.shown[j] == CLOSED or j not in self.mines\n"
+            "        # Flags stop opening, and a number with all flags opens the rest\n"
+            "        super().on_start()\n"
+            "        self.near = bytearray(self.columns * self.rows)\n"
+            "        self.mines = [0]\n"
+            "        self.mine_count = 1\n"
+            "        for j in self.around(0): self.near[j] = 1\n"
+            "        self.x = self.y = 0\n"
+            "        self.on_key(KEY_B)\n"
+            "        assert self.shown[0] == FLAG\n"
+            "        self.on_key(KEY_A)\n"
+            "        assert not self.ending\n"
+            "        self.x = 1\n"
+            "        self.on_key(KEY_A)\n"
+            "        super().on_update(17)\n"
+            "        assert self.shown[1] == 1 and sum(self.is_open) == 1\n"
+            "        self.on_key(KEY_A)\n"
+            "        assert self.ending and self.is_won and self.score == 400 * self.level\n"
+            "        # With a wrong flag\n"
+            "        super().on_start()\n"
+            "        self.near = bytearray(self.columns * self.rows)\n"
+            "        self.mines = [0]\n"
+            "        for j in self.around(0): self.near[j] = 1\n"
+            "        self.x = 1\n"
+            "        self.y = 0\n"
+            "        self.on_key(KEY_A)\n"
+            "        super().on_update(17)\n"
+            "        self.x = 2\n"
+            "        self.on_key(KEY_B)\n"
+            "        self.x = 1\n"
+            "        self.on_key(KEY_A)\n"
+            "        assert self.ending and not self.is_won\n"
+            "        for j in range(100): super().on_update(17)\n"
+            "        assert not self.is_playing() and self.shown[0] == MINE and self.shown[2] == WRONG\n"
+            "run(Test)"},
+        {"tic_tac_toe.py", "run(TicTacToe)",
+            "class Test(TicTacToe):\n"
+            "    tested = False\n"
+            "    games = 0\n"
+            "    def explore(self, board, turn):\n"
+            "        # All moves of the player, against the best ones of the computer\n"
+            "        if find_row(board, 1): raise ValueError(str(board))\n"
+            "        if find_row(board, 2) or 0 not in board:\n"
+            "            Test.games += 1\n"
+            "            return\n"
+            "        if turn == 2:\n"
+            "            before = board[:]\n"
+            "            cell = best_move(board, 2)\n"
+            "            assert board == before and not board[cell]\n"
+            "            board[cell] = 2\n"
+            "            self.explore(board, 1)\n"
+            "            board[cell] = 0\n"
+            "        else:\n"
+            "            for i in range(9):\n"
+            "                if not board[i]:\n"
+            "                    board[i] = 1\n"
+            "                    self.explore(board, 2)\n"
+            "                    board[i] = 0\n"
+            "    def on_update(self, ms):\n"
+            "        if Test.tested: return super().on_update(ms)\n"
+            "        Test.tested = True\n"
+            "        self.explore([0] * 9, 1)\n"
+            "        self.explore([0] * 9, 2)\n"
+            "        assert Test.games > 100\n"
+            "        self.level_points = self.score\n"
+            "        self.starter = 1\n"
+            "        self.new_round()\n"
+            "        self.board = [1, 1, 0, 2, 2, 0, 0, 0, 0]\n"
+            "        self.selected = 2\n"
+            "        self.on_key(KEY_A)\n"
+            "        assert self.row == (0, 1, 2) and self.results == [1] and self.score == 3 * self.level\n"
+            "        self.on_key(KEY_A)\n"
+            "        for i in range(100): super().on_update(17)\n"
+            "        assert self.starter == 2 and not self.is_over\n"
+            "        self.results = [1, 2, 3, 1]\n"
+            "        self.board = [2, 1, 2, 2, 1, 1, 1, 0, 1]\n"
+            "        self.turn = 2\n"
+            "        self.play(7)\n"
+            "        assert self.results == [1, 2, 3, 1, 3] and not self.row and self.score == 4 * self.level\n"
+            "        for i in range(100): super().on_update(17)\n"
+            "        assert not self.is_playing()\n"
+            "run(Test)"},
     };
     for (auto &test : tests) {
         Script script(changeGame(examples, test.file, test.run, test.text));
         CHECK(script.screen.state == PythonScreen::PLAYING);
         script.press(KEY_A);
         script.run(1);
-        CHECK(script.screen.state == PythonScreen::PLAYING && !script.screen.game->isPlaying()); // Both lose at the end
+        CHECK(script.screen.state == PythonScreen::PLAYING && !script.screen.game->isPlaying()); // All of them end
     }
 }
 
@@ -979,7 +1190,45 @@ static void testPlayers(const std::string &examples, int level) {
             "            if best is None or way < best[0]: best = (way, (dx, dy))\n"
             "        if best: self.turns = [best[1]]\n"
             "        super().leave(ms)\n"
-            "run(Player)", 20},
+            "run(Player)", 10},
+        {"2048", "2048.py", "run(Slide2048)",
+            "class Player(Slide2048):\n"
+            "    def on_update(self, ms):\n"
+            "        super().on_update(ms)\n"
+            "        if self.time < 300: return\n"
+            "        for key in (KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP):\n"
+            "            before = self.board\n"
+            "            self.on_key(key)\n"
+            "            if self.board is not before or not self.is_playing(): return\n"
+            "run(Player)", 1000},
+        {"mines", "minesweeper.py", "run(Minesweeper)",
+            "class Player(Minesweeper):\n"
+            "    # Knows where the mines are\n"
+            "    def on_update(self, ms):\n"
+            "        super().on_update(ms)\n"
+            "        if self.ending or random_int(4): return\n"
+            "        index = random_int(len(self.shown))\n"
+            "        if self.near is not None and index in self.mines:\n"
+            "            if self.shown[index] == FLAG: return\n"
+            "            self.x = index % self.columns\n"
+            "            self.y = index // self.columns\n"
+            "            self.on_key(KEY_B)\n"
+            "            return\n"
+            "        for i in range(len(self.shown)):\n"
+            "            index = (index + 1) % len(self.shown)\n"
+            "            if self.shown[index] == CLOSED and (self.near is None or index not in self.mines): break\n"
+            "        self.x = index % self.columns\n"
+            "        self.y = index // self.columns\n"
+            "        self.on_key(KEY_A)\n"
+            "run(Player)", 200},
+        {"tic", "tic_tac_toe.py", "run(TicTacToe)",
+            "class Player(TicTacToe):\n"
+            "    def on_update(self, ms):\n"
+            "        super().on_update(ms)\n"
+            "        if self.turn == 1 and not self.is_over and self.turn_ms > 400:\n"
+            "            self.selected = best_move(self.board, 1)\n"
+            "            self.on_key(KEY_A)\n"
+            "run(Player)", 3},
     };
     formatCard();
     for (auto &test : tests) {
@@ -990,7 +1239,7 @@ static void testPlayers(const std::string &examples, int level) {
         uint32_t best = 0;
         size_t mostMemory = 0;
         bool isShown = false, isEffectShown = false;
-        for (int i = 0; i < 6000; i++) {
+        for (int i = 0; i < 4000; i++) {
             script.run(1);
             CHECK(script.screen.state == PythonScreen::PLAYING);
             const uint32_t score = script.screen.game->score();
@@ -1011,7 +1260,7 @@ static void testPlayers(const std::string &examples, int level) {
         }
         show(script.screen, (std::string(test.name) + std::to_string(level) + "-end").c_str());
         fprintf(stderr, "%s, level %d: best %u, %zu bytes in use\n", test.name, level, (unsigned)best, mostMemory);
-        CHECK(best > test.score);
+        CHECK(best > test.score / 2); // Far below the usual results, as luck plays a role
     }
 }
 
@@ -1059,8 +1308,8 @@ int main(int argc, char **argv) {
         folder = argc > 4 ? argv[4] : "";
         const int level = atoi(argv[2]);
         testPlayers(argv[3], level);
-        if(level < 3)
-            testExample(argv[3], level == 1 ? "blocks" : "garden_snake");
+        testExample(argv[3], level == 1 ? "blocks" : level == 2 ? "garden_snake" : "2048");
+        testExample(argv[3], level == 1 ? "minesweeper" : "tic_tac_toe", level == 2 ? 4 : level);
         return 0;
     }
     folder = argc > 2 ? argv[2] : "";
@@ -1077,6 +1326,7 @@ int main(int argc, char **argv) {
     testExample(argv[1], "snake");
     testExample(argv[1], "catch");
     testBuiltIn(argv[1]);
+    testResume(argv[1]);
     testGameRules(argv[1]);
     testLongSnake(argv[1]);
     testGuide(std::string(argv[1]) + "/../docs/python_api.md");

@@ -8,6 +8,7 @@
 #include "engine/cardsave.h"
 #include "engine/effects.h"
 #include "engine/game.h"
+#include "engine/gamesave.h"
 #include "engine/storage.h"
 #include "engine/theme.h"
 #include "python/pygame.h"
@@ -27,6 +28,11 @@
 #define SLOW_CALL_MS 200
 // Progress is not written more often than this, and at the end
 #define DATA_INTERVAL_MS 1000
+// The flash only lasts for about 100000 of them
+#define FLASH_DATA_INTERVAL_MS 20000
+// The progress of a built-in game in the flash, padded with zeros
+#define FLASH_DATA_SIZE 4096
+static_assert(FLASH_DATA_SIZE >= PG_DATA_SIZE);
 
 // Python cannot use the usual stack, as that has only 2 KB
 #ifdef __arm__
@@ -58,7 +64,7 @@ public:
     const char *data = NULL; // The progress to save, in the memory of Python
     int dataLength = 0;
     bool dataChanged = false;
-    uint16_t dataTime = DATA_INTERVAL_MS; // Since it was written
+    uint16_t dataTime = FLASH_DATA_INTERVAL_MS; // Since it was written
     Effects effects;
 
     PythonGame(const GameSetup &setup, uint8_t *stackTop) : Game(setup), stackTop(stackTop), bestScore(setup.highScore) {}
@@ -246,6 +252,8 @@ PythonScreen::PythonScreen(ScreenEnum id, ReturnCallback rcb, HighScoreCallback 
 }
 
 PythonScreen::~PythonScreen() {
+    if(this->isBuiltIn()) // Nobody asks it to do so
+        this->save(true);
     this->stop();
 }
 
@@ -263,9 +271,14 @@ void PythonScreen::load(const uint8_t *script, uint32_t size, uint32_t highScore
     uint8_t score[4] = {};
     pyErrorLine = 0;
     pyError = this->errorText;
-    std::unique_ptr<char[]> data(new char[PG_DATA_SIZE]());
+    std::unique_ptr<char[]> data(new char[FLASH_DATA_SIZE]());
     CardSaveResult dataResult = CARD_SAVE_NONE, scoreResult = CARD_SAVE_NONE;
-    if(!this->isBuiltIn()) {
+    if(this->isBuiltIn()) {
+        uint8_t clock[GAME_CLOCK_SIZE];
+        if(loadGameSave(this->getFlashId(), (uint8_t*)data.get(), FLASH_DATA_SIZE, clock) && data[0] != 0)
+            dataResult = CARD_SAVE_LOADED;
+        data[PG_DATA_SIZE - 1] = 0;
+    } else {
         dataResult = loadCardSave(DataPath(this->savePath).text, (uint8_t*)data.get(), PG_DATA_SIZE - 1, NULL);
         scoreResult = loadCardSave(this->savePath, score, sizeof(score), NULL);
         highScore = score[0] | score[1] << 8 | score[2] << 16 | (uint32_t)score[3] << 24;
@@ -335,8 +348,7 @@ void PythonScreen::save(bool isEnd) {
     if(this->isBuiltIn()) {
         if(this->game->bestScoreChanged)
             this->highScoreCallBack(this->game->bestScore);
-        this->game->bestScoreChanged = this->game->dataChanged = false;
-        return;
+        this->game->bestScoreChanged = false;
     }
     if(this->game->bestScoreChanged) {
         const uint32_t best = this->game->bestScore;
@@ -344,8 +356,15 @@ void PythonScreen::save(bool isEnd) {
         this->scoreFailed = !store(this->savePath, score, sizeof(score));
         this->game->bestScoreChanged = false;
     }
-    if(this->game->dataChanged && (isEnd || this->game->dataTime >= DATA_INTERVAL_MS)) {
-        this->dataFailed = !store(DataPath(this->savePath).text, this->game->data, this->game->dataLength + 1);
+    const uint16_t interval = this->isBuiltIn() ? FLASH_DATA_INTERVAL_MS : DATA_INTERVAL_MS;
+    if(this->game->dataChanged && (isEnd || !this->game->isPlaying() || this->game->dataTime >= interval)) {
+        if(this->isBuiltIn()) {
+            const uint8_t clock[GAME_CLOCK_SIZE] = {};
+            std::unique_ptr<uint8_t[]> buffer(new uint8_t[FLASH_DATA_SIZE]());
+            memcpy(buffer.get(), this->game->data, this->game->dataLength);
+            this->dataFailed = !storeGameSave(this->getFlashId(), buffer.get(), FLASH_DATA_SIZE, clock);
+        } else
+            this->dataFailed = !store(DataPath(this->savePath).text, this->game->data, this->game->dataLength + 1);
         this->game->dataChanged = false;
         this->game->dataTime = 0;
     }
@@ -369,7 +388,7 @@ void PythonScreen::update(uint16_t deltaTimeMS) {
             return;
         if(!this->game->isPaused())
             this->game->effects.update(std::min(deltaTimeMS, (uint16_t)100));
-        this->game->dataTime = std::min(this->game->dataTime + deltaTimeMS, DATA_INTERVAL_MS);
+        this->game->dataTime = std::min(this->game->dataTime + deltaTimeMS, FLASH_DATA_INTERVAL_MS);
         this->save(false);
     } else if(this->state == STOPPED && !isKeyDown(KEY_SELECT))
         this->returnCallBack(this->screenId, this->option);

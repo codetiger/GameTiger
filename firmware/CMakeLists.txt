@@ -75,7 +75,7 @@ add_executable(${PROJECT_NAME}
 set(SCRIPTS ${CMAKE_CURRENT_LIST_DIR}/../python)
 set_source_files_properties(src/python/scripts.S PROPERTIES
     INCLUDE_DIRECTORIES ${SCRIPTS}
-    OBJECT_DEPENDS "${SCRIPTS}/blocks.py;${SCRIPTS}/garden_snake.py")
+    OBJECT_DEPENDS "${SCRIPTS}/2048.py;${SCRIPTS}/blocks.py;${SCRIPTS}/garden_snake.py;${SCRIPTS}/minesweeper.py;${SCRIPTS}/tic_tac_toe.py")
 
 # Only for our own files, as the SDK is built as part of the same target
 get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)

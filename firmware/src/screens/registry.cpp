@@ -45,12 +45,16 @@ const ScreenInfo screenRegistry[] = {
     // Built-in games. The levels of scripts are the ones in their first lines.
     {BLOCKSSCREEN, "Blocks", "", 3, createScript<BLOCKSSCREEN, blocksScript, blocksScriptEnd>, 3, {"Easy", "Normal", "Hard"}, true},
     {GARDENSNAKESCREEN, "Garden Snake", "", 0, createScript<GARDENSNAKESCREEN, gardenSnakeScript, gardenSnakeScriptEnd>, 3, {"Meadow", "Fence", "Maze"}, true},
-    {G2048SCREEN, "2048", "", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
-    {MINESCREEN, "Minesweeper", "", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {SLIDE2048SCREEN, "2048", "", 2, createScript<SLIDE2048SCREEN, slide2048Script, slide2048ScriptEnd>, 0, {}, true},
+    {MINESWEEPERSCREEN, "Minesweeper", "", 4, createScript<MINESWEEPERSCREEN, minesweeperScript, minesweeperScriptEnd>, 3, {"Easy", "Medium", "Hard"}, true},
+    {TICTACTOESCREEN, "Tic Tac Toe", "", 5, createScript<TICTACTOESCREEN, ticTacToeScript, ticTacToeScriptEnd>, 4, {"Easy", "Normal", "Hard", "2 players"}, true},
+    // Will go once their new versions are good enough
+    {G2048SCREEN, "Old 2048", "", 2, createGame<G2048Screen, G2048SCREEN>, 0, {}},
+    {MINESCREEN, "Old Minesweeper", "", 4, createGame<MineScreen, MINESCREEN>, 3, {"Easy", "Medium", "Hard"}},
     {PA2SCREEN, "Ninja Frog", "", 6, createGame<PixelAdventureScreen, PA2SCREEN>, 2, {"Level 1", "Level 2"}},
-    {SNAKESCREEN, "Snake", "", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
-    {TETRISSCREEN, "Tetris", "", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
-    {TICSCREEN, "Tic Tac Toe", "", 5, createGame<TicScreen, TICSCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {SNAKESCREEN, "Old Snake", "", 0, createGame<SnakeScreen, SNAKESCREEN>, 0, {}},
+    {TETRISSCREEN, "Old Tetris", "", 3, createGame<TetrisScreen, TETRISSCREEN>, 3, {"Easy", "Medium", "Hard"}},
+    {TICSCREEN, "Old Tic Tac Toe", "", 5, createGame<TicScreen, TICSCREEN>, 3, {"Easy", "Medium", "Hard"}},
 };
 
 const uint8_t screenCount = sizeof(screenRegistry) / sizeof(screenRegistry[0]);

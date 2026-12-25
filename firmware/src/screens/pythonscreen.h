@@ -25,14 +25,15 @@ private:
 
     void load(const uint8_t *script, uint32_t size, uint32_t highScore);
     bool isBuiltIn() const { return this->savePath[0] == 0; }
+    // Other games have the checksum of their rom there
+    uint32_t getFlashId() const { return 0x50590000 + this->screenId; }
     void checkResult();
     void stop();
     void save(bool isEnd);
 
 public:
     PythonScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *script, uint32_t size, const char *savePath);
-    // For a built-in game, which has its high score in the flash. Its progress is not
-    // saved.
+    // For a built-in game, which has its high score and progress in the flash
     PythonScreen(ScreenEnum id, ReturnCallback rcb, HighScoreCallback hscb, uint32_t highScore, uint8_t option, const uint8_t *script, uint32_t size);
     ~PythonScreen();
 

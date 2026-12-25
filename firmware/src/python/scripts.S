@@ -12,3 +12,6 @@
 .section .rodata.scripts, "a"
 script blocksScript, "blocks.py"
 script gardenSnakeScript, "garden_snake.py"
+script minesweeperScript, "minesweeper.py"
+script slide2048Script, "2048.py"
+script ticTacToeScript, "tic_tac_toe.py"

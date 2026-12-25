@@ -17,6 +17,7 @@
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
 #include "engine/cardsave.h"
+#include "engine/gamesave.h"
 #include "engine/sound.h"
 #include "engine/storage.h"
 #include "screens/pythonscreen.h"
@@ -79,6 +80,10 @@ bool storeCardSave(const char *path, const uint8_t *data, uint32_t size, const u
     const bool ok = fwrite(data, 1, size, file) == size;
     return fclose(file) == 0 && ok;
 }
+
+// Only for built-in games
+bool loadGameSave(uint32_t, uint8_t *, uint32_t, uint8_t *) { return false; }
+bool storeGameSave(uint32_t, const uint8_t *, uint32_t, const uint8_t *) { return false; }
 
 static void onAudio(void *, uint8_t *data, int size) {
     mixSound((int16_t*)data, size / 2);
