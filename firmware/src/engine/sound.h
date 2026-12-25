@@ -49,6 +49,23 @@ void playMusic(const char *melody, const char *bass = NULL, bool loop = true);
 void pauseMusic(bool paused);
 void stopMusic();
 
+// Sound that a game makes on its own, such as an emulator. The game writes and the audio
+// interrupt reads. Both only change their own counter.
+struct SoundStream {
+    static constexpr uint32_t SIZE = 2048; // A power of 2
+    int16_t samples[SIZE];
+    volatile uint32_t written = 0, read = 0; // Since the start
+    volatile bool isPlaying = false; // Waits for START samples first, also after a gap
+    static constexpr uint32_t START = 512;
+
+    uint32_t getLevel() const { return this->written - this->read; }
+    // Drops what does not fit
+    void write(const int16_t *samples, int count);
+};
+
+// Plays it together with the effects, until this is called with NULL
+void setSoundStream(SoundStream *stream);
+
 // From 0 (off) to MAX_VOLUME
 void setVolume(uint8_t volume);
 void setMusicEnabled(bool enabled);

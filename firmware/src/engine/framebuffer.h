@@ -12,14 +12,19 @@ struct Area {
     int left, top, right, bottom;
 };
 
-// The picture of a Game Boy. The display makes five columns of every three pixels:
-// one, two and two. The black pixels in front of each line fill up the last three,
-// so that the picture ends at the battery icon.
-constexpr int PICTURE_PADDING = 2;
-constexpr int PICTURE_PIXELS = 160 + PICTURE_PADDING;
-constexpr int PICTURE_X = 10;
-constexpr int PICTURE_WIDTH = PICTURE_PIXELS / 3 * 5;
-static_assert(PICTURE_PIXELS % 3 == 0 && PICTURE_PIXELS % 2 == 0);
+// The picture of an emulator, which is always as high as the display
+struct PictureFormat {
+    uint16_t x, width; // On the display
+    uint16_t pixels, lines; // In the memory
+    uint8_t padding; // Black pixels in front of each line
+    // The display makes five columns of every three pixels: one, two and two
+    bool isStretched;
+};
+// Both end at the battery icon. The padding of the first one fills up the last three
+// pixels.
+constexpr PictureFormat GAME_BOY_PICTURE = {10, 270, 162, 144, 2, true};
+constexpr PictureFormat NES_PICTURE = {24, 256, 256, 240, 0, false};
+static_assert(GAME_BOY_PICTURE.width == GAME_BOY_PICTURE.pixels / 3 * 5 && GAME_BOY_PICTURE.pixels % 6 == 0);
 
 class FrameBuffer {
 private:
@@ -43,6 +48,7 @@ private:
 
     // Lines in the buffer, which are stretched over the height of the display
     int lines, lineStride;
+    bool isPicture;
 
     void useWholeScreen();
     void waitForSend(int y);
@@ -75,7 +81,7 @@ public:
     uint8_t *startPicture(int width, int lines, const Area &corner, size_t *freeSize);
     // Goes back to the whole screen, which is black then
     void endPicture();
-    bool hasPicture() { return this->lines != DISPLAY_HEIGHT; }
+    bool hasPicture() { return this->isPicture; }
     int getLineCount() { return this->lines; }
     // Pixels from one line to the next one, always even
     int getLineStride() { return this->lineStride; }

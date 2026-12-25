@@ -26,10 +26,13 @@ private:
 public:
     uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH;
 
-    uint8_t *startPicture(uint8_t lines, size_t *freeSize) {
-        this->pictureX = PICTURE_X;
-        this->pictureWidth = PICTURE_WIDTH;
-        return this->frameBuffer.startPicture(PICTURE_PIXELS, lines, {PICTURE_X + PICTURE_WIDTH, 0, DISPLAY_WIDTH, 24}, freeSize);
+    const PictureFormat *format = NULL;
+
+    uint8_t *startPicture(const PictureFormat &format, size_t *freeSize) {
+        this->format = &format;
+        this->pictureX = format.x;
+        this->pictureWidth = format.width;
+        return this->frameBuffer.startPicture(format.pixels, format.lines, {format.x + format.width, 0, DISPLAY_WIDTH, 24}, freeSize);
     }
     void endPicture() {
         this->pictureX = 0;
@@ -39,7 +42,7 @@ public:
     bool hasPicture() { return this->frameBuffer.hasPicture(); }
     Color *getLine(int line) {
         this->check(line >= 0 && line < this->frameBuffer.getLineCount(), "line outside of the picture");
-        return this->frameBuffer.getLine(line) + PICTURE_PADDING;
+        return this->frameBuffer.getLine(line) + this->format->padding;
     }
     const Area &getArea() { return this->frameBuffer.getArea(); }
     Color *getRow(int y) {
@@ -56,8 +59,10 @@ public:
         int line = 0;
         while(this->frameBuffer.getLineRow(line + 1) <= y)
             line++;
-        // One, two and two columns for every three pixels
         int column = x - this->pictureX;
+        if(!this->format->isStretched)
+            return this->frameBuffer.getLine(line)[column];
+        // One, two and two columns for every three pixels
         return this->frameBuffer.getLine(line)[column / 5 * 3 + (column % 5 + 1) / 2];
     }
     void clear(Color c) { this->frameBuffer.clear(c); }

@@ -41,10 +41,12 @@ void FrameBuffer::useWholeScreen() {
     this->origin = this->buffer;
     this->stride = this->lineStride = DISPLAY_WIDTH;
     this->lines = DISPLAY_HEIGHT;
+    this->isPicture = false;
 }
 
 uint8_t *FrameBuffer::startPicture(int width, int lines, const Area &corner, size_t *freeSize) {
     this->clear(BLACKCOLOR);
+    this->isPicture = true;
     this->lines = lines;
     this->lineStride = (width + 1) & ~1; // The checksum reads two pixels at once
     this->area = corner;

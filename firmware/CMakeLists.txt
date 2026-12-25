@@ -40,6 +40,7 @@ file(GLOB SCREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/screens
 add_executable(${PROJECT_NAME} 
     src/engine/assets.cpp
     src/engine/batteryicon.cpp
+    src/engine/batterysave.cpp
     src/engine/cardsave.cpp
     src/engine/common.cpp
     src/engine/effects.cpp
@@ -63,6 +64,11 @@ add_executable(${PROJECT_NAME}
     src/drivers/sdbus.cpp
     src/drivers/sdcard.cpp
     src/drivers/usbstorage.cpp
+    src/nes/apu.cpp
+    src/nes/cartridge.cpp
+    src/nes/cpu.cpp
+    src/nes/nes.cpp
+    src/nes/ppu.cpp
     ${SCREEN_SOURCES}
     src/python/modgametiger.c
     src/python/physics.c
@@ -79,6 +85,9 @@ set_source_files_properties(src/python/scripts.S PROPERTIES
 # Only for our own files, as the SDK is built as part of the same target
 get_target_property(OWN_SOURCES ${PROJECT_NAME} SOURCES)
 set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter")
+# The faster code of -O3 is larger, and has to fit into the RAM
+set_source_files_properties(src/nes/apu.cpp src/nes/cpu.cpp src/nes/nes.cpp src/nes/ppu.cpp PROPERTIES
+    COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter;-O2")
 
 target_sources(${PROJECT_NAME} PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
 
@@ -123,7 +132,8 @@ target_link_options(${PROJECT_NAME} PRIVATE
     LINKER:--wrap=tud_descriptor_configuration_cb
 )
 
-# Places a table of the Game Boy emulator in RAM
+# Places a table of the Game Boy emulator in RAM, and has the memory that the code of
+# the emulators shares
 pico_add_linker_script_override_path(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/linker GLOB_FILES)
 
 pico_enable_stdio_usb(${PROJECT_NAME} 1)

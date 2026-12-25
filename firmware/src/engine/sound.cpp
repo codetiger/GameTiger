@@ -275,6 +275,34 @@ static void mixMusic(int32_t *out, int count) {
     }
 }
 
+void SoundStream::write(const int16_t *samples, int count) {
+    uint32_t position = this->written;
+    count = std::min(count, (int)(SIZE - this->getLevel()));
+    for (int i = 0; i < count; i++)
+        this->samples[position++ % SIZE] = samples[i];
+    this->written = position;
+}
+
+static SoundStream *stream;
+
+void setSoundStream(SoundStream *newStream) {
+    AudioLock lock;
+    stream = newStream;
+}
+
+static bool mixStream(int32_t *out, int count) {
+    const uint32_t level = stream->getLevel();
+    if(!stream->isPlaying && level < SoundStream::START)
+        return false;
+    count = std::min((uint32_t)count, level);
+    stream->isPlaying = count > 0;
+    uint32_t position = stream->read;
+    for (int i = 0; i < count; i++)
+        out[i] += stream->samples[position++ % SoundStream::SIZE];
+    stream->read = position;
+    return count > 0;
+}
+
 bool __not_in_flash_func(mixSound)(int16_t *samples, int count) {
     static int32_t sum[MAX_SAMPLES];
     count = std::min(count, MAX_SAMPLES);
@@ -297,6 +325,9 @@ bool __not_in_flash_func(mixSound)(int16_t *samples, int count) {
                 part.voice.mix(sum, count);
                 isSilent = false;
             }
+
+    if(stream != NULL && mixStream(sum, count))
+        isSilent = false;
 
     if(isSilent || gain == 0) {
         std::fill(samples, samples + count, 0);

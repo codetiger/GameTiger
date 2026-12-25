@@ -119,7 +119,8 @@ private:
     // Checksum of each line of the frame buffer when it was last sent
     uint32_t lineSums[DISPLAY_HEIGHT];
 
-    uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH;
+    uint16_t pictureX = 0, pictureWidth = DISPLAY_WIDTH, picturePadding = 0;
+    bool isStretched = false; // The picture
     uint32_t cornerSum = 0;
     uint8_t framesToFull = 0;
 
@@ -130,7 +131,7 @@ private:
     bool findChangedLines(int &top, int &bottom);
     void waitForFlush();
 
-    // A PIO block sends the picture, as it can repeat pixels. The SPI block sends
+    // A PIO block sends stretched pictures, as it can repeat pixels. The SPI block sends
     // everything else, and they take turns with the pins.
     uint pictureMachine = 0;
     bool pioHasPins = false;
@@ -148,15 +149,14 @@ public:
     // can start at once, as it waits for the rows that are still being sent. All
     // rows are sent about once a second, to repair any error on the connection.
     void update();
-    // Shows a picture of 160 columns, stretched to the height of the display, on a
-    // black screen. This needs less of the frame buffer: the rest of it is
-    // returned, and is free until endPicture. The drawing functions only change
-    // the corner to the right of the picture, for the battery icon.
-    uint8_t *startPicture(uint8_t lines, size_t *freeSize);
+    // Shows a picture on a black screen. This needs less of the frame buffer: the
+    // rest of it is returned, and is free until endPicture. The drawing functions
+    // only change the corner to the right of the picture, for the battery icon.
+    uint8_t *startPicture(const PictureFormat &format, size_t *freeSize);
     // Goes back to the whole screen, which is black then
     void endPicture();
     // A line of the picture to draw to
-    Color *getLine(int line) { return this->frameBuffer->getLine(line) + PICTURE_PADDING; }
+    Color *getLine(int line) { return this->frameBuffer->getLine(line) + this->picturePadding; }
 
     // The part of the screen that can be drawn to
     const Area &getArea() { return this->frameBuffer->getArea(); }

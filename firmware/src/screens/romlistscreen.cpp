@@ -218,6 +218,7 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
     switch(status) {
         case RomCopy::READY: break;
         case RomCopy::NOT_A_GAME: this->showMessage(this->kind.notAGame, false); break;
+        case RomCopy::NOT_SUPPORTED: this->showMessage("This kind of cartridge does not work yet", false); break;
         case RomCopy::INCOMPLETE: this->showMessage("The file is incomplete", false); break;
         case RomCopy::TOO_LARGE: this->showMessage("This game is too large", false); break;
         case RomCopy::FLASH_ERROR: this->showMessage("Cannot store the game", false); break;

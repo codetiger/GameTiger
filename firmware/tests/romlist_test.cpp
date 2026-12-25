@@ -14,6 +14,7 @@
 #define private public
 #define protected public
 #include "../src/engine/assets.cpp"
+#include "../src/engine/batterysave.cpp"
 #include "../src/engine/cardsave.cpp"
 #include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
@@ -26,7 +27,14 @@
 #include "../src/engine/theme.cpp"
 #include "../src/screens/gameboygames.cpp"
 #include "../src/screens/gameboyscreen.cpp"
+#include "../src/screens/nesgames.cpp"
+#include "../src/screens/nesscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
+#include "../src/nes/apu.cpp"
+#include "../src/nes/cartridge.cpp"
+#include "../src/nes/cpu.cpp"
+#include "../src/nes/nes.cpp"
+#include "../src/nes/ppu.cpp"
 #undef private
 #undef protected
 
@@ -35,6 +43,7 @@
 
 #include "gameflash.h"
 #include "gbgames/demo.h"
+#include "nesrom.h"
 #include "simcard.h"
 #include "testsettings.h"
 #include "testregistry.h"
@@ -152,7 +161,7 @@ static void testMessages() {
     CHECK(shows(screen, "Format the SD card as FAT32"));
     formatCard();
     press(screen, KEY_A);
-    CHECK(shows(screen, "No games in the folder roms"));
+    CHECK(shows(screen, "No Game Boy games in the folder roms"));
     press(screen, KEY_SELECT);
     CHECK(exits == 1);
 }
@@ -255,7 +264,7 @@ static void testGames() {
         screen.update(17);
         screen.draw(&display);
     }
-    CHECK(gameBoy(screen)->gb != NULL && gameBoy(screen)->hasBattery && screen.entries == NULL);
+    CHECK(gameBoy(screen)->gb != NULL && gameBoy(screen)->save.data != NULL && screen.entries == NULL);
     gameBoy(screen)->cartRam[5] = 77;
     gameBoy(screen)->cartRamChanged = true;
     leaveGame(screen);
@@ -417,7 +426,7 @@ static void testOtherKind() {
         select(games, "Same");
         press(games, KEY_A);
         CHECK(waitForCopy(games) > 0 && memcmp(romFlash, tiger.data(), tiger.size()) == 0);
-        CHECK(strcmp(gameBoy(games)->savePath, "/saves/Same.sav") == 0);
+        CHECK(strcmp(gameBoy(games)->save.path, "/saves/Same.sav") == 0);
         leaveGame(games);
     }
     CHECK(exits == 0);
@@ -662,6 +671,93 @@ static void testCardSaves() {
     CHECK(screen.state == RomListScreen::LIST && savedValue() == 15);
 }
 
+static NesScreen *nesScreen(RomListScreen &screen) {
+    return static_cast<NesScreen*>(screen.game);
+}
+
+static void testNes() {
+    formatCard();
+    CHECK(f_mkdir("/roms") == FR_OK);
+    exits = 0;
+    {
+        RomListScreen empty(nesGames, onReturn, NULL, 0, 1);
+        CHECK(shows(empty, "No NES games in the folder roms"));
+    }
+    // Counts its starts in the memory of the cartridge, and shows Select in the memory
+    NesRom rom(0, 1, 0, 2);
+    rom.code({0x78, 0xee, 0x05, 0x60}).waitFor(0x80).waitFor(0x80).setPicture(0x3f00).store(0x2007, 0x20).store(0x2001, 0x08);
+    const int loop = rom.address();
+    rom.code({0xe6, 0x20, 0x4c, loop & 0xff, loop >> 8});
+    writeFile("/roms/Counter.nes", rom.file);
+    writeFile("/roms/Other.gb", makeRom(1, 0x01, 'O'));
+    NesRom strange(5), stopped;
+    writeFile("/roms/Strange.nes", strange.file);
+    stopped.code({0x02});
+    writeFile("/roms/Stopped.nes", stopped.file);
+    writeFile("/roms/Short.nes", std::vector<uint8_t>(rom.file.begin(), rom.file.end() - 1));
+    writeFile("/roms/Text.nes", std::vector<uint8_t>(100, 'a'));
+
+    RomListScreen screen(nesGames, onReturn, NULL, 0, 1);
+    CHECK(screen.count == 5);
+    const char *problems[][2] = {{"Strange", "This kind of cartridge does not work yet"}, {"Short", "The file is incomplete"}, {"Text", "This is not a NES game"}};
+    for (auto &problem : problems) {
+        select(screen, problem[0]);
+        press(screen, KEY_A);
+        CHECK(shows(screen, problem[1]));
+        press(screen, KEY_SELECT);
+    }
+    for (int start = 1; start <= 3; start++) {
+        select(screen, "Counter");
+        press(screen, KEY_A);
+        waitForCopy(screen);
+        for (int i = 0; i < 20; i++) {
+            screen.update(17);
+            screen.draw(&display);
+        }
+        NesScreen *game = nesScreen(screen);
+        CHECK(game->nes != NULL && game->prgRam[5] == start && display.hasPicture());
+        // The picture has its place, and nothing else is drawn except for the battery
+        CHECK(display.getPixel(23, 100).value == 0 && display.getPixel(24, 0).value == 0xffff && display.getPixel(279, 239).value == 0xffff && display.getPixel(280, 100).value == 0);
+        display.fillRect(Rect2(0, 0, 320, 240), REDCOLOR);
+        CHECK(display.getPixel(279, 5).value == 0xffff && display.getPixel(280, 5).value == REDCOLOR.value);
+        // Each key is one button
+        const uint8_t bits[KEY_COUNT] = {16, 32, 64, 128, 1, 2, 8, 4};
+        for (uint8_t key = 0; key < KEY_COUNT; key++) {
+            screen.keyPressed(key);
+            CHECK(game->buttons == bits[key]);
+            screen.keyReleased(key);
+            CHECK(game->buttons == 0);
+        }
+        // The sound keeps a steady distance
+        int16_t samples[128];
+        for (int i = 0, left = 0; i < 1200; i++) {
+            screen.update(17);
+            for (left += SAMPLE_RATE * 100 / 5973; left >= 128; left -= 128)
+                mixSound(samples, 128);
+        }
+        CHECK(stream->isPlaying && abs((int)stream->getLevel() - SOUND_LEVEL) < 250);
+        if(start == 1)
+            show(screen, "nes");
+        leaveGame(screen);
+        CHECK(stream == NULL);
+    }
+    FIL file;
+    CHECK(f_open(&file, "/saves/Counter.nes.sav", FA_READ) == FR_OK && f_size(&file) == 8192 && f_close(&file) == FR_OK);
+
+    // A game that stops says so, and Select goes back
+    select(screen, "Stopped");
+    press(screen, KEY_A);
+    waitForCopy(screen);
+    for (int i = 0; i < 3; i++) {
+        screen.draw(&display);
+        screen.update(17);
+    }
+    CHECK(strcmp(nesScreen(screen)->errorText, "The game has crashed") == 0 && !display.hasPicture());
+    press(screen, KEY_SELECT);
+    screen.update(17);
+    CHECK(screen.state == RomListScreen::LIST && exits == 0);
+}
+
 // Usage: romlist_test [folder for screenshots], or romlist_test --power-cuts part parts
 int main(int argc, char **argv) {
     if(!freopen("/dev/null", "w", stdout))
@@ -680,6 +776,7 @@ int main(int argc, char **argv) {
     testUnfinishedSave();
     testOtherFiles();
     testCardSaves();
+    testNes();
     fprintf(stderr, "Game list passed\n");
     return 0;
 }

@@ -36,8 +36,10 @@ ${CXX:-c++} $FLAGS -Itests/host -Isrc -Iassets \
     tests/games_test.cpp $ENGINE src/engine/game.cpp -o "$BUILD/games_test" &
 PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc -Iassets -Ithird_party \
-    tests/screens_test.cpp $ENGINE src/engine/gamesave.cpp src/screens/aboutscreen.cpp src/screens/gameboyscreen.cpp src/screens/menuscreen.cpp \
+    tests/screens_test.cpp $ENGINE src/engine/batterysave.cpp src/engine/gamesave.cpp src/screens/aboutscreen.cpp src/screens/gameboyscreen.cpp src/screens/menuscreen.cpp \
     -o "$BUILD/screens_test" &
+PIDS="$PIDS $!"
+${CXX:-c++} $FLAGS -Isrc tests/nes_test.cpp src/nes/*.cpp -o "$BUILD/nes_test" &
 PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS -Itests/host -Isrc tests/sound_test.cpp src/engine/sound.cpp -o "$BUILD/sound_test" &
 PIDS="$PIDS $!"
@@ -94,6 +96,7 @@ for part in 0 1 2 3; do
     start "cardsave$part" "$BUILD/romlist_test" --power-cuts $part 4
 done
 start usb "$BUILD/usb_test"
+start nes "$BUILD/nes_test"
 start sound "$BUILD/sound_test"
 start screens "$BUILD/screens_test"
 start gamesave "$BUILD/gamesave_test"

@@ -128,7 +128,7 @@ static void testPicture() {
     // A picture of 144 lines fills the height, and the rest of the memory is free
     display.clear(REDCOLOR);
     size_t freeSize;
-    uint8_t *memory = display.startPicture(144, &freeSize);
+    uint8_t *memory = display.startPicture(GAME_BOY_PICTURE, &freeSize);
     CHECK((uintptr_t)memory % 8 == 0 && freeSize >= 102 * 1024);
     CHECK(countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT);
     memset(memory, 0xa5, freeSize);
@@ -167,7 +167,7 @@ static void testPicture() {
     // The icon next to the picture keeps its place
     drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
     int textPixels = DISPLAY_WIDTH * DISPLAY_HEIGHT - countPixels(BLACKCOLOR);
-    display.startPicture(144, &freeSize);
+    display.startPicture(GAME_BOY_PICTURE, &freeSize);
     drawText(&display, "USB", DISPLAY_WIDTH - 8, 6, Align::RIGHT);
     CHECK(textPixels > 0 && countPixels(BLACKCOLOR) == DISPLAY_WIDTH * DISPLAY_HEIGHT - textPixels);
     display.endPicture();
@@ -463,7 +463,7 @@ static void testSaves() {
         run(screen, 40);
         CHECK(gameErases > 0);
         uint8_t data[0x2000], none[GAME_CLOCK_SIZE];
-        CHECK(loadGameSave(screen.gameId, data, sizeof(data), none) && data[0x1234] == 69);
+        CHECK(loadGameSave(screen.save.gameId, data, sizeof(data), none) && data[0x1234] == 69);
 
         // Then there is nothing to save, also when the game writes the same again
         gameErases = 0;

@@ -4,21 +4,14 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "drivers/checksum.h"
 #include "drivers/keyboard.h"
-#include "engine/cardsave.h"
 #include "engine/crc32.h"
 #include "engine/gamesave.h"
-#include "engine/storage.h"
+#include "engine/overlay.h"
 #include "engine/text.h"
 
 // Hold Select this long to return to the menu
 #define EXIT_HOLD_MS 1500
-
-// Save once a game has not changed its save memory for this long. Some games
-// change it all the time, so do not wait forever.
-#define SAVE_QUIET_MS 1000
-#define SAVE_LIMIT_MS 60000
 
 // Memory to leave for small allocations
 #define SPARE_MEMORY (2 * 1024)
@@ -27,14 +20,15 @@
 #define ENABLE_LCD 1
 
 // Run the busiest parts of the emulator from RAM, as the flash is slow. The linker
-// script in linker/ does the same for the jump table of the instructions.
+// script in linker/ does the same for the jump table of the instructions, but all the
+// time.
 #include "pico/platform.h"
 struct gb_s;
-void __not_in_flash("gb") __gb_step_cpu_x(struct gb_s *gb);
-void __not_in_flash("gb") __gb_draw_line(struct gb_s *gb);
-void __not_in_flash("gb") __gb_draw_tiles(struct gb_s *gb, uint8_t *dest, uint_fast16_t map, uint_fast8_t column, uint_fast8_t count, uint_fast8_t row);
-uint8_t __not_in_flash("gb") __gb_read(struct gb_s *gb, uint16_t addr);
-void __not_in_flash("gb") __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val);
+void OVERLAY_CODE("gameboy") __gb_step_cpu_x(struct gb_s *gb);
+void OVERLAY_CODE("gameboy") __gb_draw_line(struct gb_s *gb);
+void OVERLAY_CODE("gameboy") __gb_draw_tiles(struct gb_s *gb, uint8_t *dest, uint_fast16_t map, uint_fast8_t column, uint_fast8_t count, uint_fast8_t row);
+uint8_t OVERLAY_CODE("gameboy") __gb_read(struct gb_s *gb, uint16_t addr);
+void OVERLAY_CODE("gameboy") __gb_write(struct gb_s *gb, uint_fast16_t addr, uint8_t val);
 #define WALNUT_GB_FAST_DATA __not_in_flash("gbdata")
 #include "walnut-cgb/walnut_cgb.h"
 
@@ -147,9 +141,7 @@ void __not_in_flash_func(lcd_draw_line)(struct gb_s *gb, const uint8_t pixels[16
 }
 
 GameBoyScreen::GameBoyScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
-    : CardGame(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), rom(rom) {
-    this->savePath = new char[strlen(savePath) + 1];
-    strcpy(this->savePath, savePath);
+    : CardGame(ScreenEnum::GAMEBOYSCREEN, rcb, hscb, option), save(savePath), rom(rom) {
 }
 
 static bool isClockType(uint8_t type) {
@@ -185,7 +177,8 @@ uint8_t *GameBoyScreen::allocate(size_t size) {
 void GameBoyScreen::load(Display *display) {
     printf("[GameBoyScreen] loading...\n");
     this->display = display;
-    this->pictureMemory = display->startPicture(LCD_HEIGHT, &this->pictureFreeSize);
+    LOAD_OVERLAY(gameboy);
+    this->pictureMemory = display->startPicture(GAME_BOY_PICTURE, &this->pictureFreeSize);
 
     bool color = this->rom[ROM_COLOR_FLAG] & 0x80;
     size_t wramSize = color ? WRAM_SIZE : 0x2000;
@@ -240,59 +233,13 @@ void GameBoyScreen::load(Display *display) {
 
 void GameBoyScreen::loadSave() {
     const uint8_t type = this->rom[ROM_CARTRIDGE_TYPE];
-    this->hasClock = isClockType(type);
-    this->hasBattery = isBatteryType(type);
-    if(!this->hasBattery)
+    if(!isBatteryType(type))
         return;
-    this->gameId = getGameId(this->rom);
+    this->hasClock = isClockType(type);
     static_assert(sizeof(this->gb->rtc_real.bytes) == GAME_CLOCK_SIZE);
-    if(!this->loadSaveFile())
+    if(!this->save.load(getGameId(this->rom), this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : NULL))
         // Starting without the save would replace it
         this->fail("Cannot read the save of this game");
-}
-
-// The flash only has a save if it is newer than the one on the card. Either the card
-// failed, or older firmware wrote it. Then it moves to the card.
-bool GameBoyScreen::loadSaveFile() {
-    uint8_t *clock = this->hasClock ? this->gb->rtc_real.bytes : NULL;
-    CardSaveResult result = loadCardSave(this->savePath, this->cartRam, this->cartRamSize, clock);
-    if(result == CARD_SAVE_ERROR)
-        return false;
-    uint32_t fileChecksum = fastCrc32(this->cartRam, this->cartRamSize);
-    if(!loadGameSave(this->gameId, this->cartRam, this->cartRamSize, this->gb->rtc_real.bytes))
-        return true;
-    // The player may have copied a different one to the card
-    bool different = result == CARD_SAVE_LOADED && fastCrc32(this->cartRam, this->cartRamSize) != fileChecksum;
-    if((!different || keepOldCardSave(this->savePath)) && this->storeSaveFile())
-        printf("[GameBoyScreen] Moved the save to the SD card\n");
-    return true;
-}
-
-bool GameBoyScreen::storeSaveFile() {
-    if(!storeCardSave(this->savePath, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : NULL))
-        return false;
-    deleteGameSave(this->gameId);
-    return true;
-}
-
-void GameBoyScreen::save() {
-    static const uint8_t noClock[GAME_CLOCK_SIZE] = {};
-    // Try again with a card that was taken out and put back
-    bool ok = this->storeSaveFile() || (openStorage() == STORAGE_READY && this->storeSaveFile());
-    if(!ok)
-        ok = storeGameSave(this->gameId, this->cartRam, this->cartRamSize, this->hasClock ? this->gb->rtc_real.bytes : noClock);
-    this->saveFailed = !ok;
-    this->quietTime = this->unsavedTime = 0;
-}
-
-void GameBoyScreen::updateSave(uint16_t deltaTimeMS) {
-    if(!this->hasBattery || (!this->cartRamChanged && this->unsavedTime == 0))
-        return;
-    this->quietTime = this->cartRamChanged ? 0 : this->quietTime + deltaTimeMS;
-    this->cartRamChanged = false;
-    this->unsavedTime += deltaTimeMS > 0 ? deltaTimeMS : 1;
-    if(this->quietTime >= SAVE_QUIET_MS || this->unsavedTime >= SAVE_LIMIT_MS)
-        this->save();
 }
 
 // Shows the text instead of running the game
@@ -308,7 +255,7 @@ void GameBoyScreen::freeMemory() {
     while(this->heapBlockCount > 0)
         free(this->heapBlocks[--this->heapBlockCount]);
     this->cartRam = NULL;
-    this->hasBattery = false;
+    this->save.close();
 
     // Give back the memory of the frame buffer
     if(this->display != NULL)
@@ -320,17 +267,15 @@ void GameBoyScreen::freeMemory() {
 
 bool GameBoyScreen::finishSave() {
     // The clock of a cartridge changes all the time
-    if(this->gb != NULL && this->hasBattery && (this->cartRamChanged || this->unsavedTime > 0 || this->hasClock || this->saveFailed))
-        this->save();
+    const bool ok = this->save.finish(this->cartRamChanged || this->hasClock);
     this->cartRamChanged = false;
-    return !this->saveFailed;
+    return ok;
 }
 
 GameBoyScreen::~GameBoyScreen() {
-    if(!this->saveFailed)
+    if(!this->save.hasFailed())
         this->finishSave();
     this->freeMemory();
-    delete[] this->savePath;
 }
 
 void GameBoyScreen::update(uint16_t deltaTimeMS) {
@@ -355,7 +300,8 @@ void GameBoyScreen::update(uint16_t deltaTimeMS) {
         this->fail("The game has crashed");
         return;
     }
-    this->updateSave(deltaTimeMS);
+    this->save.update(this->cartRamChanged, deltaTimeMS);
+    this->cartRamChanged = false;
 }
 
 void GameBoyScreen::draw(Display *display) {

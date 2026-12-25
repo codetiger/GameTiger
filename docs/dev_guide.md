@@ -89,7 +89,7 @@ The older font *alphanumfont.h* has no generator script and is maintained by han
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Saves of Game Boy games are on the microSD card, see below. The flash has space for 8 of them in front of that area (`GAME_SAVE_AREA_SIZE`), with up to 64 KB each. It is only used if the card fails during a game, and by firmware before saves were on the card. When such a game starts the next time, its save moves to the card. The code is in `firmware/src/engine/gamesave.cpp`.
+Saves of Game Boy and NES games are on the microSD card, see below. The flash has space for 8 of them in front of that area (`GAME_SAVE_AREA_SIZE`), with up to 64 KB each. It is only used if the card fails during a game, and by firmware before saves were on the card. When such a game starts the next time, its save moves to the card. The code is in `firmware/src/engine/gamesave.cpp`.
 
 ## microSD card
 
@@ -108,6 +108,16 @@ Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top
 Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 
 The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`. What is special about Game Boy files is in `firmware/src/screens/gameboygames.cpp`. To add another kind of game, write a similar file and add it to `registry.cpp`.
+
+### NES games
+
+Copy `.nes` files to the same folder, and choose *NES* in the menu. They have sound, and their saves end with `.nes.sav`. Hold Select to leave a game.
+
+The cartridge types (*mappers*) 0, 1, 2, 3, 4, 7, 11, 28, 34, 66, 71 and 206 work, which most games use. The console shows a message for all others. Games for the slower European consoles run too fast, and some of them do not start.
+
+The emulator is in `firmware/src/nes`, and does not use any other part of the firmware. It draws whole lines, with the scrolling and colors that were set when the line starts. So effects in the middle of a line are missing. To add a cartridge type, add it to `cartridge.cpp`: to the list `supported`, to `nesStartCartridge` and to `nesWriteCartridge`.
+
+Its busiest functions run from the RAM. They share that memory with the ones of the Game Boy emulator, as only one of both runs at a time (`firmware/src/engine/overlay.h`). The larger one sets how much memory this takes, so `firmware/tests/memory.sh` can fail after `NES_CODE` gets larger than the code for the Game Boy.
 
 ### Python games
 

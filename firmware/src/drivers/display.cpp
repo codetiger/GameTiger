@@ -201,16 +201,21 @@ void Display::write_data(const uint8_t *data, size_t length) {
     spi_write_blocking(spi0, data, length);
 }
 
-uint8_t *Display::startPicture(uint8_t lines, size_t *freeSize) {
+uint8_t *Display::startPicture(const PictureFormat &format, size_t *freeSize) {
     // Show a black screen first, as the area around the picture is not stored
     this->endPicture();
     this->update();
     this->waitForFlush();
 
-    this->pictureX = PICTURE_X;
-    this->pictureWidth = PICTURE_WIDTH;
-    this->setPixelTarget(&picturePio->txf[this->pictureMachine], pio_get_dreq(picturePio, this->pictureMachine, true), PICTURE_PIXELS);
-    uint8_t *memory = this->frameBuffer->startPicture(PICTURE_PIXELS, lines, {PICTURE_X + PICTURE_WIDTH, 0, DISPLAY_WIDTH, CORNER_HEIGHT}, freeSize);
+    this->pictureX = format.x;
+    this->pictureWidth = format.width;
+    this->picturePadding = format.padding;
+    this->isStretched = format.isStretched;
+    if(this->isStretched)
+        this->setPixelTarget(&picturePio->txf[this->pictureMachine], pio_get_dreq(picturePio, this->pictureMachine, true), format.pixels);
+    else
+        this->setPixelTarget(&spi_get_hw(spi0)->dr, DREQ_SPI0_TX, format.pixels);
+    uint8_t *memory = this->frameBuffer->startPicture(format.pixels, format.lines, {format.x + format.width, 0, DISPLAY_WIDTH, CORNER_HEIGHT}, freeSize);
     dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
     this->framesToFull = 0;
     return memory;
@@ -220,6 +225,7 @@ void Display::endPicture() {
     this->waitForFlush();
     this->pictureX = 0;
     this->pictureWidth = DISPLAY_WIDTH;
+    this->isStretched = false;
     this->setPixelTarget(&spi_get_hw(spi0)->dr, DREQ_SPI0_TX, DISPLAY_WIDTH);
     this->frameBuffer->endPicture();
     dma_channel_set_trans_count(this->dmaSumChannel, this->frameBuffer->getLineStride() / 2, false);
@@ -329,7 +335,7 @@ void Display::update() {
     this->rowList[row] = NULL;
 
     this->startPixels(this->pictureX, topRow, this->pictureX + this->pictureWidth, row);
-    this->givePinsToPio(this->frameBuffer->hasPicture());
+    this->givePinsToPio(this->isStretched);
     this->frameBuffer->startSend(this->dmaSPIChannel, this->dmaListChannel, &this->rowList[topRow], topRow, row - 1);
     dma_channel_set_read_addr(this->dmaListChannel, &this->rowList[topRow], true);
 }

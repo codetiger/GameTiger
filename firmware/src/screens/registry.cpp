@@ -26,7 +26,7 @@ const ScreenInfo screenRegistry[] = {
     {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}},
     {DOOMSCREEN, "Doom", "", 10, NULL, 0, {}},
     {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}},
-    {NESSCREEN, "NES", "", 11, NULL, 0, {}},
+    {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}},
     {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}},
     // Built-in games. The levels of scripts are the ones in their first lines.

@@ -2,6 +2,7 @@
 
 #include <setjmp.h>
 
+#include "engine/batterysave.h"
 #include "engine/common.h"
 #include "screens/cardgame.h"
 
@@ -21,22 +22,15 @@ private:
     uint8_t heapBlockCount = 0;
 
     // Only for games that keep their memory without power
-    bool hasBattery = false, hasClock = false;
-    char *savePath; // On the SD card
-    bool saveFailed = false;
-    uint32_t gameId = 0, cartRamSize = 0;
-    uint16_t quietTime = 0; // Since the last change of the memory
-    uint16_t unsavedTime = 0;
+    BatterySave save;
+    bool hasClock = false;
+    uint32_t cartRamSize = 0;
 
     void load(Display *display);
     void loadPalette();
     uint8_t *allocate(size_t size);
     void freeMemory();
     void loadSave();
-    bool loadSaveFile();
-    bool storeSaveFile();
-    void save();
-    void updateSave(uint16_t deltaTimeMS);
     void fail(const char *text);
 
 public:

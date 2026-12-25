@@ -1,0 +1,25 @@
+/* Replaces the empty file of the same name in the Pico SDK. The code of the emulators
+   shares this memory, see engine/overlay.h. It takes as much as the largest one. */
+SECTIONS
+{
+    . = ALIGN(4);
+    OVERLAY :
+    {
+        .overlay_gameboy
+        {
+            __overlay_gameboy_start = .;
+            KEEP(*(.overlay_code_gameboy))
+            . = ALIGN(4);
+            __overlay_gameboy_end = .;
+        }
+        .overlay_nes
+        {
+            __overlay_nes_start = .;
+            KEEP(*(.overlay_code_nes .overlay_data_nes))
+            . = ALIGN(4);
+            __overlay_nes_end = .;
+        }
+    } > RAM AT> RAM_STORE
+    __overlay_gameboy_source = LOADADDR(.overlay_gameboy);
+    __overlay_nes_source = LOADADDR(.overlay_nes);
+}

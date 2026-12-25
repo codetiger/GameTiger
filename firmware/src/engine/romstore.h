@@ -31,7 +31,7 @@ int readLevels(const RomFormat &format, const RomEntry &entry, char *text, int s
 
 class RomCopy {
 public:
-    enum Status { COPYING, READY, NOT_A_GAME, INCOMPLETE, TOO_LARGE, READ_ERROR, FLASH_ERROR };
+    enum Status { COPYING, READY, NOT_A_GAME, NOT_SUPPORTED, INCOMPLETE, TOO_LARGE, READ_ERROR, FLASH_ERROR };
 
     RomCopy(const RomFormat &format) : format(format) {}
     ~RomCopy() { this->close(); }

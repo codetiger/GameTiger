@@ -32,6 +32,7 @@ struct CardGameKind {
 };
 
 extern const CardGameKind gameBoyGames;
+extern const CardGameKind nesGames;
 extern const CardGameKind pythonGames;
 
 #endif
