@@ -202,6 +202,10 @@ void RomListScreen::start() {
 
 void RomListScreen::startCopy() {
     const RomEntry &entry = this->entries[this->selected];
+    if(this->kind.createFromFile != NULL) {
+        this->playFile(entry);
+        return;
+    }
     snprintf(this->title, sizeof(this->title), "%s", entry.title);
     this->state = COPYING;
     this->copy = new RomCopy(*this->kind.format);
@@ -215,8 +219,12 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
         this->play(this->copy->getSavePath());
     delete this->copy;
     this->copy = NULL;
+    if(status != RomCopy::READY)
+        this->showProblem(status);
+}
+
+void RomListScreen::showProblem(RomCopy::Status status) {
     switch(status) {
-        case RomCopy::READY: break;
         case RomCopy::NOT_A_GAME: this->showMessage(this->kind.notAGame, false); break;
         case RomCopy::NOT_SUPPORTED: this->showMessage(this->kind.notSupported, false); break;
         case RomCopy::INCOMPLETE: this->showMessage("The file is incomplete", false); break;
@@ -230,6 +238,20 @@ void RomListScreen::play(const char *savePath) {
     this->closeList();
     gameLeft = false;
     this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->level, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
+    this->state = PLAYING;
+}
+
+void RomListScreen::playFile(const RomEntry &entry) {
+    FIL *file = new FIL;
+    const RomCopy::Status status = RomCopy::openFile(*this->kind.format, entry, *file);
+    if(status != RomCopy::READY) {
+        delete file;
+        this->showProblem(status);
+        return;
+    }
+    this->closeList();
+    gameLeft = false;
+    this->game = this->kind.createFromFile(onGameLeft, this->highScoreCallBack, this->level, file);
     this->state = PLAYING;
 }
 

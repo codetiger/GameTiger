@@ -41,6 +41,9 @@ const text = (a: number) => { let s = ''; for (let c; (c = mcu.readUint8(a++)) &
 // Script: "time:action", such as 1.5:+A or 2:shot
 const steps = script.split(',').map(s => { const [t, a] = s.split(':'); return { t: parseFloat(t) * 1e9, a }; });
 const core = mcu.core, nanos = 1e9 / 266e6, wall = Date.now();
+// CARD=file is an image of a card. Reading takes as long as with the wires, and 0.3 ms to start.
+const card = process.env.CARD ? fs.readFileSync(process.env.CARD) : null; let readBytes = 0;
+const sdread = sym['_Z6sdReadmPhm'] & ~1, sdcount = sym['_Z16sdGetSectorCountv'] & ~1;
 const changed = sym['_ZN7Display16findChangedLinesERiS0_'] & ~1, sdinit = sym['_Z6sdInitv'] & ~1;
 // How long a function takes, such as TIME=_ZN12PythonScreen4drawEP7Display
 const timed = process.env.TIME ? sym[process.env.TIME] & ~1 : -1, times: number[] = [];
@@ -66,7 +69,13 @@ while (steps.length && Date.now() - wall < parseFloat(limit) * 1000) {
       core.PC = core.LR & ~1;
     } else if (pc === changed) {
       mcu.writeUint32(core.registers[1], 0); mcu.writeUint32(core.registers[2], 239); core.registers[0] = 1; core.PC = core.LR & ~1;
-    } else if (pc === sdinit) { core.registers[0] = 0; core.PC = core.LR & ~1;
+    } else if (pc === sdinit) { core.registers[0] = card ? 1 : 0; core.PC = core.LR & ~1;
+    } else if (card && pc === sdcount) { core.registers[0] = card.length / 512; core.PC = core.LR & ~1;
+    } else if (card && pc === sdread) {
+      const [sector, to, count] = core.registers;
+      for (let i = 0; i < count * 512; i += 4) mcu.writeUint32(to + i, card.readUInt32LE(sector * 512 + i));
+      core.registers[0] = 1; core.PC = core.LR & ~1;
+      readBytes += count * 512; clock.tick(3e5 + count * 520 * 8 / 16.6e6 * 1e9);
     // A program from the card has started, which program.ts can run
     } else if (pc >= 0x10200000 && pc < 0x10700000) { console.log(`${(clock.nanos / 1e9).toFixed(2)} s: a separate program starts`); break;
     } else if (pc === (sym['_Z9initAudiov'] & ~1) && process.env.QUIET) { core.PC = core.LR & ~1;
@@ -84,5 +93,6 @@ while (steps.length && Date.now() - wall < parseFloat(limit) * 1000) {
 }
 shot('last');
 if (times.length) console.log(`${times.length} calls, average ${(times.reduce((a, b) => a + b) / times.length).toFixed(2)} ms, longest ${Math.max(...times).toFixed(2)} ms`);
+if (card) console.log(`Read ${(readBytes / 1e3).toFixed(0)} KB from the card`);
 console.log(`Emulated ${(clock.nanos / 1e9).toFixed(2)} s in ${((Date.now() - wall) / 1000).toFixed(0)} s, PC ${core.PC.toString(16)}, SP ${core.SP.toString(16)}, ${pixels} pixels, steps left ${steps.length}`);
 process.exit(0);

@@ -82,6 +82,16 @@ def settings():
 def about():
     m = Model().round(0, 0, 0, 14, 14, 4, BLUE)
     return m.art([".ww.", ".ww.", "....", "www.", ".ww.", ".ww.", ".ww.", ".ww.", "wwww"], {"w": CREAM}, 5, 2, 4, 2)
+def video():
+    """The board that is clapped in front of a camera, with a button to play"""
+    m = Model().round(0, 0, 0, 17, 11, 3, 0x3a3f66).box(0, 9, 0, 17, 3, 3, INK)
+    for x in range(17):
+        for y in range(3):
+            if (x + y) % 6 < 3: m.box(x, 9 + y, 0, 1, 1, 3, CREAM)
+            if (x - y) % 6 < 3: m.box(x, 13 + y + x // 6, 0, 1, 1, 3, CREAM)
+            else: m.box(x, 13 + y + x // 6, 0, 1, 1, 3, INK)
+    m.box(0, 12, 0, 2, 1, 3, 0x9a9cb0)
+    return m.art(["##.....", "####...", "######.", "#######", "######.", "####...", "##....."], {"#": AMBER}, 5, 1, 3)
 def snake():
     m = Model()
     g, l = 0x3fae48, 0x7ed45c
@@ -189,7 +199,7 @@ def wordmark(depth=4, text="GAMETIGER"):
     return m
 
 MODELS = {
-    "python": python, "doom": doom, "gameboy": gameboy, "nes": nes, "settings": settings, "about": about,
+    "python": python, "doom": doom, "gameboy": gameboy, "nes": nes, "settings": settings, "about": about, "video": video,
     "snake": snake, "g2048": g2048, "tetris": blocks, "mine": mine, "ttt": ttt, "ninjafrog": frog,
     "wordmark": wordmark, "tiger": tiger,
 }

@@ -37,6 +37,8 @@ public:
     ~RomCopy() { this->close(); }
     // Returns READY if the flash already has this game, or COPYING
     Status open(const RomEntry &entry);
+    // Opens a file that is not copied. Returns READY or what is wrong with it.
+    static Status openFile(const RomFormat &format, const RomEntry &entry, FIL &file);
     // Copies the next part. Takes up to about 0.2 seconds.
     Status step();
     // Where the save of the game belongs, valid after open

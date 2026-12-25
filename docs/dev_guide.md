@@ -81,7 +81,7 @@ python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
 
 The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended.
 
-There is no SD card, and the speeds are estimates. One second of Doom takes about 12 seconds.
+`CARD=file` gives the firmware an image of a microSD card. Without it there is none, and the speeds are estimates. One second of Doom takes about 12 seconds.
 
 ## Repository layout
 
@@ -95,7 +95,7 @@ There is no SD card, and the speeds are estimates. One second of Doom takes abou
 | `firmware/tests` | Tests that run on a computer |
 | `python` | Games in Python, including the ones that are built in |
 | `apps` | Separate programs that the firmware starts, such as Doom |
-| `tools` | Scripts for sprites, fonts, pictures and recordings, and the emulated chip |
+| `tools` | Scripts for sprites, fonts, pictures, videos and recordings, and the emulated chip |
 | `docs` | These guides, and the pictures of the README |
 | `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
@@ -107,7 +107,7 @@ All games are written in Python, see [Writing a game in Python](python_api.md). 
 1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`. If it has [pictures](python_api.md#pictures), add its `.pic` file there as well.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
 3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
-4. Add the icon as a function in `tools/models.py`, which builds it from cubes. Then write its OBJ file and render it, see [below](#icons-and-logos), and list it at the end of `menuSpriteList` in `tools/sprite.py`. The sheets are full with twelve icons, so increase the sizes of `menuSprite` and `largeSprite` in `SHEETS`.
+4. Add the icon as a function in `tools/models.py`, which builds it from cubes. Then write its OBJ file and render it, see [below](#icons-and-logos), and list it at the end of `menuSpriteList` in `tools/sprite.py`. The sheets have space for 16 icons. For more, increase the sizes of `menuSprite` and `largeSprite` in `SHEETS`.
 5. Add its rules and a player to `firmware/tests/python_test.cpp`.
 6. For a GIF in the README, add a computer player to `tools/players` and an entry to `GAMES` in `tools/record.py`, see [below](#recordings-for-the-readme).
 
@@ -188,6 +188,17 @@ The cartridge types (*mappers*) 0, 1, 2, 3, 4, 7, 11, 28, 34, 66, 71 and 206 wor
 The emulator is in `firmware/src/nes`, and does not use any other part of the firmware. It draws whole lines, with the scrolling and colors that were set when the line starts. So effects in the middle of a line are missing. To add a cartridge type, add it to `cartridge.cpp`: to the list `supported`, to `nesStartCartridge` and to `nesWriteCartridge`.
 
 Its busiest functions run from the RAM. They share that memory with the ones of the Game Boy emulator, as only one of both runs at a time (`firmware/src/engine/overlay.h`). The larger one sets how much memory this takes, so `firmware/tests/memory.sh` can fail after `NES_CODE` gets larger than the code for the Game Boy.
+
+### Videos
+
+`tools/video.py` converts videos to `.gtv` files, and *Videos* in the menu plays them from the folder `videos`. They are too large for the flash, so `firmware/src/screens/videoscreen.cpp` reads them while they play. `firmware/src/engine/video.h` describes the format:
+
+- Each packet has a picture and its part of the sound, as plain samples.
+- A picture has blocks of 4x4 pixels, which are the same as before, or have one, two or four colors. The console draws them straight into the frame buffer, in about 3 ms.
+- Every two seconds there is a key picture, which does not need the ones before it. Left and Right go to one of those.
+- The sound sets the pace. Input with 30 pictures per second runs 0.5 % slower, so that each picture takes exactly two frames of the display. With 24 or 25, some take two frames and others three.
+
+The converter keeps to `--rate`, 800 KB per second by default. It also follows how full the buffer of the console is, so that a picture never comes too late. If a slow card cannot keep up, convert with a lower rate. While paused, the buffer holds the pixels under the bar, as there is no other memory for them.
 
 ### Separate programs
 

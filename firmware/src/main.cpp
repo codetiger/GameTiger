@@ -103,7 +103,8 @@ int main(int argc, char *argv[]) {
         screen->draw(display);
 
         battery.sample();
-        drawBatteryIcon(display);
+        if(!screen->isFullScreen())
+            drawBatteryIcon(display);
         display->update();
         checkScreenSwitch();
 

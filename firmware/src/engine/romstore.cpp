@@ -200,6 +200,20 @@ RomCopy::Status RomCopy::open(const RomEntry &entry) {
     return COPYING;
 }
 
+RomCopy::Status RomCopy::openFile(const RomFormat &format, const RomEntry &entry, FIL &file) {
+    FILINFO info;
+    char path[GAME_PATH_SIZE];
+    if(!openGame(format, entry, file, info, path))
+        return READ_ERROR;
+    uint32_t size = 0;
+    Status status = format.check(file, size);
+    if(status == COPYING)
+        status = info.fsize < size ? INCOMPLETE : READY;
+    if(status != READY)
+        f_close(&file);
+    return status;
+}
+
 RomCopy::Status RomCopy::copyPart() {
     static_assert(SAVE_SECTOR_SIZE * SECTORS_PER_STEP <= ROM_BLOCK_SIZE);
     uint8_t *buffer = new uint8_t[SAVE_SECTOR_SIZE];

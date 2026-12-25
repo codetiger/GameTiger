@@ -61,6 +61,7 @@ The user opens *Settings → USB storage* on the console, or puts the card into 
 | `python` | `.py` scripts, and `.game` files packed by `tools/pictures.py` |
 | `roms` | `.gb`, `.gbc`, `.nes` |
 | `apps` | `.tiger` programs such as `doom.tiger` |
+| `videos` | `.gtv` videos, converted by `tools/video.py` |
 | `saves` | Written by the console. Do not change. |
 
 Use `cp -X` to avoid hidden `._` files, unmount and mount again before comparing with `cmp`, and `diskutil eject` at the end.
@@ -78,7 +79,7 @@ Do not edit these by hand:
 
 `main.cpp` runs one `Screen` at a time, at the 59.7 frames per second of the Game Boy: `update`, keys, `draw`, send the changed lines. `screens/registry.cpp` lists all screens. The first `homeScreenCount` entries are the home screen, and the rest are built-in Python games that appear in the list below *Python*.
 
-**Games from the card** share one path. A `CardGameKind` (`screens/cardgame.h`, one each in `pythongames.cpp`, `gameboygames.cpp`, `nesgames.cpp`, `doomgames.cpp`) describes a kind of file. `RomListScreen` lists the files, `RomCopy` (`engine/romstore.cpp`) copies the chosen one to a single slot in the flash, and the kind creates the `CardGame` that runs from there. Built-in Python games skip the copy, as their scripts are part of the firmware (`python/scripts.S`).
+**Games from the card** share one path. A `CardGameKind` (`screens/cardgame.h`, one each in `pythongames.cpp`, `gameboygames.cpp`, `nesgames.cpp`, `doomgames.cpp`) describes a kind of file. `RomListScreen` lists the files, `RomCopy` (`engine/romstore.cpp`) copies the chosen one to a single slot in the flash, and the kind creates the `CardGame` that runs from there. Built-in Python games skip the copy, as their scripts are part of the firmware (`python/scripts.S`). Videos skip it as well: their kind has `createFromFile`, and `VideoScreen` reads the file while it plays.
 
 **Python games** run in `PythonScreen`, which passes the events of `Game` (pause, end screen, high scores) on to the script. The module `gametiger` is in `firmware/src/python/modgametiger.c`. Python has its own stack, as the usual one has only a few KB.
 

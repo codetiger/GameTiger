@@ -36,8 +36,8 @@ GAMES = {
     "tic-tac-toe": ("tic_tac_toe.py", 1, 0, 10.5, 3),
 }
 # When keys are pressed. The start screen comes first, then all of the home screen.
-MENU_SECONDS = 8
-MENU_KEYS = ",".join(f"{2.9 + i * .8:.2f}:+R,{2.96 + i * .8:.2f}:-R" for i in range(6)) + f",{MENU_SECONDS}:end"
+MENU_SECONDS = 9
+MENU_KEYS = ",".join(f"{2.9 + i * .8:.2f}:+R,{2.96 + i * .8:.2f}:-R" for i in range(7)) + f",{MENU_SECONDS}:end"
 
 
 def readFrames(path):

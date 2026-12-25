@@ -30,11 +30,15 @@ struct CardGameKind {
     // The game does not own the rom, which stays in the flash. It has to copy the
     // path of its save.
     CardGame *(*create)(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, uint32_t size, const char *savePath);
+    // For files that are not copied to the flash, but read while they play. It then
+    // owns the open file. NULL for all others.
+    CardGame *(*createFromFile)(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, FIL *file) = NULL;
 };
 
 extern const CardGameKind doomGames;
 extern const CardGameKind gameBoyGames;
 extern const CardGameKind nesGames;
 extern const CardGameKind pythonGames;
+extern const CardGameKind videoFiles;
 
 #endif

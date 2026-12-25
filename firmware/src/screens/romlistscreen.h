@@ -43,6 +43,8 @@ private:
     void startCopy();
     void handleCopy(RomCopy::Status status);
     void play(const char *savePath);
+    void playFile(const RomEntry &entry);
+    void showProblem(RomCopy::Status status);
     void drawList(Display *display);
     void drawDetails(Display *display);
 
@@ -55,4 +57,5 @@ public:
     void keyPressed(uint8_t key);
     void keyReleased(uint8_t key);
     void keyDown(uint8_t key);
+    bool isFullScreen() const { return this->state == PLAYING && this->game->isFullScreen(); }
 };

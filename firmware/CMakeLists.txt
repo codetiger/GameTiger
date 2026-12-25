@@ -54,6 +54,7 @@ add_executable(${PROJECT_NAME}
     src/engine/storage.cpp
     src/engine/text.cpp
     src/engine/theme.cpp
+    src/engine/video.cpp
     src/drivers/display.cpp
     src/engine/image.cpp
     src/drivers/audio.cpp

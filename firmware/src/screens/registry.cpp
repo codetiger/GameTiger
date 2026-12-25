@@ -27,6 +27,7 @@ const ScreenInfo screenRegistry[] = {
     {DOOMSCREEN, "Doom", "From SD card", 10, createCardList<doomGames>, 0, {}, false, 0xc83a1c},
     {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}, false, 0x5a9c34},
     {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}, false, 0xc0304c},
+    {VIDEOSCREEN, "Videos", "From SD card", 12, createCardList<videoFiles>, 0, {}, false, 0x8a4cd0},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}, false, 0xc8801c},
     {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}, false, 0x2c6cd8},
     // Built-in games. The levels of scripts are the ones in their first lines.
@@ -39,7 +40,7 @@ const ScreenInfo screenRegistry[] = {
 };
 
 const uint8_t screenCount = sizeof(screenRegistry) / sizeof(screenRegistry[0]);
-const uint8_t homeScreenCount = 6;
+const uint8_t homeScreenCount = 7;
 
 int8_t findScreen(uint8_t screenId) {
     for (uint8_t i = 0; i < screenCount; i++)

@@ -22,6 +22,7 @@ enum ScreenEnum {
     MINESWEEPERSCREEN,
     TICTACTOESCREEN,
     NINJAFROGSCREEN,
+    VIDEOSCREEN,
 };
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);
@@ -41,6 +42,8 @@ public:
     virtual void keyPressed(uint8_t key) = 0;
     virtual void keyReleased(uint8_t key) {}
     virtual void keyDown(uint8_t key) {}
+    // Whether it needs the whole screen for itself, without the battery icon
+    virtual bool isFullScreen() const { return false; }
 
     virtual ~Screen() {}
 

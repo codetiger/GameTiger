@@ -20,6 +20,7 @@
 * Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
 * Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
 * [Doom](apps/doom/README.md), as a separate program from the card
+* Videos in color and full screen with sound, straight from the card
 * The card appears as a drive on your computer over USB
 * A simulator to write and try Python games without the console
 
@@ -56,6 +57,7 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 | `python` | Python games: `.py`, or `.game` with pictures |
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
 | `apps` | Separate programs: `.tiger`, such as [Doom](apps/doom/README.md) |
+| `videos` | Videos: `.gtv`, see [below](#videos) |
 
 The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 
@@ -70,6 +72,17 @@ The console creates the folder `saves` on its own. To copy files without taking 
 | Select | | Leave the game | Select. Hold it to leave the game |
 
 Doom has [its own keys](apps/doom/README.md#playing).
+
+### Videos
+The console plays its own video format. `tools/video.py` converts any file that [ffmpeg](https://ffmpeg.org) can read, and also needs `numpy`:
+
+```bash
+python tools/video.py movie.mp4      # writes movie.gtv
+```
+
+Copy the result to the folder `videos` on the card, and choose *Videos* in the menu. Black bars fill the rest of the screen if the shape is different, or use `--fill` to cut off the sides. A minute takes up to 48 MB, and much less for drawings and calm scenes.
+
+A or Start pauses, Left and Right move by 10 seconds, and B or Select goes back.
 
 ### Known limits
 * Game Boy and Game Boy Color games have no sound yet. NES games do.
