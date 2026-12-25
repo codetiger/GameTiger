@@ -61,7 +61,7 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 
 All games are written in Python, see [Writing a game in Python](python_api.md). A game runs from the microSD card without any change to the firmware. To build one into the console:
 
-1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`.
+1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`. If it has [pictures](python_api.md#pictures), add its `.pic` file there as well.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
 3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
 4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. It is scaled down to 48x48. The sheet is full with twelve icons, so increase its size in `SHEETS`.
@@ -76,6 +76,7 @@ The headers with sprites are generated from the source images. After changing th
 ```bash
 pip install -r tools/requirements.txt
 python tools/sprite.py             # all sheets, or name the ones you need
+python tools/pictures.py python/ninja_frog.pictures
 ```
 
 ### Fonts
@@ -112,7 +113,7 @@ The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying
 
 [Writing a game in Python](python_api.md) describes these for players and game authors. They use the same list and copy as Game Boy games, so the script is read from the flash and does not take memory.
 
-`firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
+`firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. A script is read in parts, as reading it at once would take several times its size in memory. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
 `firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
 

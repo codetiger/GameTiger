@@ -98,6 +98,92 @@ void pyEnd(void) {
     mp_deinit();
 }
 
+// Reading a script takes several times its size in memory. So it is read in parts of at
+// least this length, which end between two statements.
+#define PART_SIZE 1000
+
+static bool startsWith(const char *text, const char *end, const char *word) {
+    const size_t length = strlen(word);
+    if((size_t)(end - text) < length || memcmp(text, word, length) != 0)
+        return false;
+    const char next = text + length < end ? text[length] : 0;
+    return !((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') || (next >= '0' && next <= '9') || next == '_');
+}
+
+// Whether a new statement starts at the start of a line, outside of brackets and texts
+static bool isStatement(const char *line, const char *end) {
+    static const char *const others[] = {"elif", "else", "except", "finally"};
+    if(strchr(" \t\r\n#)]}", *line) != NULL)
+        return false;
+    for (size_t i = 0; i < MP_ARRAY_SIZE(others); i++)
+        if(startsWith(line, end, others[i]))
+            return false;
+    return true;
+}
+
+// Returns the end of the next part, and counts its lines
+static const char *findPart(const char *text, const char *end, size_t *lines) {
+    const char *position = text;
+    int brackets = 0;
+    bool isLineStart = true, isDecorated = false;
+    *lines = 0;
+    while(position < end) {
+        if(isLineStart && brackets <= 0 && isStatement(position, end)) {
+            if(position - text >= PART_SIZE && !isDecorated)
+                return position;
+            isDecorated = *position == '@';
+        }
+        isLineStart = false;
+        const char letter = *position++;
+        if(letter == '\n') {
+            isLineStart = true;
+            (*lines)++;
+        } else if(letter == '#') {
+            while(position < end && *position != '\n')
+                position++;
+        } else if(letter == '(' || letter == '[' || letter == '{')
+            brackets++;
+        else if(letter == ')' || letter == ']' || letter == '}')
+            brackets--;
+        else if(letter == '\\') { // The statement goes on in the next line
+            if(position < end && *position == '\r')
+                position++;
+            if(position < end && *position == '\n') {
+                position++;
+                (*lines)++;
+            }
+        } else if(letter == '"' || letter == '\'') {
+            const bool isLong = end - position >= 2 && position[0] == letter && position[1] == letter;
+            if(isLong)
+                position += 2;
+            while(position < end) {
+                if(!isLong && *position == '\n') // An error, which the parser finds
+                    break;
+                const char next = *position++;
+                if(next == '\n')
+                    (*lines)++;
+                else if(next == '\\' && position < end) {
+                    if(*position++ == '\n')
+                        (*lines)++;
+                } else if(next == letter && (!isLong || (end - position >= 2 && position[0] == letter && position[1] == letter))) {
+                    if(isLong)
+                        position += 2;
+                    break;
+                }
+            }
+        }
+    }
+    return end;
+}
+
+static MP_NOINLINE void runPart(const char *source, size_t length, size_t line) {
+    mp_lexer_t *lexer = mp_lexer_new_from_str_len(MP_QSTR_game, source, length, 0);
+    lexer->line += line; // For errors
+    lexer->tok_line += line;
+    mp_parse_tree_t tree = mp_parse(lexer, MP_PARSE_FILE_INPUT);
+    mp_call_function_0(mp_compile(&tree, MP_QSTR_game, false));
+}
+
 // The stack is searched for objects, so they must be in functions below the one
 // that sets its top
 static MP_NOINLINE PyResult load(const char *source, size_t length) {
@@ -105,9 +191,14 @@ static MP_NOINLINE PyResult load(const char *source, size_t length) {
     if(nlr_push(&nlr) != 0)
         return handleError(nlr.ret_val);
     gtInit();
-    mp_lexer_t *lexer = mp_lexer_new_from_str_len(MP_QSTR_game, source, length, 0);
-    mp_parse_tree_t tree = mp_parse(lexer, MP_PARSE_FILE_INPUT);
-    mp_call_function_0(mp_compile(&tree, MP_QSTR_game, false));
+    const char *const end = source + length;
+    for (size_t line = 0, count; source < end; line += count) {
+        const char *next = findPart(source, end, &count);
+        runPart(source, next - source, line);
+        source = next;
+        // The part before is of no use any more, and gaps in the memory stay small
+        gc_collect();
+    }
     if(MP_STATE_VM(gametiger_class) == MP_OBJ_NULL)
         mp_raise_msg(&mp_type_Exception, MP_ERROR_TEXT("The script has to end with run and the name of your class in brackets"));
     MP_STATE_VM(gametiger_game) = mp_call_function_0(MP_STATE_VM(gametiger_class));

@@ -21,6 +21,7 @@ enum ScreenEnum {
     SLIDE2048SCREEN,
     MINESWEEPERSCREEN,
     TICTACTOESCREEN,
+    NINJAFROGSCREEN,
 };
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);

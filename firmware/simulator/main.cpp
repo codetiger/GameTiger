@@ -9,6 +9,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include <algorithm>
 #include <memory>
 #include <string>
 #include <vector>
@@ -98,9 +99,21 @@ static time_t getChangeTime(const char *path) {
     return stat(path, &info) == 0 ? info.st_mtime : 0;
 }
 
+static std::string getPicturesPath(const char *script) {
+    const std::string path(script);
+    return path.substr(0, path.rfind('.')) + ".pic";
+}
+
 struct Script {
     std::vector<uint8_t> source;
     std::unique_ptr<PythonScreen> screen;
+
+    void read(FILE *file) {
+        uint8_t buffer[4096];
+        for (size_t length; (length = fread(buffer, 1, sizeof(buffer), file)) > 0;)
+            this->source.insert(this->source.end(), buffer, buffer + length);
+        fclose(file);
+    }
 
     bool start(const char *name, int level) {
         FILE *file = fopen(name, "rb");
@@ -108,10 +121,14 @@ struct Script {
             return false;
         this->screen.reset();
         this->source.clear();
-        uint8_t buffer[4096];
-        for (size_t length; (length = fread(buffer, 1, sizeof(buffer), file)) > 0;)
-            this->source.insert(this->source.end(), buffer, buffer + length);
-        fclose(file);
+        this->read(file);
+        // The pictures that belong to it. A game with both in one file has them already.
+        file = fopen(getPicturesPath(name).c_str(), "rb");
+        if(file != NULL && memchr(this->source.data(), 0, this->source.size()) == NULL) {
+            this->source.resize((this->source.size() + 4) & ~3);
+            this->read(file);
+        } else if(file != NULL)
+            fclose(file);
         hasLeft = false;
         this->screen.reset(new PythonScreen(onLeft, NULL, level, this->source.data(), this->source.size(), (std::string(name) + ".sav").c_str()));
         return true;
@@ -177,7 +194,8 @@ static int play(Script &script, const char *name, int level) {
     std::vector<uint32_t> pixels(DISPLAY_WIDTH * DISPLAY_HEIGHT);
     bool wasDown[KEY_COUNT] = {};
     timetype lastFrame = getTime(), lastRepeat = lastFrame, lastCheck = lastFrame;
-    time_t changed = getChangeTime(name);
+    auto getNewest = [&] { return std::max(getChangeTime(name), getChangeTime(getPicturesPath(name).c_str())); };
+    time_t changed = getNewest();
     for (bool isOpen = true; isOpen;) {
         SDL_Event event;
         while(SDL_PollEvent(&event))
@@ -205,8 +223,8 @@ static int play(Script &script, const char *name, int level) {
             isOpen = false;
         if(getTimeDiffMS(lastCheck) >= 500) {
             lastCheck = getTime();
-            const time_t now = getChangeTime(name);
-            if(now != 0 && now != changed) {
+            const time_t now = getNewest();
+            if(getChangeTime(name) != 0 && now != changed) {
                 changed = now;
                 printf("The script has changed\n");
                 script.screen->finishSave();

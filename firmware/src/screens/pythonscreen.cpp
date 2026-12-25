@@ -127,6 +127,7 @@ public:
 
 // Python has no pointer to it. There is only one game at a time.
 static PythonGame *current = NULL;
+static const PicturesHeader *pictures = NULL; // Of the current game
 static const char *savedData = NULL; // Only while a script starts
 
 static void onHighScore(uint32_t score) {
@@ -178,6 +179,58 @@ void pgImage(int x, int y, int width, int height, const uint16_t *pixels) {
             if(*src != PG_TRANSPARENT)
                 dest->value = *src;
     }
+}
+
+const PicturesHeader *pgPictures() { return pictures; }
+
+void pgSheet(const PictureSheet *sheet, int frame, int x, int y, bool flip) {
+    const int width = sheet->usedWidth, height = sheet->usedHeight;
+    x = shakenX(x) + (flip ? sheet->width - sheet->left - width : sheet->left);
+    y = shakenY(y) + sheet->top;
+    const Area &area = current->display->getArea();
+    const int left = std::max(x, area.left), right = std::min(x + width, area.right);
+    const int top = std::max(y, area.top), bottom = std::min(y + height, area.bottom);
+    if(left >= right)
+        return;
+    const uint16_t *colors = (const uint16_t*)((const uint8_t*)pictures + sheet->colors);
+    const uint8_t *pixels = (const uint8_t*)pictures + sheet->pixels + frame * width * height;
+    const int step = flip ? -1 : 1;
+    for (int row = top; row < bottom; row++) {
+        const uint8_t *src = pixels + (row - y) * width + (flip ? x + width - 1 - left : left - x);
+        Color *dest = current->display->getRow(row) + left, *end = dest + (right - left);
+        for (; dest < end; dest++, src += step)
+            if(*src != 0)
+                dest->value = colors[*src];
+    }
+}
+
+// Finds the pictures behind the script and a zero, and checks that nothing in there
+// leads outside of them. Returns false if they are damaged.
+static bool findPictures(const uint8_t *file, uint32_t &size) {
+    pictures = NULL;
+    const uint8_t *end = (const uint8_t*)memchr(file, 0, size);
+    if(end == NULL)
+        return true;
+    const uint32_t start = (end - file + 4) & ~3, total = size;
+    size = end - file;
+    if(start + sizeof(PicturesHeader) > total)
+        return false;
+    const PicturesHeader *header = (const PicturesHeader*)(file + start);
+    const uint32_t length = header->size;
+    if(header->magic != PICTURES_MAGIC || length > total - start || header->count > 255
+        || length < sizeof(PicturesHeader) + header->count * sizeof(PictureSheet))
+        return false;
+    const PictureSheet *sheets = (const PictureSheet*)(header + 1);
+    for (uint32_t i = 0; i < header->count; i++) {
+        const PictureSheet &sheet = sheets[i];
+        const uint64_t pixels = (uint64_t)sheet.frames * sheet.usedWidth * sheet.usedHeight;
+        if(sheet.width == 0 || sheet.height == 0 || sheet.width > 320 || sheet.height > 240 || sheet.frames == 0 || sheet.colorCount > 256
+            || sheet.left + sheet.usedWidth > sheet.width || sheet.top + sheet.usedHeight > sheet.height
+            || sheet.colors % 2 != 0 || (uint64_t)sheet.colors + 256 * sizeof(uint16_t) > length || sheet.pixels + pixels > length)
+            return false;
+    }
+    pictures = header;
+    return true;
 }
 
 static const Font *const fonts[] = {&smallFont, &normalFont, &largeFont, &pixelFont};
@@ -283,6 +336,11 @@ void PythonScreen::load(const uint8_t *script, uint32_t size, uint32_t highScore
         dataResult = loadCardSave(DataPath(this->savePath).text, (uint8_t*)data.get(), PG_DATA_SIZE - 1, NULL);
         scoreResult = loadCardSave(this->savePath, score, sizeof(score), NULL);
         highScore = score[0] | score[1] << 8 | score[2] << 16 | (uint32_t)score[3] << 24;
+    }
+    if(!findPictures(script, size)) {
+        snprintf(pyError, sizeof(this->errorText), "The pictures of this game are damaged");
+        this->state = FAILED;
+        return;
     }
     if(dataResult == CARD_SAVE_ERROR || scoreResult == CARD_SAVE_ERROR) {
         // Playing would replace the score with a lower one

@@ -37,12 +37,13 @@
 #undef protected
 
 #define CHECK(condition) \
-    do { if(!(condition)) { fprintf(stderr, "%s:%d: failed: %s\nPython: line %d, %s\n", __FILE__, __LINE__, #condition, pyErrorLine, pyErrorLine > 0 ? pyError : ""); exit(1); } } while(0)
+    do { if(!(condition)) { fprintf(stderr, "%s:%d: failed: %s\nPython: line %d, %s\n", __FILE__, __LINE__, #condition, pyErrorLine, pyError != NULL ? pyError : ""); exit(1); } } while(0)
 
 #include "gameflash.h"
 #include "simcard.h"
 #include "testsettings.h"
 #include "testregistry.h"
+#include "stages.h"
 
 // Replaces engine/common.cpp and drivers/keyboard.cpp. The time goes on with every
 // question, so that endless scripts get stopped.
@@ -88,10 +89,16 @@ static void writeFile(const char *path, const std::string &data) {
 static std::string readLocal(const std::string &path) {
     FILE *file = fopen(path.c_str(), "rb");
     CHECK(file != NULL);
-    std::string text(100000, 0);
+    std::string text(500000, 0);
     text.resize(fread(&text[0], 1, text.size(), file));
     fclose(file);
     return text;
+}
+
+// Adds the pictures of a game to its script, as in the firmware and on the card
+static std::string addPictures(std::string script, const std::string &pictures) {
+    script.resize((script.size() + 4) & ~3);
+    return script + pictures;
 }
 
 // A running script. A copy with the exact size finds access outside of it.
@@ -155,6 +162,14 @@ static void testErrors() {
         {"save number", GAME "    def on_start(self): self.save_data(float('inf'))\n" DRAW RUN, 3, "cannot be saved"},
         {"level", GAME "    def on_start(self): self.level = 2\n" DRAW RUN, 3, "AttributeError"},
         {"burst", GAME "    def on_start(self): self.burst(1, 2)\n" DRAW RUN, 3, "TypeError"},
+        {"no pictures", "from gametiger import *\nSheet('a')\n", 2, "no pictures"},
+        {"sheet", GAME START "    def on_draw(self, screen): screen.sprite(1, 0, 0, 0)\n" RUN, 4, "needs a Sheet"},
+        {"body", "from gametiger import *\nBody(1, 2, 0, 5)\n", 2, "width and height"},
+        {"body name", "from gametiger import *\nBody(1, 2, 5, 5).speed = 1\n", 2, "AttributeError"},
+        {"body size", "from gametiger import *\nBody(1, 2, 5, 5).width = 1\n", 2, "AttributeError"},
+        {"world", "from gametiger import *\nWorld([1, 2], 2)\n", 2, "have to be a bytearray"},
+        {"columns", "from gametiger import *\nWorld(b'ab', 0)\n", 2, "at least one column"},
+        {"move", "from gametiger import *\nWorld(b'ab', 2).move(1, 17)\n", 2, "needs a Body"},
         {"exit", "raise SystemExit\n", 1, "SystemExit"},
     };
     for (const auto &test : tests) {
@@ -208,6 +223,50 @@ static void testStop() {
     }
 }
 
+// Long scripts are read in parts. They have to work and count their lines as before,
+// wherever these parts end.
+static void testParts() {
+    const std::string blocks[] = {
+        "a = '''\nx = 1\ndef \\''' \"\n'''\nassert len(a) == 17, len(a)\n",
+        "b = [1,\n2, # )\n']', \"\\\"[\", '''('''\n]\nassert b[2:] == [']', '\"[', '(']\n",
+        "if total < 0:\n    pass\nelif total:\n    n = 1\nelse:\n    n = 0\nassert n == (total > 0)\n",
+        "try:\n    1 // 0\n# a comment ('\nexcept ZeroDivisionError:\n    c = 1\nfinally:\n    c += 1\nassert c == 2\n",
+        "for i in range(2):\n    d = i\nelse:\n    d = 7\n\nassert d == 7\n",
+        "e = 1 + \\\n2\nassert e == 3\n",
+        "@double\n# between\n@double\ndef f(): return 5\nassert f() == 20\n",
+        "class G:\n    '''A \"text\"\nat the start of a line'''\n    x = {\n'a': 1,\n    }\nassert G.x['a'] == 1\r\n",
+        "elsewhere = 1; excepted = r'\\''; h = f'{elsewhere}('\nassert h == '1('\n",
+        "\n\t\n   # )\n#(\n",
+    };
+    for (int round = 0; round < 60; round++) {
+        std::string text = "total = 0\ndef double(f): return lambda: 2 * f()\n";
+        const int count = 20 + rand() % 60;
+        for (int i = 0; i < count; i++)
+            text += blocks[rand() % 10] + (rand() % 3 ? "total += 1\n" : "total += 1 # " + std::string(rand() % 700, 'x') + "\n");
+        const int lines = std::count(text.begin(), text.end(), '\n');
+        {
+            Script script(text + "assert total == " + std::to_string(count) + "\n" GAME START DRAW RUN);
+            CHECK(script.screen.state == PythonScreen::PLAYING);
+        }
+        // An error in a later part has the right line, also without a line end behind it
+        const bool isSyntax = round % 2 == 0;
+        Script script(text + (isSyntax ? "x = = 1" : "1 // 0"));
+        CHECK(script.screen.state == PythonScreen::FAILED && pyErrorLine == lines + 1);
+        CHECK(strstr(pyError, isSyntax ? "invalid syntax" : "ZeroDivision") != NULL);
+    }
+    // Texts and brackets that do not end
+    for (const char *end : {"x = '''\n", "x = (\n", "x = 'a\n", "x = 1 \\", "x = '\\", "x = )\n", "x = '''a\\"}) {
+        Script script(std::string(3000, '\n') + "y = 1\n" + end);
+        CHECK(script.screen.state == PythonScreen::FAILED && pyErrorLine >= 3000);
+    }
+    // More than fits at once
+    std::string large;
+    while(large.size() < 200000)
+        large += "def f(a, b):\n    if a > b: return [a + 1, b * 2, 'text']\n    return (a, b, a - b)\n";
+    Script script(large + GAME START DRAW RUN);
+    CHECK(script.screen.state == PythonScreen::PLAYING);
+}
+
 static void testDrawing() {
     Script script(GAME
         "    def on_start(self):\n"
@@ -243,6 +302,75 @@ static void testDrawing() {
     CHECK(pixel(0, 200) == green && pixel(4, 204) == green && pixel(5, 200) == white);
     CHECK(pixel(300, 5) == red && pixel(300, 10) == red && pixel(301, 11) == white && pixel(304, 14) == red);
     show(script.screen, "drawing");
+}
+
+// Bodies in a small world, with cells of 10 pixels
+static void testWorld() {
+    Script script(GAME
+        "    def on_start(self): pass\n"
+        "    def on_draw(self, s): pass\n"
+        "cells = bytearray((0, 0, 0, 0, 0, 0,\n"
+        "                   0, 0, 0, 0, 0, 0,\n"
+        "                   0, 0, 2, 2, 0, 3,\n"
+        "                   0, 0, 0, 0, 0, 1,\n"
+        "                   1, 1, 1, 1, 0, 1))\n"
+        "world = World(cells, 6, 10, (2,), (3,))\n"
+        "def fall(x, y, vx=0, vy=0, times=60):\n"
+        "    b = Body(x, y, 8, 8)\n"
+        "    b.gravity = 500\n"
+        "    b.vx = vx\n"
+        "    b.vy = vy\n"
+        "    for i in range(times): world.move(b, 17)\n"
+        "    return b\n"
+        "b = fall(1, 0)\n"
+        "assert b.y == 32 and b.on_ground and b.vy == 0 and not b.on_ceiling and b.on_wall == 0\n"
+        "b = fall(21, 0)\n"
+        "assert b.y == 12 and b.on_ground\n" // On the platform
+        "b.drop = True\n"
+        "world.move(b, 17)\n"
+        "assert not b.on_ground\n"
+        "for i in range(60): world.move(b, 17)\n"
+        "assert b.y == 32\n"
+        "b.drop = False\n"
+        "b.vy = -220\n" // Through the platform from below, and onto it
+        "for i in range(60): world.move(b, 17)\n"
+        "assert b.y == 12 and b.on_ground\n"
+        "b = fall(51, 0)\n"
+        "assert b.y == 22\n" // Through the passable cell
+        "b = fall(1, 30, 60)\n"
+        "assert b.x > 38 and b.y > 40\n" // Into the hole
+        "b = Body(1, 32, 8, 8)\n"
+        "for vx, x, side in (5000, 42, 1), (-5000, 0, -1), (60, 2.02, 0):\n"
+        "    b.x = 1\n"
+        "    b.vx = vx\n"
+        "    world.move(b, 17)\n"
+        "    assert abs(b.x - x) < 0.01 and b.on_wall == side and (b.vx == 0) == bool(side)\n"
+        "b.vx = float('nan')\n"
+        "b.vy = 1e30\n"
+        "world.move(b, 17)\n"
+        "b.x = -1e30\n"
+        "b.vx = b.vy = 10\n"
+        "world.move(b, 100000)\n"
+        "cells[1] = 1\n" // A ceiling
+        "b = fall(11, 32, 0, -400, 6)\n"
+        "assert b.vy >= 0 and b.y >= 10\n"
+        "assert world.is_solid(25, 25) and world.is_solid(5, 45) and not world.is_solid(55, 25)\n"
+        "assert not world.is_solid(5, -5) and not world.is_solid(5, 55) and world.is_solid(-1, 5)\n"
+        "a = Body(0, 0, 10, 10)\n"
+        "assert a.touches(Body(9, 9, 5, 5)) and not a.touches(Body(10, 0, 5, 5)) and a.width == 10\n"
+        // Jumps are equally high at all frame rates
+        "heights = []\n"
+        "for ms in 5, 17, 40:\n"
+        "    b = Body(1, 0, 8, 8)\n"
+        "    b.gravity = 500\n"
+        "    b.vy = -200\n"
+        "    top = 0\n"
+        "    while b.vy < 0:\n"
+        "        world.move(b, ms)\n"
+        "        top = min(top, b.y)\n"
+        "    heights.append(top)\n"
+        "assert max(heights) - min(heights) < 1\n" RUN);
+    CHECK(script.screen.state == PythonScreen::PLAYING);
 }
 
 // Leftmost and rightmost column with a color, or 320 and -1
@@ -606,6 +734,96 @@ static void testList(const std::string &examples) {
     CHECK(f_unlink("/python/Snake.py") == FR_OK);
     RomListScreen last(pythonGames, onOpen, NULL, 0, START_LAST_GAME);
     CHECK(last.state == RomListScreen::LIST && last.count == 6);
+}
+
+// Two frames of 4 x 3 pixels, whose first column is empty:  .rb  .bb
+//                                                           .r.  .b.
+static std::string createPictures() {
+    std::string data(sizeof(PicturesHeader) + sizeof(PictureSheet), 0);
+    const uint16_t colors[] = {0, Color(255, 0, 0).value, Color(0, 0, 255).value, 0};
+    const uint8_t pixels[] = {1, 2, 1, 0, 2, 2, 2, 0};
+    PictureSheet sheet = {"dots", 4, 3, 1, 0, 2, 2, 2, 3, (uint32_t)data.size(), (uint32_t)(data.size() + sizeof(colors))};
+    PicturesHeader header = {PICTURES_MAGIC, (uint32_t)(data.size() + sizeof(colors) + sizeof(pixels) + 512), 1};
+    memcpy(&data[0], &header, sizeof(header));
+    memcpy(&data[sizeof(header)], &sheet, sizeof(sheet));
+    return data + std::string((const char*)colors, sizeof(colors)) + std::string((const char*)pixels, sizeof(pixels)) + std::string(512, 0);
+}
+
+static void testPictures() {
+    const std::string source =
+        "from gametiger import *\n"
+        "DOTS = Sheet('dots')\n"
+        "class Test(Game):\n"
+        "    def on_start(self):\n"
+        "        assert (DOTS.width, DOTS.height, DOTS.frames) == (4, 3, 2)\n"
+        "        try: Sheet('dot')\n"
+        "        except ValueError: self.score = 1\n"
+        "    def on_draw(self, s):\n"
+        "        s.clear(0xFFFFFF)\n"
+        "        s.sprite(DOTS, 0, 10, 20)\n"
+        "        s.sprite(DOTS, 3, 20.5, 20)\n"
+        "        s.sprite(DOTS, 0, 30, 20, True)\n"
+        "        s.sprite(DOTS, -1, -2, 238)\n"
+        "        s.sprite(DOTS, 0, 317, -1, True)\n"
+        "        s.tiles(DOTS, bytearray((0, 1, 2, 0)), 2, 40, 20)\n"
+        "        s.tiles(DOTS, b'\\1' * 20000, 200, -400, -150)\n"
+        "        s.fill_rect(0, 100, 320, 140, 0xFFFFFF)\n"
+        "        if self.score == 2: s.background(DOTS, 0, 1, -1)\n"
+        "    def on_key(self, key): self.score = 2\n"
+        "run(Test)\n";
+    const uint16_t red = Color(255, 0, 0).value, blue = Color(0, 0, 255).value, white = 0xffff;
+    {
+        Script script(addPictures(source, createPictures()));
+        script.run(1);
+        CHECK(script.screen.state == PythonScreen::PLAYING && script.screen.game->score() == 1);
+        script.press(KEY_A);
+        script.run(1);
+        for (int y = 0; y < DISPLAY_HEIGHT; y++) // The picture covers only two of its rows
+            for (int x = 0; x < DISPLAY_WIDTH; x++) {
+                const int column = (x + 3) % 4, row = (y + 1) % 3;
+                const uint16_t color = pixel(x, y);
+                if(y >= 100)
+                    CHECK(color == (row == 2 || column == 0 || column == 3 || (row == 1 && column == 2) ? white : column == 1 ? red : blue));
+            }
+    }
+    std::string small = source;
+    small.replace(small.find("        s.tiles(DOTS, b'"), small.find("        if self.score") - small.find("        s.tiles(DOTS, b'"), "");
+    {
+        Script script(addPictures(small, createPictures()));
+        script.run(1);
+        CHECK(pixel(10, 20) == white && pixel(11, 20) == red && pixel(12, 20) == blue && pixel(11, 21) == red && pixel(12, 21) == white);
+        CHECK(pixel(21, 20) == blue && pixel(22, 20) == blue && pixel(21, 21) == blue && pixel(22, 21) == white);
+        CHECK(pixel(30, 20) == white && pixel(31, 20) == blue && pixel(32, 20) == red && pixel(32, 21) == red && pixel(31, 21) == white);
+        CHECK(pixel(0, 238) == blue && pixel(0, 239) == white && pixel(319, 0) == red);
+        CHECK(pixel(45, 20) == red && pixel(41, 23) == blue && pixel(41, 20) == white && pixel(45, 23) == white);
+    }
+    // Damaged or incomplete files show a message
+    const std::string good = createPictures();
+    for (size_t size = 0; size < good.size(); size++) {
+        Script script(addPictures(small, good.substr(0, size)));
+        CHECK(script.screen.state == PythonScreen::FAILED && strstr(pyError, "damaged") != NULL);
+    }
+    for (int i = 0; i < 3000; i++) {
+        std::string bad = good;
+        bad[rand() % (sizeof(PicturesHeader) + sizeof(PictureSheet))] = rand();
+        Script script(addPictures(small, bad));
+        script.run(1);
+    }
+
+    // As one file on the card
+    formatCard();
+    writeFile("/python/Dots.game", addPictures("# Levels: One, Two\n" + std::string(150, '#') + "\n" + small, good));
+    RomListScreen list(pythonGames, onOpen, NULL, 0, 1);
+    while(list.selected < list.count - 1 && strcmp(list.entries[list.selected].title, "Dots") != 0)
+        press(list, KEY_DOWN);
+    list.findLevels();
+    CHECK(list.levelCount == 2);
+    press(list, KEY_A);
+    for (int i = 0; i < 100 && list.state != RomListScreen::PLAYING; i++)
+        list.update(17);
+    CHECK(list.state == RomListScreen::PLAYING);
+    list.draw(&display);
+    CHECK(((PythonScreen*)list.game)->state == PythonScreen::PLAYING && pixel(11, 20) == red);
 }
 
 // The levels that a script offers
@@ -1263,6 +1481,143 @@ static void testPlayers(const std::string &examples, int level) {
     }
 }
 
+// Ninja Frog: its rules, and a player that cannot lose, in all stages
+static void testFrog(const std::string &examples, int stage) {
+    const std::string pictures = readLocal(examples + "/ninja_frog.pic");
+    if(stage == 1) {
+        int number = 0;
+        for (const Stage &map : readStages(readLocal(examples + "/ninja_frog.py"))) {
+            number++;
+            for (const std::string &thing : findUnreachable(map)) {
+                fprintf(stderr, "Stage %d: cannot reach %s\n", number, thing.c_str());
+                CHECK(!"Every fruit, checkpoint and goal has to be in reach");
+            }
+        }
+        CHECK(number == 5);
+
+        Script rules(addPictures(changeGame(examples, "ninja_frog.py", "run(NinjaFrog)",
+            "class Test(NinjaFrog):\n"
+            "    def play(self, frames, *keys):\n"
+            "        self.keys = keys\n"
+            "        for i in range(frames): super().on_update(16)\n"
+            "    def is_held(self, key): return key in self.keys\n"
+            "    def jump_height(self, frames):\n"
+            "        self.play(60)\n"
+            "        start = self.body.y\n"
+            "        self.on_key(KEY_A)\n"
+            "        self.play(frames, KEY_A)\n"
+            "        self.on_key_released(KEY_A)\n"
+            "        top = start\n"
+            "        for i in range(60):\n"
+            "            self.play(1)\n"
+            "            top = min(top, self.body.y)\n"
+            "        assert self.body.y == start\n"
+            "        return start - top\n"
+            "    def on_update(self, ms):\n"
+            "        self.enemies = []\n"
+            "        self.keys = ()\n"
+            "        assert self.jump_height(3) < 32 < 45 < self.jump_height(18) < 52\n"
+            "        self.on_key(KEY_A)\n" // Twice
+            "        self.play(18)\n"
+            "        self.on_key(KEY_A)\n"
+            "        self.play(18)\n"
+            "        assert self.is_double and not self.can_double\n"
+            "        self.play(60)\n"
+            "        x = self.body.x\n"
+            "        self.play(60, KEY_RIGHT)\n"
+            "        assert 90 < self.body.x - x < 125 and not self.flip\n"
+            "        assert self.fruits == 1 and self.score == 10\n" // The low one on the way
+            "        self.play(20, KEY_LEFT)\n"
+            "        assert self.flip\n"
+            "        for speed, gone in (100, True), (0, False):\n" // From above, or from the side
+            "            self.play(100)\n"
+            "            enemy = Enemy('m', 5, 12)\n"
+            "            self.enemies = [enemy]\n"
+            "            self.body.x = enemy.body.x\n"
+            "            self.body.y = enemy.body.y - (28 if gone else 4)\n"
+            "            self.body.vy = speed\n"
+            "            hearts = self.hearts\n"
+            "            self.safe_ms = 0\n"
+            "            self.play(5)\n"
+            "            assert enemy.dead == gone and self.hearts == hearts - (not gone)\n"
+            "        self.play(100)\n"
+            "        self.enemies = []\n"
+            "        self.fruits = FRUITS_FOR_HEART - 1\n"
+            "        self.things[1].append(('f', 200, 180))\n"
+            "        self.body.x = 200\n"
+            "        self.body.y = 180\n"
+            "        self.play(1)\n"
+            "        assert self.hearts == START_HEARTS\n"
+            "        self.safe_ms = 0\n"
+            "        self.body.y = self.height + 30\n" // Into a hole, and back to the start
+            "        self.play(1)\n"
+            "        assert self.hearts == START_HEARTS - 1 and self.body.x == self.home[0]\n"
+            "        self.hearts = 1\n"
+            "        self.safe_ms = 0\n"
+            "        self.hurt(1)\n"
+            "        assert self.is_playing()\n"
+            "        self.play(100)\n"
+            "        assert not self.is_playing()\n"
+            "run(Test)"), pictures));
+        CHECK(rules.screen.state == PythonScreen::PLAYING);
+        rules.press(KEY_A);
+        rules.run(1);
+        CHECK(rules.screen.state == PythonScreen::PLAYING && !rules.screen.game->isPlaying());
+    }
+
+    Script script(addPictures(changeGame(examples, "ninja_frog.py", "run(NinjaFrog)",
+        "class Player(NinjaFrog):\n"
+        "    way = 1\n"
+        "    hold = 0\n"
+        "    back = 0\n"
+        "    def is_held(self, key):\n"
+        "        if key == KEY_LEFT: return self.back > 0\n"
+        "        return key == KEY_RIGHT and self.back <= 0\n"
+        "    def on_update(self, ms):\n"
+        "        self.hearts = 3\n"
+        "        body = self.body\n"
+        "        self.back -= 1\n"
+        "        ahead = body.x + 34\n"
+        "        feet = body.y + 24\n"
+        "        danger = body.on_wall or not any(self.world.is_solid(ahead, feet + 8 + i * 16) for i in range(4))\n"
+        "        for group in self.things[int(body.x) // 128:int(body.x) // 128 + 2]:\n"
+        "            for letter, x, y in group:\n"
+        "                if letter == '^' and 0 < x - body.x < 34 and abs(y - body.y) < 20: danger = True\n"
+        "        for enemy in self.enemies:\n"
+        "            if not enemy.dead and 0 < enemy.body.x - body.x < 60 and abs(enemy.body.y - body.y) < 40: danger = True\n"
+        "        if danger and (body.on_ground or body.vy > 20) and not self.wish_ms:\n"
+        "            self.on_key(KEY_A)\n"
+        "        if body.on_wall and random_int(30) == 0: self.back = 20 + random_int(30)\n"
+        "        super().on_update(ms)\n"
+        "    def win(self):\n"
+        "        super().win()\n"
+        "        print('won', self.stage)\n"
+        "run(Player)"), pictures), "/saves/Test.py.sav", stage);
+    CHECK(script.screen.state == PythonScreen::PLAYING);
+    script.press(KEY_A);
+    size_t mostMemory = 0;
+    int frames = 0;
+    const std::string name = "frog" + std::to_string(stage);
+    for (uint32_t score = 0; frames < 12000; frames++) {
+        script.run(1);
+        CHECK(script.screen.state == PythonScreen::PLAYING);
+        if(frames % 10 == 0)
+            mostMemory = std::max(mostMemory, pyCollect());
+        if(frames == 400 || frames == 900 || frames == 1500)
+            show(script.screen, (name + "-" + std::to_string(frames)).c_str());
+        const uint32_t next = script.screen.game->score();
+        if(next >= score + 150 || !script.screen.game->isPlaying()) // The bonus at the goal
+            break;
+        score = next;
+    }
+    script.run(60);
+    show(script.screen, (name + "-goal").c_str());
+    fprintf(stderr, "Ninja Frog, stage %d: %d seconds, %u points, %zu bytes in use\n", stage, frames * 17 / 1000, (unsigned)script.screen.game->score(), mostMemory);
+    CHECK(frames < 12000);
+    script.run(300);
+    CHECK(script.screen.state == PythonScreen::PLAYING && script.screen.game->isPlaying() == (stage < 5));
+}
+
 // A long snake must fit into the memory
 static void testLongSnake(const std::string &examples) {
     formatCard();
@@ -1298,6 +1653,7 @@ static void testGuide(const std::string &path) {
 }
 
 // Usage: python_test folder-with-examples [folder for screenshots]
+//        python_test --frog stage folder-with-examples [folder for screenshots]
 //        python_test --players level folder-with-examples [folder for screenshots]
 int main(int argc, char **argv) {
     CHECK(argc > 1);
@@ -1311,11 +1667,20 @@ int main(int argc, char **argv) {
         testExample(argv[3], level == 1 ? "minesweeper" : "tic_tac_toe", level == 2 ? 4 : level);
         return 0;
     }
+    if(argc > 3 && strcmp(argv[1], "--frog") == 0) {
+        folder = argc > 4 ? argv[4] : "";
+        formatCard();
+        testFrog(argv[3], atoi(argv[2]));
+        return 0;
+    }
     folder = argc > 2 ? argv[2] : "";
     formatCard();
     testErrors();
     testStop();
+    testParts();
     testDrawing();
+    testWorld();
+    testPictures();
     testText();
     testRules();
     testEffects();

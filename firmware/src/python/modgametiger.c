@@ -8,6 +8,7 @@
 #include "py/compile.h"
 #include "py/objstr.h"
 #include "py/runtime.h"
+#include "physics.h"
 #include "pygame.h"
 
 // Run tools/micropython.sh after adding a name (MP_QSTR_...) to this file
@@ -97,6 +98,57 @@ static const GtImage *getImage(mp_obj_t value) {
     if(!mp_obj_is_type(value, &imageType))
         mp_raise_TypeError(MP_ERROR_TEXT("This needs an Image"));
     return MP_OBJ_TO_PTR(value);
+}
+
+// Sheet(name): frames from the pictures of the game. They stay in the flash.
+
+typedef struct {
+    mp_obj_base_t base;
+    const PictureSheet *sheet;
+} GtSheet;
+
+static const mp_obj_type_t sheetType;
+
+static mp_obj_t sheetMakeNew(const mp_obj_type_t *type, size_t count, size_t keywords, const mp_obj_t *args) {
+    mp_arg_check_num(count, keywords, 1, 1, false);
+    const PicturesHeader *pictures = pgPictures();
+    const char *name = mp_obj_str_get_str(args[0]);
+    if(pictures == NULL)
+        mp_raise_ValueError(MP_ERROR_TEXT("This game has no pictures, see tools/pictures.py"));
+    const PictureSheet *sheets = (const PictureSheet*)(pictures + 1);
+    for (uint32_t i = 0; i < pictures->count; i++)
+        if(strncmp(sheets[i].name, name, sizeof(sheets[i].name)) == 0) {
+            GtSheet *sheet = mp_obj_malloc(GtSheet, type);
+            sheet->sheet = &sheets[i];
+            return MP_OBJ_FROM_PTR(sheet);
+        }
+    mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("There is no picture with the name %s"), name);
+}
+
+static void sheetAttr(mp_obj_t self, qstr name, mp_obj_t *result) {
+    const PictureSheet *sheet = ((GtSheet*)MP_OBJ_TO_PTR(self))->sheet;
+    if(result[0] != MP_OBJ_NULL) // Only reading is possible
+        return;
+    if(name == MP_QSTR_width)
+        result[0] = MP_OBJ_NEW_SMALL_INT(sheet->width);
+    else if(name == MP_QSTR_height)
+        result[0] = MP_OBJ_NEW_SMALL_INT(sheet->height);
+    else if(name == MP_QSTR_frames)
+        result[0] = MP_OBJ_NEW_SMALL_INT(sheet->frames);
+}
+
+static MP_DEFINE_CONST_OBJ_TYPE(sheetType, MP_QSTR_Sheet, MP_TYPE_FLAG_NONE, make_new, sheetMakeNew, attr, sheetAttr);
+
+static const PictureSheet *getSheet(mp_obj_t value) {
+    if(!mp_obj_is_type(value, &sheetType))
+        mp_raise_TypeError(MP_ERROR_TEXT("This needs a Sheet"));
+    return ((GtSheet*)MP_OBJ_TO_PTR(value))->sheet;
+}
+
+// After the last frame, the first one comes again
+static int getFrame(const PictureSheet *sheet, mp_obj_t value) {
+    const mp_int_t frame = mp_obj_is_float(value) ? getPosition(value) : mp_obj_get_int(value);
+    return ((frame % sheet->frames) + sheet->frames) % sheet->frames;
 }
 
 // The screen. The first argument of all functions is the screen itself.
@@ -232,6 +284,29 @@ static mp_obj_t screenImage(size_t count, const mp_obj_t *args) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenImageObj, 4, 4, screenImage);
 
+// sprite(sheet, frame, x, y, flip=False)
+static mp_obj_t screenSprite(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const PictureSheet *sheet = getSheet(args[1]);
+    pgSheet(sheet, getFrame(sheet, args[2]), getPosition(args[3]), getPosition(args[4]), count > 5 && mp_obj_is_true(args[5]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenSpriteObj, 5, 6, screenSprite);
+
+// background(sheet, frame, x=0, y=0): repeats the picture over the whole screen
+static mp_obj_t screenBackground(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const PictureSheet *sheet = getSheet(args[1]);
+    const int frame = getFrame(sheet, args[2]);
+    int left = count > 3 ? getPosition(args[3]) % sheet->width : 0, top = count > 4 ? getPosition(args[4]) % sheet->height : 0;
+    // One more on each side, as the screen can shake
+    for (int y = top - sheet->height; y < 240 + 16; y += sheet->height)
+        for (int x = left - sheet->width; x < 320 + 16; x += sheet->width)
+            pgSheet(sheet, frame, x, y, false);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenBackgroundObj, 3, 5, screenBackground);
+
 // images(image, places, x=0, y=0, step=1): draws the image at x + place[0] * step and
 // y + place[1] * step, for each of the places
 static mp_obj_t screenImages(size_t count, const mp_obj_t *args) {
@@ -253,12 +328,17 @@ static mp_obj_t screenImages(size_t count, const mp_obj_t *args) {
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenImagesObj, 3, 6, screenImages);
 
 // tiles(images, cells, columns, x=0, y=0): draws a board. Each cell is the index of its
-// image, which can be None. All images need the same size.
+// image, which can be None. All images need the same size. With a sheet instead of a
+// list, 1 is its first frame, and 0 is empty.
 static mp_obj_t screenTiles(size_t count, const mp_obj_t *args) {
     checkDraw();
     size_t imageCount, cellCount;
-    mp_obj_t *images, *items = NULL;
-    mp_obj_get_array(args[1], &imageCount, &images);
+    mp_obj_t *images = NULL, *items = NULL;
+    const PictureSheet *sheet = mp_obj_is_type(args[1], &sheetType) ? getSheet(args[1]) : NULL;
+    if(sheet != NULL)
+        imageCount = sheet->frames + 1;
+    else
+        mp_obj_get_array(args[1], &imageCount, &images);
     mp_buffer_info_t bytes;
     if(mp_get_buffer(args[2], &bytes, MP_BUFFER_READ)) {
         if(mp_binary_get_size('@', bytes.typecode, NULL) != 1)
@@ -270,8 +350,8 @@ static mp_obj_t screenTiles(size_t count, const mp_obj_t *args) {
     if(columns <= 0)
         mp_raise_ValueError(MP_ERROR_TEXT("Tiles need at least one column"));
     const int left = count > 4 ? getPosition(args[4]) : 0, top = count > 5 ? getPosition(args[5]) : 0;
-    int width = 0, height = 0;
-    for (size_t i = 0; i < imageCount; i++) {
+    int width = sheet != NULL ? sheet->width : 0, height = sheet != NULL ? sheet->height : 0;
+    for (size_t i = 0; sheet == NULL && i < imageCount; i++) {
         if(images[i] == mp_const_none)
             continue;
         const GtImage *image = getImage(images[i]);
@@ -280,14 +360,26 @@ static mp_obj_t screenTiles(size_t count, const mp_obj_t *args) {
         width = image->width;
         height = image->height;
     }
+    // Skips the rows above the screen, and leaves out what is next to it. It can shake
+    // by up to 16 pixels.
+    size_t i = 0;
     int x = 0, y = top;
-    for (size_t i = 0; i < cellCount && y < 240; i++) {
+    if(height > 0 && y < -height - 16) {
+        const int rows = (-16 - y) / height - 1;
+        y += rows * height;
+        i = (size_t)rows * columns;
+    }
+    for (; i < cellCount && y < 240 + 16; i++) {
         const mp_int_t cell = items == NULL ? ((const uint8_t*)bytes.buf)[i] : mp_obj_get_int(items[i]);
         if(cell < 0 || (size_t)cell >= imageCount)
             mp_raise_msg_varg(&mp_type_IndexError, MP_ERROR_TEXT("There is no image for cell %d"), (int)cell);
-        if(images[cell] != mp_const_none) {
-            const GtImage *image = MP_OBJ_TO_PTR(images[cell]);
-            pgImage(left + x * width, y, width, height, image->pixels);
+        const int cellLeft = left + x * width;
+        if(cellLeft + width > -16 && cellLeft < 320 + 16) {
+            if(sheet != NULL) {
+                if(cell != 0)
+                    pgSheet(sheet, cell - 1, cellLeft, y, false);
+            } else if(images[cell] != mp_const_none)
+                pgImage(cellLeft, y, width, height, ((const GtImage*)MP_OBJ_TO_PTR(images[cell]))->pixels);
         }
         if(++x == columns) {
             x = 0;
@@ -310,11 +402,155 @@ static const mp_rom_map_elem_t screenTable[] = {
     {MP_ROM_QSTR(MP_QSTR_text_center), MP_ROM_PTR(&screenTextCenterObj)},
     {MP_ROM_QSTR(MP_QSTR_image), MP_ROM_PTR(&screenImageObj)},
     {MP_ROM_QSTR(MP_QSTR_images), MP_ROM_PTR(&screenImagesObj)},
+    {MP_ROM_QSTR(MP_QSTR_sprite), MP_ROM_PTR(&screenSpriteObj)},
+    {MP_ROM_QSTR(MP_QSTR_background), MP_ROM_PTR(&screenBackgroundObj)},
     {MP_ROM_QSTR(MP_QSTR_tiles), MP_ROM_PTR(&screenTilesObj)},
 };
 static MP_DEFINE_CONST_DICT(screenDict, screenTable);
 static MP_DEFINE_CONST_OBJ_TYPE(screenType, MP_QSTR_Screen, MP_TYPE_FLAG_NONE, locals_dict, &screenDict);
 const mp_obj_base_t gtScreen = {&screenType};
+
+// Body(x, y, width, height): something that moves in a World
+
+typedef struct {
+    mp_obj_base_t base;
+    GtBody body;
+} GtBodyObject;
+
+static const mp_obj_type_t bodyType;
+
+static mp_obj_t bodyMakeNew(const mp_obj_type_t *type, size_t count, size_t keywords, const mp_obj_t *args) {
+    mp_arg_check_num(count, keywords, 4, 4, false);
+    GtBodyObject *object = mp_obj_malloc(GtBodyObject, type);
+    object->body = (GtBody){.x = mp_obj_get_float(args[0]), .y = mp_obj_get_float(args[1]),
+        .width = mp_obj_get_float(args[2]), .height = mp_obj_get_float(args[3])};
+    if(!(object->body.width > 0 && object->body.width <= 320 && object->body.height > 0 && object->body.height <= 320))
+        mp_raise_ValueError(MP_ERROR_TEXT("A Body needs a width and height from 1 to 320"));
+    return MP_OBJ_FROM_PTR(object);
+}
+
+static GtBody *getBody(mp_obj_t value) {
+    if(!mp_obj_is_type(value, &bodyType))
+        mp_raise_TypeError(MP_ERROR_TEXT("This needs a Body"));
+    return &((GtBodyObject*)MP_OBJ_TO_PTR(value))->body;
+}
+
+static mp_obj_t bodyTouches(mp_obj_t self, mp_obj_t other) {
+    return mp_obj_new_bool(gtTouches(getBody(self), getBody(other)));
+}
+static MP_DEFINE_CONST_FUN_OBJ_2(bodyTouchesObj, bodyTouches);
+
+static void bodyAttr(mp_obj_t self, qstr name, mp_obj_t *result) {
+    GtBody *body = getBody(self);
+    float *number = NULL;
+    switch(name) {
+        case MP_QSTR_x: number = &body->x; break;
+        case MP_QSTR_y: number = &body->y; break;
+        case MP_QSTR_width: number = &body->width; break;
+        case MP_QSTR_height: number = &body->height; break;
+        case MP_QSTR_vx: number = &body->vx; break;
+        case MP_QSTR_vy: number = &body->vy; break;
+        case MP_QSTR_gravity: number = &body->gravity; break;
+    }
+    if(result[0] == MP_OBJ_NULL) {
+        if(number != NULL)
+            result[0] = mp_obj_new_float(*number);
+        else if(name == MP_QSTR_drop)
+            result[0] = mp_obj_new_bool(body->drop);
+        else if(name == MP_QSTR_on_ground)
+            result[0] = mp_obj_new_bool(body->onGround);
+        else if(name == MP_QSTR_on_ceiling)
+            result[0] = mp_obj_new_bool(body->onCeiling);
+        else if(name == MP_QSTR_on_wall)
+            result[0] = MP_OBJ_NEW_SMALL_INT(body->onWall);
+        else
+            result[1] = MP_OBJ_SENTINEL; // Looks in the table with the functions
+    } else if(result[1] != MP_OBJ_NULL) {
+        if(number == &body->width || number == &body->height)
+            return; // Only reading is possible
+        if(number != NULL)
+            *number = mp_obj_get_float(result[1]);
+        else if(name == MP_QSTR_drop)
+            body->drop = mp_obj_is_true(result[1]);
+        else
+            return;
+        result[0] = MP_OBJ_NULL;
+    }
+}
+
+static const mp_rom_map_elem_t bodyTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_touches), MP_ROM_PTR(&bodyTouchesObj)},
+};
+static MP_DEFINE_CONST_DICT(bodyDict, bodyTable);
+static MP_DEFINE_CONST_OBJ_TYPE(bodyType, MP_QSTR_Body, MP_TYPE_FLAG_NONE, make_new, bodyMakeNew, attr, bodyAttr, locals_dict, &bodyDict);
+
+// World(cells, columns, size=16, platforms=(), passable=()): a map with walls. The last
+// two are the numbers of cells that are only solid from above, and not at all.
+
+typedef struct {
+    mp_obj_base_t base;
+    mp_obj_t cells; // Keeps them in memory
+    GtMap map;
+} GtWorld;
+
+static void readKinds(mp_obj_t list, uint32_t *bits) {
+    size_t count;
+    mp_obj_t *kinds;
+    mp_obj_get_array(list, &count, &kinds);
+    for (size_t i = 0; i < count; i++) {
+        const mp_int_t kind = mp_obj_get_int(kinds[i]);
+        if(kind < 0 || kind > 255)
+            mp_raise_ValueError(MP_ERROR_TEXT("Cells are numbers from 0 to 255"));
+        bits[kind / 32] |= (uint32_t)1 << (kind % 32);
+    }
+}
+
+static mp_obj_t worldMakeNew(const mp_obj_type_t *type, size_t count, size_t keywords, const mp_obj_t *args) {
+    mp_arg_check_num(count, keywords, 2, 5, false);
+    GtWorld *world = mp_obj_malloc(GtWorld, type);
+    memset(&world->map, 0, sizeof(world->map));
+    // Others can have more than one byte for each cell
+    if(!mp_obj_is_type(args[0], &mp_type_bytearray) && !mp_obj_is_type(args[0], &mp_type_bytes))
+        mp_raise_TypeError(MP_ERROR_TEXT("The cells of a World have to be a bytearray"));
+    world->cells = args[0];
+    world->map.columns = mp_obj_get_int(args[1]);
+    world->map.size = count > 2 ? mp_obj_get_int(args[2]) : 16;
+    if(world->map.columns <= 0 || world->map.size < 4 || world->map.size > 64)
+        mp_raise_ValueError(MP_ERROR_TEXT("A World needs at least one column, and cells of 4 to 64 pixels"));
+    if(count > 3)
+        readKinds(args[3], world->map.platforms);
+    if(count > 4)
+        readKinds(args[4], world->map.passable);
+    return MP_OBJ_FROM_PTR(world);
+}
+
+// The array can have grown and moved since the last time
+static const GtMap *getMap(mp_obj_t self) {
+    GtWorld *world = MP_OBJ_TO_PTR(self);
+    mp_buffer_info_t bytes;
+    mp_get_buffer_raise(world->cells, &bytes, MP_BUFFER_READ);
+    world->map.cells = bytes.buf;
+    world->map.rows = bytes.len / world->map.columns;
+    return &world->map;
+}
+
+static mp_obj_t worldMove(mp_obj_t self, mp_obj_t body, mp_obj_t ms) {
+    gtMove(getMap(self), getBody(body), getPosition(ms));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(worldMoveObj, worldMove);
+
+static mp_obj_t worldIsSolid(mp_obj_t self, mp_obj_t x, mp_obj_t y) {
+    return mp_obj_new_bool(gtIsSolid(getMap(self), mp_obj_get_float(x), mp_obj_get_float(y)));
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(worldIsSolidObj, worldIsSolid);
+
+static const mp_rom_map_elem_t worldTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_move), MP_ROM_PTR(&worldMoveObj)},
+    {MP_ROM_QSTR(MP_QSTR_is_solid), MP_ROM_PTR(&worldIsSolidObj)},
+};
+static MP_DEFINE_CONST_DICT(worldDict, worldTable);
+static MP_DEFINE_CONST_OBJ_TYPE(worldType, MP_QSTR_World, MP_TYPE_FLAG_NONE, make_new, worldMakeNew, locals_dict, &worldDict);
 
 // The class Game. Built-in functions of a Python class do not get the object, but
 // there is only one game anyway.
@@ -581,6 +817,9 @@ static const mp_rom_map_elem_t moduleTable[] = {
     {MP_ROM_QSTR(MP_QSTR_LARGE), MP_ROM_INT(PG_FONT_LARGE)},
     {MP_ROM_QSTR(MP_QSTR_PIXEL), MP_ROM_INT(PG_FONT_PIXEL)},
     {MP_ROM_QSTR(MP_QSTR_Image), MP_ROM_PTR(&imageType)},
+    {MP_ROM_QSTR(MP_QSTR_Sheet), MP_ROM_PTR(&sheetType)},
+    {MP_ROM_QSTR(MP_QSTR_Body), MP_ROM_PTR(&bodyType)},
+    {MP_ROM_QSTR(MP_QSTR_World), MP_ROM_PTR(&worldType)},
     {MP_ROM_QSTR(MP_QSTR_run), MP_ROM_PTR(&gtRunObj)},
     {MP_ROM_QSTR(MP_QSTR_play_sound), MP_ROM_PTR(&gtPlaySoundObj)},
     {MP_ROM_QSTR(MP_QSTR_random_int), MP_ROM_PTR(&gtRandomIntObj)},

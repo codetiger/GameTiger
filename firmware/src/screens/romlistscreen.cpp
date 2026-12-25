@@ -270,7 +270,9 @@ void RomListScreen::drawDetails(Display *display) {
     }
     if(this->levelCount > 0) {
         // Dots show how many levels there are
-        drawFittedText(display, normalFont, this->getLevelName(), left, LIST_TOP + 151, THEME_TEXT, width - this->levelCount * 11 - 1);
+        const int nameWidth = width - this->levelCount * 11 - 1;
+        const bool fits = getTextWidth(normalFont, this->getLevelName()) <= nameWidth;
+        drawFittedText(display, fits ? normalFont : smallFont, this->getLevelName(), left, LIST_TOP + (fits ? 151 : 154), THEME_TEXT, nameWidth);
         for (int i = 0; i < this->levelCount; i++)
             fillRoundRect(display, Rect2(left + width - (this->levelCount - i) * 11 + 3, LIST_TOP + 160, 8, 8), 4,
                 i == this->level - 1 ? THEME_HIGHLIGHT : THEME_SELECTED);

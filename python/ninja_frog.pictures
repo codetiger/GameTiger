@@ -1,0 +1,35 @@
+# The pictures of ninja_frog.py, see tools/pictures.py
+# name         file                                                     width height
+idle           ../assets/sprites/ninjafrog/hero/idle.png                32 32
+run            ../assets/sprites/ninjafrog/hero/run.png                 32 32
+jump           ../assets/sprites/ninjafrog/hero/jump.png                32 32
+double_jump    ../assets/sprites/ninjafrog/hero/doublejump.png          32 32
+fall           ../assets/sprites/ninjafrog/hero/fall.png                32 32
+hit            ../assets/sprites/ninjafrog/hero/hit.png                 32 32
+
+mushroom       ../assets/sprites/ninjafrog/enemies/mushroomIdle.png     32 32
+mushroom_run   ../assets/sprites/ninjafrog/enemies/mushroomRun.png      32 32
+mushroom_hit   ../assets/sprites/ninjafrog/enemies/mushroomHit.png      32 32
+chicken        ../assets/sprites/ninjafrog/enemies/chickenIdle.png      32 34
+chicken_run    ../assets/sprites/ninjafrog/enemies/chickenRun.png       32 34
+chicken_hit    ../assets/sprites/ninjafrog/enemies/chickenHit.png       32 34
+bunny          ../assets/sprites/ninjafrog/enemies/bunnyIdle.png        34 44
+bunny_run      ../assets/sprites/ninjafrog/enemies/bunnyRun.png         34 44
+bunny_hit      ../assets/sprites/ninjafrog/enemies/bunnyHit.png         34 44
+rino           ../assets/sprites/ninjafrog/enemies/rinoIdle.png         52 34
+rino_run       ../assets/sprites/ninjafrog/enemies/rinoRun.png          52 34
+rino_hit       ../assets/sprites/ninjafrog/enemies/rinoHit.png          52 34
+
+# One kind for each stage, 17 frames each
+fruit          ../assets/sprites/ninjafrog/fruits/Apple.png             32 32
+fruit          ../assets/sprites/ninjafrog/fruits/Bananas.png           32 32
+fruit          ../assets/sprites/ninjafrog/fruits/Kiwi.png              32 32
+fruit          ../assets/sprites/ninjafrog/fruits/Orange.png            32 32
+fruit          ../assets/sprites/ninjafrog/fruits/Strawberry.png        32 32
+
+sky            ../assets/sprites/ninjafrog/background/Blue.png
+sky            ../assets/sprites/ninjafrog/background/Green.png
+sky            ../assets/sprites/ninjafrog/background/Gray.png
+sky            ../assets/sprites/ninjafrog/background/Brown.png
+sky            ../assets/sprites/ninjafrog/background/Purple.png
+terrain        ../assets/sprites/ninjafrog/terrain/terrain.png          16 16

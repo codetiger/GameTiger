@@ -5,7 +5,7 @@
 
 #include "screens/pythonscreen.h"
 
-#define MAX_SCRIPT_SIZE (256 * 1024)
+#define MAX_SCRIPT_SIZE (4 * 1024 * 1024) // With its pictures
 
 static RomCopy::Status checkScript(FIL &file, uint32_t &size) {
     char start[128];
@@ -23,7 +23,7 @@ static CardGame *createPython(ReturnCallback rcb, HighScoreCallback hscb, uint8_
 }
 
 static const char *const folders[] = {"/python", NULL};
-static const char *const extensions[] = {".py", NULL};
+static const char *const extensions[] = {".py", ".game", NULL};
 static const RomFormat pythonFormat = {folders, extensions, ".py.sav", checkScript, "# Levels:"};
 
 const CardGameKind pythonGames = {PYTHONSCREEN, "Python", true, &pythonFormat, "No games in the folder python", "This is not a Python script", createPython};

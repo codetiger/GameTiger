@@ -35,6 +35,7 @@ const ScreenInfo screenRegistry[] = {
     {SLIDE2048SCREEN, "2048", "", 2, createScript<SLIDE2048SCREEN, slide2048Script, slide2048ScriptEnd>, 0, {}, true},
     {MINESWEEPERSCREEN, "Minesweeper", "", 4, createScript<MINESWEEPERSCREEN, minesweeperScript, minesweeperScriptEnd>, 3, {"Easy", "Medium", "Hard"}, true},
     {TICTACTOESCREEN, "Tic Tac Toe", "", 5, createScript<TICTACTOESCREEN, ticTacToeScript, ticTacToeScriptEnd>, 4, {"Easy", "Normal", "Hard", "2 players"}, true},
+    {NINJAFROGSCREEN, "Ninja Frog", "", 6, createScript<NINJAFROGSCREEN, ninjaFrogScript, ninjaFrogScriptEnd>, 5, {"Stage 1", "Stage 2", "Stage 3", "Stage 4", "Stage 5"}, true},
 };
 
 const uint8_t screenCount = sizeof(screenRegistry) / sizeof(screenRegistry[0]);

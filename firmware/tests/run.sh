@@ -87,6 +87,9 @@ start python "$BUILD/python_test" ../python
 for level in 1 2 3; do
     start "players$level" "$BUILD/python_test" --players $level ../python
 done
+for stage in 1 2 3 4 5; do
+    start "frog$stage" "$BUILD/python_test" --frog $stage ../python
+done
 for part in 0 1 2 3; do
     start "cardsave$part" "$BUILD/romlist_test" --power-cuts $part 4
 done
@@ -109,6 +112,9 @@ if [ -n "$1" ]; then
     "$BUILD/python_test" ../python "$1"
     for level in 1 2 3; do
         "$BUILD/python_test" --players $level ../python "$1"
+    done
+    for stage in 1 2 3 4 5; do
+        "$BUILD/python_test" --frog $stage ../python "$1"
     done
     "$BUILD/usb_test" "$1"
     "$BUILD/sound_test" "$1"

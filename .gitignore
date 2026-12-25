@@ -61,3 +61,5 @@ hardware/pcb/gametiger/production/
 # Saves of the simulator
 python/*.sav
 python/*.dat
+# Packed by tools/pictures.py
+python/*.game

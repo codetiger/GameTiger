@@ -4,6 +4,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "pictures.h"
+
 // What the Python module "gametiger" needs from the console. Colors are 0xRRGGBB.
 
 #ifdef __cplusplus
@@ -22,12 +24,17 @@ void pgRect(int x, int y, int width, int height, int color);
 // With round corners
 void pgRoundRect(int x, int y, int width, int height, int radius, int color);
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels);
+// A frame of a sheet, whose size and position is the one with its empty borders
+void pgSheet(const PictureSheet *sheet, int frame, int x, int y, bool flip);
 typedef enum { PG_LEFT, PG_CENTER, PG_RIGHT } PgAlign;
 // The outlined font has its own colors
 typedef enum { PG_FONT_OUTLINED = -1, PG_FONT_SMALL, PG_FONT_NORMAL, PG_FONT_LARGE, PG_FONT_PIXEL, PG_FONT_COUNT } PgFont;
 void pgText(const char *text, int length, int x, int y, int scale, PgAlign align, PgFont font, int color);
 // Also at other times
 int pgTextWidth(const char *text, int length, int scale, PgFont font);
+
+// The pictures of this game, or NULL
+const PicturesHeader *pgPictures(void);
 
 // Small particles that fly in all directions, and a screen that shakes. The console
 // moves and draws them.

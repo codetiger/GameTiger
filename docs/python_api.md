@@ -6,7 +6,7 @@ Games in Python run from the microSD card. You need a computer with a text edito
 2. In the menu, choose *Python*, and then the game. The list also has the games that are built into the console.
 3. Change the file, eject the drive, and start the game again.
 
-The built-in games are good examples to learn from: [`2048.py`](../python/2048.py), [`blocks.py`](../python/blocks.py), [`garden_snake.py`](../python/garden_snake.py), [`minesweeper.py`](../python/minesweeper.py) and [`tic_tac_toe.py`](../python/tic_tac_toe.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
+The built-in games are good examples to learn from: [`2048.py`](../python/2048.py), [`blocks.py`](../python/blocks.py), [`garden_snake.py`](../python/garden_snake.py), [`minesweeper.py`](../python/minesweeper.py), [`ninja_frog.py`](../python/ninja_frog.py) and [`tic_tac_toe.py`](../python/tic_tac_toe.py). They show how to move things smoothly, use effects, draw images with a few lines of code, and build stages with physics and pictures. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
 
 If a script has an error, the console shows its line and the reason.
 
@@ -119,7 +119,9 @@ The screen has 320 x 240 pixels (`WIDTH` and `HEIGHT`), and x and y start at the
 | `screen.text_center(text, y, scale, font=, color=)` | The same, in the middle of the screen |
 | `screen.image(image, x, y)` | An image |
 | `screen.images(image, places, x, y, step)` | The same image at many places |
-| `screen.tiles(images, cells, columns, x, y)` | A board made of images |
+| `screen.tiles(images, cells, columns, x, y)` | A board made of images, or of the frames of a [sheet](#pictures) |
+| `screen.sprite(sheet, frame, x, y, flip)` | A frame of a [sheet](#pictures). With `True` for flip, it is mirrored |
+| `screen.background(sheet, frame, x, y)` | A frame that repeats over the whole screen |
 
 **Text** can use one of these fonts, in any color:
 
@@ -162,6 +164,70 @@ board = bytearray(10 * 20)
 board[3 + 5 * 10] = 1   # Column 3 in row 5
 screen.tiles((None, RED_BLOCK, BLUE_BLOCK), board, 10, 80, 20)
 ```
+
+## Pictures
+
+Larger pictures and animations come from PNG files. They stay in the flash of the console, so they take no memory, and there can be a lot of them. This needs the repository and Python with Pillow on your computer (`pip install Pillow`).
+
+1. Write a list next to your script, with the same name and the ending `.pictures`. Each line has a name of your choice, a PNG file, and the width and height of one frame. Files can have many frames in rows, like most animations and tiles that you find on the web:
+
+   ```
+   hero    pictures/hero_run.png   32 32
+   tiles   pictures/terrain.png    16 16
+   sky     pictures/sky.png
+   ```
+
+2. Run `python tools/pictures.py python/mygame.pictures`. The simulator then finds them.
+3. For the console, add `--pack`. This creates `mygame.game`, a single file with the script and its pictures. Copy it to the folder `python` on the card, instead of the script.
+
+In the script, a `Sheet` gives you the frames of one name. It has a `width`, a `height` and the number of `frames`:
+
+```python
+HERO = Sheet("hero")
+
+def on_draw(self, screen):
+    screen.background(SKY, 0)
+    screen.sprite(HERO, self.time // 50, self.x, self.y, self.goes_left)
+```
+
+Frames count from 0, and the first one follows after the last one. So a number that grows with the time plays an animation. For `screen.tiles`, 1 is the first frame of a sheet, and 0 leaves the cell empty. A map can be larger than the screen: draw it at `-camera_x, -camera_y`, and only the visible part takes time.
+
+A frame has up to 320 x 240 pixels, and a sheet up to 255 colors. Pixels are drawn or not, so soft edges become hard ones.
+
+## Physics
+
+A `World` is a map with walls, and a `Body` is something that moves in it:
+
+```python
+def on_start(self):
+    self.world = World(CELLS, 40, 16)
+    self.body = Body(20, 50, 18, 24)
+    self.body.gravity = 900
+
+def on_update(self, ms):
+    body = self.body
+    body.vx = 120 * (self.is_held(KEY_RIGHT) - self.is_held(KEY_LEFT))
+    self.world.move(body, ms)
+
+def on_key(self, key):
+    if key == KEY_A and self.body.on_ground:
+        self.body.vy = -300
+```
+
+| | Purpose |
+|---|---|
+| `World(cells, columns, size, platforms, passable)` | The cells are a `bytearray`, row by row, as for `screen.tiles`. 0 is empty, and all others are walls. The size of a cell is 16 pixels if left out. The last two are lists of numbers that are not walls: platforms only stop what falls onto them, and nothing stops at passable ones |
+| `world.move(body, ms)` | Moves the body for this time, up to the next wall |
+| `world.is_solid(x, y)` | Whether a wall or platform is at this place, for example to see if there is ground ahead |
+| `Body(x, y, width, height)` | Its place and size in pixels |
+| `body.x`, `body.y` | Where it is. Change them to put it somewhere else |
+| `body.vx`, `body.vy` | Its speed in pixels per second |
+| `body.gravity` | How much `vy` grows in each second. 0 if you do not set it |
+| `body.drop` | Set it to `True` to fall through platforms |
+| `body.on_ground`, `body.on_ceiling`, `body.on_wall` | What the last move ran into. `on_wall` is -1 for a wall on the left, 1 for the right, and otherwise 0 |
+| `body.touches(other)` | Whether two bodies overlap |
+
+The map ends with a wall on the left and right. It is open at the top and bottom, so check `body.y` to find out if something has fallen into a hole.
 
 ## Smooth movement
 
@@ -228,7 +294,8 @@ self.set_music("Name:d=8,o=5,b=140:c,e,g,4c6,p,4g", "Name:d=4,o=3,b=140:c,g,c,8g
 
 ## Limits
 
-- **Memory:** a game has up to 48 KB for its variables, lists and images. Each pixel of an image takes 2 bytes. If this is not enough, the game ends with a `MemoryError`.
+- **Memory:** a game has up to 48 KB for its variables, lists and images. Each pixel of an image takes 2 bytes. Pictures from [PNG files](#pictures) take none. If this is not enough, the game ends with a `MemoryError`.
+- **Long scripts:** the console reads a script one function or class after the other, and a class with more than about 200 lines can be too much at once. Split it into two, where the second one builds on the first: `class Hero(Game):` and then `class MyGame(Hero):`.
 - **Modules:** this is [MicroPython](https://micropython.org) with `math`, `array`, `collections` and `struct`, among others. A game cannot import other files, and cannot use the hardware directly.
 - **Not quite the Python of a computer:** `0 in my_bytearray` and `my_bytearray[2:4] = ...` do not work, for example, and whole numbers only go up to about a billion. The [differences](https://docs.micropython.org/en/latest/genrst/index.html) are listed in the guide of MicroPython.
 - **Deep recursion:** a function that calls itself more than about 20 levels deep ends with an error.

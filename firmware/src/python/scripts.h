@@ -9,6 +9,7 @@ extern "C" {
 extern const uint8_t blocksScript[], blocksScriptEnd[];
 extern const uint8_t gardenSnakeScript[], gardenSnakeScriptEnd[];
 extern const uint8_t minesweeperScript[], minesweeperScriptEnd[];
+extern const uint8_t ninjaFrogScript[], ninjaFrogScriptEnd[];
 extern const uint8_t slide2048Script[], slide2048ScriptEnd[];
 extern const uint8_t ticTacToeScript[], ticTacToeScriptEnd[];
 }

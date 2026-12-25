@@ -22,8 +22,8 @@ All of them are written in Python, and you can change them or add your own from 
 | ![Blocks](/docs/images/blocks.png) | ![Garden Snake](/docs/images/garden-snake.png) |
 | 2048 | Minesweeper |
 | ![2048](/docs/images/2048.png) | ![Minesweeper](/docs/images/minesweeper.png) |
-| Tic Tac Toe | Games menu |
-| ![Tic Tac Toe](/docs/images/tic-tac-toe.png) | ![Games menu](/docs/images/games.png) |
+| Ninja Frog | Tic Tac Toe |
+| ![Ninja Frog](/docs/images/ninja-frog.png) | ![Tic Tac Toe](/docs/images/tic-tac-toe.png) |
 
 ## Software
 The firmware is constructed using the Pico C++ SDK, incorporating essential hardware interfacing functionalities. The games are Python scripts, which it runs with MicroPython. The following modules are currently available and are continually being developed.
@@ -40,7 +40,7 @@ The firmware is constructed using the Pico C++ SDK, incorporating essential hard
 * Sprite sheet 
     * Support for sprite sheet 
 * Fonts with smooth edges
-* Python games, with sound, effects, saved progress and a simulator for computers
+* Python games, with sound, effects, physics, pictures, saved progress and a simulator for computers
 * Menu system
     * Games
 
