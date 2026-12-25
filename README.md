@@ -2,24 +2,33 @@
     <img src="docs/images/tiger.png" alt="Tiger" width="200">
 </p>
 <p align="center">
-    <img src="docs/images/gametiger.png" alt="GameTiger" width="300"></p>
+    <img src="docs/images/gametiger.png" alt="GameTiger" width="300">
 </p>
 
-## About GameTiger Console
-A retro-themed gaming console, crafted and tailored exclusively for educational enjoyment. The console boasts a custom-designed printed circuit board (PCB), meticulously created entirely from the ground up, and is centered around the remarkable RP2040 MCU chip. The primary objective of this endeavor is to maintain complete openness, facilitating the exploration of electronic PCB design and the establishment of a platform that fosters the creation of games and emulators on microcontrollers.
+<p align="center">
+    An open source handheld console with an RP2040, on a circuit board designed from scratch.<br>
+    Write your own games in Python and play them from a microSD card, without a compiler.
+</p>
 
-<div style="display: flex; justify-content: space-between;">
-    <img src="./docs/images/gametiger-gameboy.jpeg" alt="GameTiger Console" width="48%">
-    <img src="./docs/images/pcb-back.jpeg" alt="GameTiger Console" width="48%">
-</div>
+<p align="center">
+    <img src="docs/images/console-menu.jpg" alt="GameTiger Console with the home screen" width="48%">
+    <img src="docs/images/console-splash.jpg" alt="GameTiger Console with the start screen" width="48%">
+</p>
 
-## Menus
+## Features
+* Six built-in games, which need no microSD card
+* Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
+* Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
+* [Doom](apps/doom/README.md), as a separate program from the card
+* The card appears as a drive on your computer over USB
+* A simulator to write and try Python games without the console
+
 <p align="center">
     <img src="docs/images/menu.gif" alt="Start screen and menus of the GameTiger Console" width="320">
 </p>
 
 ## Games
-All of them are written in Python, and you can change them or add your own from the microSD card. The console also plays Game Boy, Game Boy Color and NES games from the card, and [Doom](apps/doom/README.md).
+All of them are written in Python, and you can change them.
 
 |   |   |
 |---|---|
@@ -30,56 +39,91 @@ All of them are written in Python, and you can change them or add your own from 
 | Ninja Frog | Tic Tac Toe |
 | ![Ninja Frog](/docs/images/ninja-frog.gif) | ![Tic Tac Toe](/docs/images/tic-tac-toe.gif) |
 
-## Software
-The firmware is constructed using the Pico C++ SDK, incorporating essential hardware interfacing functionalities. The games are Python scripts, which it runs with MicroPython. The following modules are currently available and are continually being developed.
+## Getting started
 
-* Operating System Drivers
-    * Display driver
-    * Buttons, which are read once per frame
-    * Sound, with music and effects
-    * microSD card, also as a USB drive for a computer
-    * Battery management system driver
-* Framebuffer Library
-    * Supports transparency
-    * Streaming to display memory using DMA
-    * Draw primitives (Line, Rect, Fill Rect)
-    * Supports drawing images with alpha channel
-* Sprite sheet 
-    * Support for sprite sheet 
-* Fonts with smooth edges
-* Python games, with sound, effects, physics, pictures, saved progress and a simulator for computers
-* Emulators for Game Boy, Game Boy Color and NES games
-* Separate programs from the microSD card, such as Doom
-* Menu system
-    * Home screen, lists of games and settings
+### Install the firmware
+1. Download `GameTiger.uf2` from the [latest release](https://github.com/codetiger/GameTiger/releases/latest).
+2. Connect the console to your computer by USB, and switch it on while holding the *Boot* button. It appears as a drive.
+3. Copy the file to that drive. The console then starts by itself.
 
-The software is well optimised to achieve a target of 60 frames per second. 
+Updates work in the same way, and keep your settings and high scores.
 
-Hardware V3:
+### Prepare a microSD card
+The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. Then create these folders:
 
-[![GameTiger Console](https://img.youtube.com/vi/j1MeKHOfR0Q/0.jpg)](https://youtu.be/j1MeKHOfR0Q)
+| Folder | Files |
+|---|---|
+| `python` | Python games: `.py`, or `.game` with pictures |
+| `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
+| `apps` | Separate programs: `.tiger`, such as [Doom](apps/doom/README.md) |
 
-Hardware V2:
+The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 
-[![GameTiger Console](https://img.youtube.com/vi/e6qAUd7l6A4/0.jpg)](https://youtu.be/e6qAUd7l6A4)
+### Controls
 
-Hardware V1:
+| Key | Menus | Built-in and Python games | Game Boy and NES games |
+|---|---|---|---|
+| Arrows | Move | Depends on the game | Arrows |
+| A | Open | Depends on the game | A |
+| B | Back | Depends on the game | B |
+| Start | Play the last game, on the home screen | Pause | Start |
+| Select | | Leave the game | Select. Hold it to leave the game |
 
-[![GameTiger Console](https://img.youtube.com/vi/edIZAm9zVC8/0.jpg)](https://youtu.be/edIZAm9zVC8)
+Doom has [its own keys](apps/doom/README.md#playing).
 
+### Known limits
+* Game Boy and Game Boy Color games have no sound yet. NES games do.
+* Game Boy games can have up to 4 MB, and most but not all [types of NES cartridges](docs/dev_guide.md#nes-games) work.
 
-## Build your favourite games
-If you're looking to contribute to the project by developing your own games for the GameTiger console, please refer to our developer guide for detailed instructions.
-[Developer's Guide](docs/dev_guide.md)
+## Write your own game
+A game is a single Python file on the microSD card. Start with [Writing a game in Python](docs/python_api.md), and try it in the simulator:
 
-The easiest way to start is a game in Python, which runs from the microSD card: [Writing a game in Python](docs/python_api.md)
+```bash
+tools/simulator.sh python/catch.py
+```
 
-## To Do
+## Hardware
+
+| | |
+|---|---|
+| Processor | RP2040 at 266 MHz, with 264 KB of RAM |
+| Flash | 8 MB |
+| Display | 320 x 240 pixels, ST7789 |
+| Keys | Four arrows, A, B, Start and Select |
+| Sound | Speaker with a PAM8302A amplifier |
+| Storage | microSD card |
+| Power | USB-C, or a lithium battery that charges over USB |
+
+<p align="center">
+    <img src="docs/images/pcb-back.jpeg" alt="Back of the circuit board" width="40%">
+</p>
+
+* [Schematic](hardware/pcb/GameTigerSchematic.pdf)
+* [Circuit board](hardware/pcb/gametiger), made with KiCad
+* [Case](hardware/case), for 3D printing or cutting
+
+Video of the current version, V3:
+
+[![Video of GameTiger V3](https://img.youtube.com/vi/j1MeKHOfR0Q/0.jpg)](https://youtu.be/j1MeKHOfR0Q)
+
+## For developers
+The firmware is written in C++ with the Pico SDK, and runs the games with MicroPython at 60 frames per second. The [Developer's Guide](docs/dev_guide.md) explains how to build and test it, and how its parts work.
+
+### To do
 * Add more games
-* Settings screen for display brightness and sleep time
+* Sound for Game Boy games
+* A setting for the sleep time
+
+## History
+
+| February 2022 | February 2022 | May 2023 | V3 with earlier firmware |
+|---|---|---|---|
+| ![First prototype](docs/images/8-feb-2022.jpeg) | ![Wooden case](docs/images/22-feb-2022.jpeg) | ![Prototype with a battery](docs/images/13-may-2023.jpeg) | ![V3 with earlier firmware](docs/images/gametiger-gameboy.jpeg) |
+
+Videos of the earlier versions: [V2](https://youtu.be/e6qAUd7l6A4) and [V1](https://youtu.be/edIZAm9zVC8).
 
 ## License
-The project is open-sourced software licensed under the [MIT license](LICENSE). Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The project is open source under the [MIT license](LICENSE). Doom in `apps/doom` is under the GPL-2.0 instead. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## References
 * [Hardware Design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)

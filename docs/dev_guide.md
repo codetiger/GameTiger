@@ -1,13 +1,19 @@
 # Developer's Guide
 
-This page contains details on setting up the development environment  for writing your own software for GameTiger console
+This page contains details on setting up the development environment for writing your own software for the GameTiger console.
 
 ## Building the firmware
 
-First install required packages
+First install the required packages. On Debian or Ubuntu:
 ```bash
 sudo apt-get update
-sudo apt-get install  git cmake build-essential gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+sudo apt-get install git cmake build-essential gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib
+```
+
+On a Mac, with [Homebrew](https://brew.sh):
+```bash
+brew install git cmake
+brew install --cask gcc-arm-embedded
 ```
 
 Clone the main repo
@@ -45,6 +51,38 @@ Power on the console by holding the *boot* button and copy *GameTiger.uf2* to th
 
 Prebuilt firmware is available on the [releases page](https://github.com/codetiger/GameTiger/releases).
 
+## Running the tests
+
+They build the games, the engine and the screens for a computer, play every game, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change.
+
+```bash
+firmware/tests/run.sh
+```
+
+Given a folder, they also save screenshots and sounds there:
+
+```bash
+firmware/tests/run.sh screenshots
+```
+
+### Checking on an emulated chip
+
+`tools/emulator` runs the real binaries on [rp2040js](https://github.com/wokwi/rp2040js), and finds problems that the tests cannot, such as code that is too slow. It needs Node.js and `arm-none-eabi-nm`. `npm ci` also downloads the boot ROM of the chip.
+
+```bash
+cd tools/emulator
+npm ci
+# The firmware, without sound
+QUIET=1 npx tsx firmware.ts ../../build/GameTiger.uf2 ../../build/GameTiger.elf out "1:splash,1.1:+A,1.2:-A,1.6:home" 50
+# Doom, with both cores, the flash cache and the speed of the display
+D=../../apps/doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_tiny.bin $D/out/src/doom_tiny.elf out "0.6:+S,0.7:-S,0.9:menu" 50
+python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
+```
+
+The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended.
+
+There is no SD card, and the speeds are estimates. One second of Doom takes about 12 seconds.
+
 ## Repository layout
 
 | Folder | Contents |
@@ -52,9 +90,13 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 | `firmware/src` | Drivers, engine and screens |
 | `firmware/assets/generated` | Sprite and font headers, written by the scripts in `tools` |
 | `firmware/third_party` | External code |
+| `firmware/simulator` | Runs Python games in a window on a computer |
+| `firmware/boards` | Board definition for the Pico SDK |
 | `firmware/tests` | Tests that run on a computer |
 | `python` | Games in Python, including the ones that are built in |
 | `apps` | Separate programs that the firmware starts, such as Doom |
+| `tools` | Scripts for sprites, fonts, pictures and recordings, and the emulated chip |
+| `docs` | These guides, and the pictures of the README |
 | `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
 
@@ -67,6 +109,7 @@ All games are written in Python, see [Writing a game in Python](python_api.md). 
 3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
 4. Add the icon as a function in `tools/models.py`, which builds it from cubes. Then write its OBJ file and render it, see [below](#icons-and-logos), and list it at the end of `menuSpriteList` in `tools/sprite.py`. The sheets are full with twelve icons, so increase the sizes of `menuSprite` and `largeSprite` in `SHEETS`.
 5. Add its rules and a player to `firmware/tests/python_test.cpp`.
+6. For a GIF in the README, add a computer player to `tools/players` and an entry to `GAMES` in `tools/record.py`, see [below](#recordings-for-the-readme).
 
 Built-in games run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
 
@@ -130,7 +173,7 @@ The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them wi
 
 ### Game Boy games
 
-Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit.
+Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit. They have no sound yet.
 
 Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
 
@@ -164,35 +207,3 @@ A program that needs the whole console runs without the firmware. [Doom](../apps
 `firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. A script is read in parts, as reading it at once would take several times its size in memory. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
 `firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
-
-## Running the tests
-
-They build the games, the engine and the screens for a computer, play every game, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change.
-
-```bash
-firmware/tests/run.sh
-```
-
-Given a folder, they also save screenshots and sounds there:
-
-```bash
-firmware/tests/run.sh screenshots
-```
-
-### Checking on an emulated chip
-
-`tools/emulator` runs the real binaries on [rp2040js](https://github.com/wokwi/rp2040js), and finds problems that the tests cannot, such as code that is too slow. It needs Node.js and `arm-none-eabi-nm`. `npm ci` also downloads the boot ROM of the chip.
-
-```bash
-cd tools/emulator
-npm ci
-# The firmware, without sound
-QUIET=1 npx tsx firmware.ts ../../build/GameTiger.uf2 ../../build/GameTiger.elf out "1:splash,1.1:+A,1.2:-A,1.6:home" 50
-# Doom, with both cores, the flash cache and the speed of the display
-D=../../apps/doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_tiny.bin $D/out/src/doom_tiny.elf out "0.6:+S,0.7:-S,0.9:menu" 50
-python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
-```
-
-The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended.
-
-There is no SD card, and the speeds are estimates. One second of Doom takes about 12 seconds.

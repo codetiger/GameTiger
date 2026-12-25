@@ -26,6 +26,8 @@ tools/simulator.sh python/catch.py
 
 `--level 2` starts the second level. `--picture file.bmp 5` saves what the screen shows after 5 seconds, without opening a window. Saved scores and progress are put next to the script.
 
+`python tools/record.py mygame.py --from 2 --to 8` records a GIF of your game, to show it to others. It needs `pip install -r tools/requirements.txt`, and saves to `docs/images` unless you add `--output folder`. No keys are pressed, so it suits games that move by themselves.
+
 It draws the same pictures, but a computer is much faster and gives the game more memory. So try your game on the console from time to time.
 
 ## A complete game
