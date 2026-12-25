@@ -6,8 +6,10 @@
 #include "engine/screen.h"
 
 #define MAX_SCREEN_OPTIONS 6
-// Instead of an option, lets a list of games start the one that was played last
+// Instead of an option, lets a list of games start the one that was played last. The
+// numbers below it are for its other levels.
 #define START_LAST_GAME 255
+#define FIRST_LAST_GAME (START_LAST_GAME - MAX_SCREEN_OPTIONS + 1)
 
 using ScreenFactory = Screen *(*)(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option);
 

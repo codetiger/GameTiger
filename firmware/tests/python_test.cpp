@@ -15,6 +15,7 @@
 #define protected public
 #include "../src/engine/assets.cpp"
 #include "../src/engine/cardsave.cpp"
+#include "../src/engine/effects.cpp"
 #include "../src/engine/font.cpp"
 #include "../src/engine/framebuffer.cpp"
 #include "../src/engine/game.cpp"
@@ -25,6 +26,7 @@
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
 #include "../src/engine/tilemap.cpp"
+#include "../src/screens/pythongames.cpp"
 #include "../src/screens/pythonscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
 #undef private
@@ -53,7 +55,7 @@ static bool left;
 static std::string folder;
 
 static void onReturn(int8_t menu, uint8_t option) {
-    CHECK(menu == PYTHONSCREEN && option == 1);
+    CHECK(menu == PYTHONSCREEN);
     left = true;
 }
 
@@ -93,8 +95,8 @@ struct Script {
     std::vector<uint8_t> source;
     PythonScreen screen;
 
-    Script(const std::string &text, const char *savePath = "/saves/Test.py.sav")
-        : source(text.begin(), text.end()), screen(onReturn, NULL, 1, source.data(), source.size(), savePath) { left = false; }
+    Script(const std::string &text, const char *savePath = "/saves/Test.py.sav", int level = 1)
+        : source(text.begin(), text.end()), screen(onReturn, NULL, level, source.data(), source.size(), savePath) { left = false; }
     void press(uint8_t key) {
         this->screen.keyPressed(key);
         this->screen.keyReleased(key);
@@ -143,6 +145,12 @@ static void testErrors() {
         {"text name", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, size=2)\n" RUN, 4, "extra keyword"},
         {"text scale", GAME START "    def on_draw(self, screen): screen.text('a', 1, 2, scale=9)\n" RUN, 4, "1 to 8"},
         {"text of error", "class E(Exception):\n    def __str__(self): return 1 // 0\nraise E()\n", 3, ""},
+        {"save type", GAME "    def on_start(self): self.save_data({'a': [1, self]})\n" DRAW RUN, 3, "Cannot save a Test"},
+        {"save depth", GAME "    def on_start(self):\n        a = []\n        a.append(a)\n        self.save_data(a)\n" DRAW RUN, 6, "too many lists"},
+        {"save size", GAME "    def on_start(self): self.save_data('a' * 2046)\n" DRAW RUN, 3, "too large: 2048 of 2047"},
+        {"save number", GAME "    def on_start(self): self.save_data(float('inf'))\n" DRAW RUN, 3, "cannot be saved"},
+        {"level", GAME "    def on_start(self): self.level = 2\n" DRAW RUN, 3, "AttributeError"},
+        {"burst", GAME "    def on_start(self): self.burst(1, 2)\n" DRAW RUN, 3, "TypeError"},
         {"exit", "raise SystemExit\n", 1, "SystemExit"},
     };
     for (const auto &test : tests) {
@@ -352,6 +360,152 @@ static void testRules() {
     CHECK(Script(text, "/saves/Other.py.sav").screen.game->highScore() == 0);
 }
 
+static void testEffects() {
+    const uint16_t red = Color(255, 0, 0).value;
+    Script script(GAME
+        "    def on_start(self): self.set_tick_time(100)\n"
+        "    def on_tick(self): self.score += 1\n"
+        "    def on_key(self, key):\n"
+        "        if key == KEY_A: self.burst(160, 120, 0xFF0000, 40, 100, 0)\n"
+        "        if key == KEY_B: self.shake(6, 200)\n"
+        "        if key == KEY_UP:\n"
+        "            for x in (-1e9, 0, 319, 1e9): self.burst(x, x, 0xFFFFFF, 1000, 10000, 10000)\n"
+        "        if key == KEY_DOWN: self.shake(1000, 100000)\n"
+        "        if key == KEY_LEFT: self.pause()\n"
+        "    def on_draw(self, screen):\n"
+        "        screen.clear(0)\n"
+        "        screen.pixel(50 + 100 * self.tick_part, 200, 0x00FF00)\n"
+        "        screen.fill_rect(100, 20, 10, 10, 0xFFFFFF, 128)\n"
+        "        screen.circle(200, 30, 10, 0x0000FF)\n"
+        "        screen.round_rect(20, 20, 30, 20, 100, 0x0000FF)\n"
+        "        screen.circle(20, 100, 0, 0x0000FF)\n"
+        "        screen.pixel(lerp(10, 20, ease(0.5)), lerp(100, 50, 1), 0x0000FF)\n"
+        "        screen.pixel(300 + ease(-1) + ease(5), 50, 0x0000FF)\n" RUN);
+    PythonGame *game = script.screen.game;
+    const uint16_t blue = Color(0, 0, 255).value, green = Color(0, 255, 0).value;
+    // In small steps between two ticks
+    int last = -1, steps = 0;
+    for (int i = 0; i < 5; i++) {
+        script.run(1);
+        const int x = findColumns(green, 200, 201).first;
+        CHECK(x > last && x >= 50 && x < 150);
+        last = x;
+        steps++;
+    }
+    CHECK(game->score() == 0 && steps == 5);
+    script.run(1);
+    CHECK(game->score() == 1 && findColumns(green, 200, 201).first < 60);
+    CHECK(pixel(200, 30) == blue && pixel(200, 21) == blue && pixel(191, 21) == 0 && pixel(209, 38) == 0);
+    CHECK(pixel(35, 30) == blue && pixel(20, 20) == 0 && pixel(15, 50) == blue && pixel(301, 50) == blue);
+    CHECK(pixel(105, 25) != 0 && pixel(105, 25) != 0xffff);
+
+    script.press(KEY_A);
+    script.run(1);
+    auto columns = findColumns(red, 100, 140);
+    CHECK(columns.first > 150 && columns.second < 170);
+    script.run(12);
+    columns = findColumns(red, 60, 180);
+    CHECK(columns.second - columns.first > 20 && columns.first > 120 && columns.second < 200);
+    show(script.screen, "burst");
+    // They stand still during a pause
+    script.press(KEY_LEFT);
+    Effects before = game->effects;
+    script.run(10);
+    CHECK(memcmp(&before, &game->effects, sizeof(before)) == 0);
+    script.press(KEY_B);
+    script.run(45);
+    CHECK(findColumns(red, 0, 240).second == -1);
+
+    script.press(KEY_B);
+    int moved = 0;
+    for (int i = 0; i < 12; i++) {
+        script.run(1);
+        const int left = findColumns(blue, 0, 45).first;
+        CHECK(abs(left - 20) <= 6);
+        moved += left != 20;
+    }
+    CHECK(moved > 3);
+    script.run(2);
+    CHECK(findColumns(blue, 0, 45).first == 20);
+
+    for (int i = 0; i < 200; i++) {
+        script.press(i % 2 == 0 ? KEY_UP : KEY_DOWN);
+        script.screen.update(i % 7 == 0 ? 60000 : 17);
+        script.screen.draw(&display);
+    }
+    CHECK(script.screen.state == PythonScreen::PLAYING);
+}
+
+static void testData() {
+    formatCard();
+    const std::string values = "{'level': 3, 'name': \"It's \u00e9 \\n\", 'open': [True, None, -1.5, (2, 10 ** 8)], 7: bytearray(b'\\0\\xff')}";
+    const std::string text = GAME
+        "    def __init__(self): self.data = self.load_data()\n"
+        "    def on_start(self):\n"
+        "        if self.data != self.load_data(): 1 // 0\n"
+        "        if self.data is None: self.score = 1\n"
+        "        elif self.data == " + values + ": self.score = 2\n"
+        "        elif self.data == 'long' * 500: self.score = 3\n"
+        "        self.score += 10 * self.level\n"
+        "    def on_draw(self, screen): pass\n"
+        "    def on_key(self, key):\n"
+        "        if key == KEY_UP: self.save_data(" + values + ")\n"
+        "        if key == KEY_DOWN: self.save_data('long' * 500)\n"
+        "        if key == KEY_LEFT:\n"
+        "            for i in range(100): self.save_data(i)\n"
+        "        if key == KEY_B: 1 // 0\n" RUN;
+    const char *path = "/saves/Test.py.dat";
+    FILINFO info;
+    {
+        Script script(text);
+        CHECK(script.screen.game->score() == 11);
+        script.press(KEY_UP);
+        script.run(1);
+        CHECK(f_stat(path, &info) == FR_OK);
+        // A change right after it has to wait
+        const uint32_t size = info.fsize;
+        script.press(KEY_DOWN);
+        script.run(30);
+        CHECK(f_stat(path, &info) == FR_OK && info.fsize == size);
+        script.run(40);
+        CHECK(f_stat(path, &info) == FR_OK && info.fsize == 2003);
+        // The end is sooner
+        script.press(KEY_UP);
+        CHECK(script.screen.finishSave());
+    }
+    {
+        Script script(text, "/saves/Test.py.sav", 3);
+        CHECK(script.screen.game->score() == 32);
+        script.press(KEY_DOWN);
+        // An error also saves, and so does a card that comes back
+        script.press(KEY_B);
+        CHECK(script.screen.state == PythonScreen::FAILED && script.screen.finishSave());
+    }
+    {
+        Script script(text);
+        CHECK(script.screen.game->score() == 13);
+        card.type = CARD_NONE;
+        script.press(KEY_UP);
+        script.run(1);
+        CHECK(!script.screen.finishSave());
+        card.type = CARD_LARGE;
+        card.idle = true;
+        CHECK(script.screen.finishSave());
+    }
+    CHECK(Script(text).screen.game->score() == 12);
+    CHECK(Script(text, "/saves/Other.py.sav").screen.game->score() == 11);
+    // Files that somebody has changed
+    for (const char *broken : {"", "[1, 2", "nothing", "1 // 0", "\xff\xfe", "x = 1"}) {
+        writeFile(path, broken);
+        Script script(text);
+        CHECK(script.screen.state == PythonScreen::PLAYING && script.screen.game->score() == 11);
+    }
+    writeFile(path, std::string(5000, '('));
+    // Not the same as no progress, as the game would replace what it cannot read
+    Script script(text);
+    CHECK(script.screen.state == PythonScreen::FAILED && strstr(pyError, "MemoryError") != NULL && script.screen.finishSave());
+}
+
 static uint8_t openedScreen, openedOption;
 static void onOpen(int8_t id, uint8_t option) {
     openedScreen = id;
@@ -449,6 +603,76 @@ static void testList(const std::string &examples) {
     CHECK(last.state == RomListScreen::LIST && last.count == 5);
 }
 
+// The levels that a script offers
+static void testLevels() {
+    formatCard();
+    testSettings = Settings();
+    const std::string rest = GAME "    def on_start(self): self.score = self.level\n" DRAW RUN;
+    const struct { const char *name; std::string text; std::vector<std::string> levels; } tests[] = {
+        {"A", "\xef\xbb\xbf# Levels: Easy, Hard\n" + rest, {"Easy", "Hard"}},
+        {"B", "# Test\r\n# levels:Easy ,, Very hard level indeed ,3\r\n" + rest, {"Easy", "Very hard level indeed", "3"}},
+        {"C", "# Test\n" + rest, {}},
+        {"D", "# Levels:\n" + rest, {}},
+        {"E", "# Levels: 1,2,3,4,5,6,7,8\n" + rest, {"1", "2", "3", "4", "5", "6"}},
+        {"F", "# Levels: " + std::string(600, 'x'), {std::string(95, 'x')}},
+        {"G", std::string(600, '#') + "\n# Levels: Too late\n" + rest, {}},
+        {"H", "", {}},
+    };
+    for (auto &test : tests)
+        writeFile((std::string("/python/") + test.name + ".py").c_str(), test.text);
+    auto find = [](RomListScreen &screen, const char *name) {
+        for (int i = 0; i < screen.count; i++)
+            if(strcmp(screen.entries[i].title, name) == 0)
+                screen.select(i);
+    };
+    {
+        RomListScreen screen(pythonGames, onOpen, NULL, 0, 1);
+        for (auto &test : tests) {
+            find(screen, test.name);
+            screen.update(17);
+            CHECK(screen.levelCount == 0 && !screen.hasLevels);
+            for (int i = 0; i < 10; i++)
+                screen.update(17);
+            CHECK(screen.hasLevels && screen.levelCount == (int)test.levels.size() && screen.level == 1);
+            for (size_t i = 0; i < test.levels.size(); i++) {
+                CHECK(screen.level == (int)i + 1 && screen.getLevelName() == test.levels[i]);
+                show(screen, (std::string("levels-") + test.name).c_str());
+                press(screen, KEY_RIGHT);
+            }
+        }
+        // Without waiting
+        find(screen, "E");
+        press(screen, KEY_RIGHT);
+        press(screen, KEY_RIGHT);
+        CHECK(screen.level == 3);
+        press(screen, KEY_A);
+        while(screen.state == RomListScreen::COPYING)
+            screen.update(17);
+        CHECK(screen.state == RomListScreen::PLAYING && static_cast<PythonScreen*>(screen.game)->game->score() == 3);
+        press(screen, KEY_SELECT);
+        screen.update(17);
+        // Offers the same level again
+        for (int i = 0; i < 10; i++)
+            screen.update(17);
+        CHECK(screen.state == RomListScreen::LIST && screen.level == 3 && screen.levelCount == 6);
+        find(screen, "A");
+        press(screen, KEY_LEFT);
+        CHECK(screen.level == 1);
+    }
+    // The home screen starts the same level
+    CHECK(testSettings.lastGame == PYTHONSCREEN && testSettings.lastOption == START_LAST_GAME - 2);
+    {
+        RomListScreen last(pythonGames, onOpen, NULL, 0, testSettings.lastOption);
+        CHECK(last.state == RomListScreen::PLAYING && last.option == 1 && static_cast<PythonScreen*>(last.game)->game->score() == 3);
+    }
+    // It has fewer levels now
+    writeFile("/python/E.py", "# Levels: 1, 2\n" + rest);
+    RomListScreen last(pythonGames, onOpen, NULL, 0, testSettings.lastOption);
+    while(last.state == RomListScreen::COPYING)
+        last.update(17);
+    CHECK(static_cast<PythonScreen*>(last.game)->game->score() == 1);
+}
+
 // Plays an example with random keys
 static void testExample(const std::string &examples, const char *name) {
     formatCard();
@@ -501,9 +725,13 @@ static void testGuide(const std::string &path) {
     std::string text = readLocal(path);
     size_t start = text.find("```python\n") + 10;
     Script script(text.substr(start, text.find("```", start) - start));
-    script.press(KEY_A);
-    script.run(2000);
-    CHECK(script.screen.state == PythonScreen::PLAYING && script.screen.game->highScore() > 0);
+    // The first rock can hit the player
+    for (int i = 0; i < 20 && script.screen.game->highScore() == 0; i++) {
+        script.press(KEY_A);
+        script.run(300);
+        CHECK(script.screen.state == PythonScreen::PLAYING);
+    }
+    CHECK(script.screen.game->highScore() > 0);
     show(script.screen, "guide");
 }
 
@@ -519,6 +747,9 @@ int main(int argc, char **argv) {
     testDrawing();
     testText();
     testRules();
+    testEffects();
+    testData();
+    testLevels();
     testList(argv[1]);
     testExample(argv[1], "snake");
     testExample(argv[1], "catch");

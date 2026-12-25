@@ -27,14 +27,15 @@
 // A held key starts to repeat after the first number of keyDown calls
 #define REPEAT_DELAY 16
 #define REPEAT_INTERVAL 3
+#define FIND_LEVELS_MS 150
 
 static bool gameLeft;
 static void onGameLeft(int8_t, uint8_t) { gameLeft = true; }
 
 RomListScreen::RomListScreen(const CardGameKind &kind, ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
-    : Screen(kind.id, rcb, hscb, option == START_LAST_GAME ? 1 : option), kind(kind) {
+    : Screen(kind.id, rcb, hscb, option >= FIRST_LAST_GAME ? 1 : option), kind(kind) {
     this->openList();
-    if(this->state == LIST && this->selectLast() && option == START_LAST_GAME)
+    if(this->state == LIST && this->selectLast() && option >= FIRST_LAST_GAME)
         this->start();
 }
 
@@ -105,11 +106,42 @@ void RomListScreen::showMessage(const char *text, bool cardProblem) {
 void RomListScreen::select(int index) {
     this->selected = std::max(std::min(index, this->count - 1), 0);
     this->level = 1;
-    // Offer the level that was played last
+    this->levelCount = 0;
+    this->hasLevels = false;
+    this->selectedTime = 0;
+    if(isBuiltIn(this->entries[this->selected]))
+        this->findLevels();
+}
+
+void RomListScreen::findLevels() {
+    if(this->hasLevels)
+        return;
+    this->hasLevels = true;
     const RomEntry &entry = this->entries[this->selected];
     const Settings &settings = getSettings();
-    if(isBuiltIn(entry) && screenRegistry[entry.fileNumber].id == settings.lastGame && settings.lastOption <= screenRegistry[entry.fileNumber].optionCount)
-        this->level = std::max(settings.lastOption, (uint8_t)1);
+    // Offer the level that was played last
+    int last = 1;
+    if(isBuiltIn(entry)) {
+        this->levelCount = screenRegistry[entry.fileNumber].optionCount;
+        if(screenRegistry[entry.fileNumber].id == settings.lastGame)
+            last = settings.lastOption;
+    } else {
+        this->levelCount = readLevels(*this->kind.format, entry, this->levelNames, sizeof(this->levelNames), MAX_SCREEN_OPTIONS);
+        if(settings.lastGame == this->kind.id && settings.lastTitle == getTitleId(entry))
+            last = START_LAST_GAME + 1 - settings.lastOption;
+    }
+    if(last >= 1 && last <= this->levelCount)
+        this->level = last;
+}
+
+const char *RomListScreen::getLevelName() {
+    const RomEntry &entry = this->entries[this->selected];
+    if(isBuiltIn(entry))
+        return screenRegistry[entry.fileNumber].options[this->level - 1];
+    const char *name = this->levelNames;
+    for (int i = 1; i < this->level; i++)
+        name += strlen(name) + 1;
+    return name;
 }
 
 // Selects the game that was played last. Returns false if it is not in the list.
@@ -133,14 +165,14 @@ void RomListScreen::move(int distance) {
 }
 
 void RomListScreen::changeLevel(int change) {
-    const int count = screenRegistry[this->entries[this->selected].fileNumber].optionCount;
-    const int next = std::max(std::min(this->level + change, count), 1);
+    const int next = std::max(std::min(this->level + change, (int)this->levelCount), 1);
     if(next != this->level)
         playSound(SOUND_CLICK);
     this->level = next;
 }
 
 void RomListScreen::start() {
+    this->findLevels();
     const RomEntry &entry = this->entries[this->selected];
     Settings settings = getSettings();
     settings.lastTitle = getTitleId(entry);
@@ -153,7 +185,7 @@ void RomListScreen::start() {
         return;
     }
     settings.lastGame = this->kind.id;
-    settings.lastOption = START_LAST_GAME;
+    settings.lastOption = START_LAST_GAME + 1 - this->level;
     saveSettings(settings);
     this->startCopy();
 }
@@ -186,12 +218,16 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
 void RomListScreen::play(const char *savePath) {
     this->closeList();
     gameLeft = false;
-    this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->option, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
+    this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->level, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
     this->state = PLAYING;
 }
 
 void RomListScreen::update(uint16_t deltaTimeMS) {
-    if(this->state == COPYING)
+    if(this->state == LIST && !this->hasLevels) {
+        this->selectedTime = std::min(this->selectedTime + deltaTimeMS, FIND_LEVELS_MS);
+        if(this->selectedTime == FIND_LEVELS_MS)
+            this->findLevels();
+    } else if(this->state == COPYING)
         this->handleCopy(this->copy->step());
     else if(this->state == PLAYING) {
         this->game->update(deltaTimeMS);
@@ -215,20 +251,18 @@ void RomListScreen::drawDetails(Display *display) {
     menuSprite.drawSprite(display, menuItemFrames[info.icon], Vec2(left + (width - 48) / 2, LIST_TOP + 8));
     int y = drawWrappedText(display, normalFont, entry.title, left, LIST_TOP + 60, THEME_TEXT, width, 2);
     drawFittedText(display, smallFont, isBuiltIn(entry) ? "Built in" : entry.details[0] != 0 ? entry.details : "From the SD card", left, y, THEME_DIM, width);
-    if(!isBuiltIn(entry))
-        return;
     char text[16];
-    const uint32_t best = getHighScore(info.id);
+    const uint32_t best = isBuiltIn(entry) ? getHighScore(info.id) : 0;
     if(best > 0) {
         snprintf(text, sizeof(text), "%lu", (unsigned long)best);
         drawText(display, smallFont, "Best", left, LIST_TOP + 131, THEME_DIM);
         drawText(display, normalFont, text, left + width, LIST_TOP + 127, THEME_HIGHLIGHT, Align::RIGHT);
     }
-    if(info.optionCount > 0) {
+    if(this->levelCount > 0) {
         // Dots show how many levels there are
-        drawText(display, normalFont, info.options[this->level - 1], left, LIST_TOP + 151, THEME_TEXT);
-        for (int i = 0; i < info.optionCount; i++)
-            fillRoundRect(display, Rect2(left + width - (info.optionCount - i) * 11 + 3, LIST_TOP + 160, 8, 8), 4,
+        drawFittedText(display, normalFont, this->getLevelName(), left, LIST_TOP + 151, THEME_TEXT, width - this->levelCount * 11 - 1);
+        for (int i = 0; i < this->levelCount; i++)
+            fillRoundRect(display, Rect2(left + width - (this->levelCount - i) * 11 + 3, LIST_TOP + 160, 8, 8), 4,
                 i == this->level - 1 ? THEME_HIGHLIGHT : THEME_SELECTED);
     }
 }
@@ -258,8 +292,7 @@ void RomListScreen::drawList(Display *display) {
     drawText(display, smallFont, this->cardNote != NULL ? this->cardNote : position, 268, 6, THEME_DIM, Align::RIGHT);
     if(hasPanel)
         this->drawDetails(display);
-    const RomEntry &entry = this->entries[this->selected];
-    if(isBuiltIn(entry) && screenRegistry[entry.fileNumber].optionCount > 0)
+    if(this->levelCount > 0)
         drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}, {"Left / Right", "Level"}});
     else
         drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}});
@@ -302,10 +335,13 @@ void RomListScreen::keyPressed(uint8_t key) {
     if(this->state == LIST) {
         if(key == KEY_UP || key == KEY_DOWN)
             this->move(key == KEY_UP ? -1 : 1);
-        else if((key == KEY_LEFT || key == KEY_RIGHT) && isBuiltIn(this->entries[this->selected]))
-            this->changeLevel(key == KEY_LEFT ? -1 : 1);
-        else if(key == KEY_LEFT || key == KEY_RIGHT)
-            this->move(key == KEY_LEFT ? -ROWS : ROWS);
+        else if(key == KEY_LEFT || key == KEY_RIGHT) {
+            this->findLevels();
+            if(this->levelCount > 0)
+                this->changeLevel(key == KEY_LEFT ? -1 : 1);
+            else
+                this->move(key == KEY_LEFT ? -ROWS : ROWS);
+        }
         else if(key == KEY_A || key == KEY_START) {
             playSound(SOUND_SELECT);
             this->start();

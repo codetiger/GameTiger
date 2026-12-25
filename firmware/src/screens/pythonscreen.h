@@ -21,12 +21,12 @@ private:
     char errorText[PY_ERROR_SIZE];
     uint8_t *memory = NULL; // For Python: its stack, followed by its state and heap
     PythonGame *game = NULL;
-    bool saveFailed = false;
+    bool scoreFailed = false, dataFailed = false; // The last try to save them
 
     void load(const uint8_t *script, uint32_t size);
     void checkResult();
     void stop();
-    void saveScore();
+    void save(bool isEnd);
 
 public:
     PythonScreen(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *script, uint32_t size, const char *savePath);

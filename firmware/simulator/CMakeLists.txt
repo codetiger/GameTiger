@@ -1,0 +1,28 @@
+# Builds the simulator, see tools/simulator.sh. Needs SDL2.
+cmake_minimum_required(VERSION 3.13)
+project(GameTigerSimulator C CXX)
+set(CMAKE_CXX_STANDARD 17)
+if(NOT CMAKE_BUILD_TYPE)
+    set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(SDL2 REQUIRED)
+
+set(FIRMWARE ${CMAKE_CURRENT_LIST_DIR}/..)
+file(GLOB_RECURSE PYTHON_SOURCES CONFIGURE_DEPENDS ${FIRMWARE}/third_party/micropython/*.c ${FIRMWARE}/src/python/*.c)
+add_library(python STATIC ${PYTHON_SOURCES})
+target_include_directories(python PRIVATE ${FIRMWARE}/src/python ${FIRMWARE}/third_party/micropython)
+target_compile_options(python PRIVATE -w)
+
+add_executable(simulator main.cpp ${FIRMWARE}/src/screens/pythonscreen.cpp)
+foreach(name assets effects font framebuffer game image sound text theme tilemap)
+    target_sources(simulator PRIVATE ${FIRMWARE}/src/engine/${name}.cpp)
+endforeach()
+target_compile_definitions(simulator PRIVATE SIMULATOR)
+# The drivers of this folder and of the tests replace the ones of the console
+target_include_directories(simulator PRIVATE ${CMAKE_CURRENT_LIST_DIR} ${FIRMWARE}/tests/host ${FIRMWARE}/src ${FIRMWARE}/assets ${FIRMWARE}/third_party)
+if(TARGET SDL2::SDL2)
+    target_link_libraries(simulator python SDL2::SDL2)
+else()
+    target_include_directories(simulator PRIVATE ${SDL2_INCLUDE_DIRS})
+    target_link_libraries(simulator python ${SDL2_LIBRARIES})
+endif()

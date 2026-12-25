@@ -3,22 +3,30 @@
 #include <stdio.h>
 #include <string.h>
 #include <algorithm>
+#include <memory>
 
 #include "engine/cardsave.h"
+#include "engine/effects.h"
 #include "engine/game.h"
 #include "engine/storage.h"
 #include "engine/theme.h"
 #include "python/pygame.h"
 
+#ifndef SIMULATOR
 #define PYTHON_STACK (8 * 1024)
 #define MAX_PYTHON_HEAP (48 * 1024)
+#else // The pointers of a computer are larger
+#define PYTHON_STACK (16 * 1024)
+#define MAX_PYTHON_HEAP (96 * 1024)
+#endif
 #define MIN_PYTHON_HEAP (16 * 1024)
 // Stays free for saving the score
 #define OTHER_MEMORY (6 * 1024)
-#define MAX_SCRIPT_SIZE (256 * 1024)
 // A press of Select stops a script that has been running for this time. Until then,
 // the game gets to know of it as usual.
 #define SLOW_CALL_MS 200
+// Progress is not written more often than this, and at the end
+#define DATA_INTERVAL_MS 1000
 
 // Python cannot use the usual stack, as that has only 2 KB
 #ifdef __arm__
@@ -47,6 +55,11 @@ public:
     timetype callStart = 0;
     uint32_t bestScore;
     bool bestScoreChanged = false;
+    const char *data = NULL; // The progress to save, in the memory of Python
+    int dataLength = 0;
+    bool dataChanged = false;
+    uint16_t dataTime = DATA_INTERVAL_MS; // Since it was written
+    Effects effects;
 
     PythonGame(const GameSetup &setup, uint8_t *stackTop) : Game(setup), stackTop(stackTop), bestScore(setup.highScore) {}
 
@@ -64,7 +77,10 @@ public:
         this->run([&] { this->result = pyCall(event, argument); });
     }
 
-    void onStart() override { this->call(PY_ON_START); }
+    void onStart() override {
+        this->effects.clear();
+        this->call(PY_ON_START);
+    }
     void onTick() override { this->call(PY_ON_TICK); }
     void onUpdate(uint16_t deltaTimeMS) override { this->call(PY_ON_UPDATE, deltaTimeMS); }
     void onKey(uint8_t key) override { this->call(PY_ON_KEY, key); }
@@ -73,6 +89,7 @@ public:
     void onDraw(Display *display) override {
         this->display = display;
         this->call(PY_ON_DRAW);
+        this->effects.draw(display);
         this->display = NULL;
         // Once per frame, so that all frames take about the same time
         this->run([] { pyCollect(); });
@@ -85,8 +102,11 @@ public:
         this->gameOver(this->endText, sound);
     }
 
+    int getLevel() const { return this->option; }
+
     using Game::highScore;
     using Game::isHeld;
+    using Game::isPaused;
     using Game::isPlaying;
     using Game::pause;
     using Game::score;
@@ -94,11 +114,13 @@ public:
     using Game::setMusic;
     using Game::setScore;
     using Game::setTickTime;
+    using Game::tickPart;
     using Game::waitForStart;
 };
 
 // Python has no pointer to it. There is only one game at a time.
 static PythonGame *current = NULL;
+static const char *savedData = NULL; // Only while a script starts
 
 static void onHighScore(uint32_t score) {
     current->bestScore = score;
@@ -115,17 +137,28 @@ uint16_t pgColor(int color) {
 bool pgCanDraw() { return current->display != NULL; }
 void pgClear(int color) { current->display->clear(Color((uint32_t)color)); }
 
-void pgFillRect(int x, int y, int width, int height, int color) {
+// While the screen shakes, everything is a bit away from its place
+static int shakenX(int x) { return x + current->effects.offsetX; }
+static int shakenY(int y) { return y + current->effects.offsetY; }
+
+void pgFillRect(int x, int y, int width, int height, int color, int alpha) {
     if(width > 0 && height > 0)
-        current->display->fillRect(Rect2(x, y, width, height), Color((uint32_t)color));
+        current->display->fillRect(Rect2(shakenX(x), shakenY(y), width, height), Color((uint32_t)color), alpha);
 }
 
 void pgRect(int x, int y, int width, int height, int color) {
     if(width > 0 && height > 0)
-        current->display->rect(Rect2(x, y, width, height), Color((uint32_t)color));
+        current->display->rect(Rect2(shakenX(x), shakenY(y), width, height), Color((uint32_t)color));
+}
+
+void pgRoundRect(int x, int y, int width, int height, int radius, int color) {
+    if(width > 0 && height > 0)
+        fillRoundRect(current->display, Rect2(shakenX(x), shakenY(y), width, height), std::min(radius, std::min(width, height) / 2), Color((uint32_t)color));
 }
 
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels) {
+    x = shakenX(x);
+    y = shakenY(y);
     const Area &area = current->display->getArea();
     const int left = std::max(x, area.left), right = std::min(x + width, area.right);
     const int top = std::max(y, area.top), bottom = std::min(y + height, area.bottom);
@@ -146,6 +179,8 @@ static_assert(sizeof(fonts) / sizeof(fonts[0]) == PG_FONT_COUNT);
 void pgText(const char *text, int length, int x, int y, int scale, PgAlign align, PgFont font, int color) {
     static const Align aligns[] = {Align::LEFT, Align::CENTER, Align::RIGHT};
     const std::string_view view(text, length);
+    x = shakenX(x);
+    y = shakenY(y);
     if(font == PG_FONT_OUTLINED)
         drawText(current->display, view, x, y, aligns[align], scale);
     else
@@ -155,6 +190,20 @@ void pgText(const char *text, int length, int x, int y, int scale, PgAlign align
 int pgTextWidth(const char *text, int length, int scale, PgFont font) {
     const std::string_view view(text, length);
     return font == PG_FONT_OUTLINED ? alphanumfont.getTextWidth(view, scale) : getTextWidth(*fonts[font], view, scale);
+}
+
+void pgBurst(int x, int y, int color, int count, int speed, int gravity) {
+    current->effects.burst(x, y, Color((uint32_t)color), count, speed, gravity);
+}
+void pgShake(int strength, int ms) { current->effects.shake(strength, ms); }
+float pgTickPart() { return current->tickPart(); }
+int pgLevel() { return current->getLevel(); }
+
+const char *pgSavedData() { return savedData; }
+void pgSaveData(const char *text, int length) {
+    current->dataChanged = current->dataChanged || current->data == NULL || strcmp(current->data, text) != 0;
+    current->data = text;
+    current->dataLength = length;
 }
 
 void pgSetTickTime(int ms) { current->setTickTime(ms); }
@@ -195,17 +244,30 @@ PythonScreen::~PythonScreen() {
     this->stop();
 }
 
+// The file with the progress is next to the one with the score. It has a zero at the
+// end, as it can be longer than its text.
+struct DataPath {
+    char text[SAVE_PATH_SIZE];
+    DataPath(const char *savePath) {
+        strcpy(this->text, savePath);
+        strcpy(this->text + strlen(savePath) - 3, "dat");
+    }
+};
+
 void PythonScreen::load(const uint8_t *script, uint32_t size) {
     uint8_t score[4] = {};
     pyErrorLine = 0;
     pyError = this->errorText;
-    if(loadCardSave(this->savePath, score, sizeof(score), NULL) == CARD_SAVE_ERROR) {
+    std::unique_ptr<char[]> data(new char[PG_DATA_SIZE]());
+    const CardSaveResult dataResult = loadCardSave(DataPath(this->savePath).text, (uint8_t*)data.get(), PG_DATA_SIZE - 1, NULL);
+    if(dataResult == CARD_SAVE_ERROR || loadCardSave(this->savePath, score, sizeof(score), NULL) == CARD_SAVE_ERROR) {
         // Playing would replace the score with a lower one
-        snprintf(pyError, sizeof(this->errorText), "Cannot read the high score of this game");
+        snprintf(pyError, sizeof(this->errorText), "Cannot read the saved data of this game");
         this->state = FAILED;
         return;
     }
-    const size_t free = getFreeMemory(), others = PYTHON_STACK + OTHER_MEMORY;
+    savedData = dataResult == CARD_SAVE_LOADED ? data.get() : NULL;
+    const size_t free = getFreeMemory(), others = PYTHON_STACK + OTHER_MEMORY + sizeof(PythonGame);
     if(free < others + MIN_PYTHON_HEAP) {
         snprintf(pyError, sizeof(this->errorText), "Not enough memory");
         this->state = FAILED;
@@ -220,6 +282,8 @@ void PythonScreen::load(const uint8_t *script, uint32_t size) {
         pyStart(this->memory + PYTHON_STACK, heapSize, PYTHON_STACK);
         current->result = pyLoad((const char*)script, size);
     });
+    savedData = NULL;
+    data.reset();
     if(this->game->result == PY_OK)
         this->game->begin();
     this->checkResult();
@@ -229,7 +293,7 @@ void PythonScreen::load(const uint8_t *script, uint32_t size) {
 void PythonScreen::checkResult() {
     if(this->game == NULL || this->game->result == PY_OK)
         return;
-    this->saveScore();
+    this->save(true);
     this->state = this->game->result == PY_ERROR ? FAILED : STOPPED;
     this->stop();
 }
@@ -246,30 +310,48 @@ void PythonScreen::stop() {
     this->memory = NULL;
 }
 
-void PythonScreen::saveScore() {
-    if(this->game == NULL || !this->game->bestScoreChanged)
-        return;
-    const uint32_t best = this->game->bestScore;
-    const uint8_t score[4] = {(uint8_t)best, (uint8_t)(best >> 8), (uint8_t)(best >> 16), (uint8_t)(best >> 24)};
+static bool store(const char *path, const void *data, uint32_t size) {
     // Try again with a card that was taken out and put back
-    this->saveFailed = !storeCardSave(this->savePath, score, sizeof(score), NULL)
-        && !(openStorage() == STORAGE_READY && storeCardSave(this->savePath, score, sizeof(score), NULL));
-    this->game->bestScoreChanged = false;
+    return storeCardSave(path, (const uint8_t*)data, size, NULL)
+        || (openStorage() == STORAGE_READY && finishCardSave() && storeCardSave(path, (const uint8_t*)data, size, NULL));
+}
+
+void PythonScreen::save(bool isEnd) {
+    if(this->game == NULL)
+        return;
+    if(this->game->bestScoreChanged) {
+        const uint32_t best = this->game->bestScore;
+        const uint8_t score[4] = {(uint8_t)best, (uint8_t)(best >> 8), (uint8_t)(best >> 16), (uint8_t)(best >> 24)};
+        this->scoreFailed = !store(this->savePath, score, sizeof(score));
+        this->game->bestScoreChanged = false;
+    }
+    if(this->game->dataChanged && (isEnd || this->game->dataTime >= DATA_INTERVAL_MS)) {
+        this->dataFailed = !store(DataPath(this->savePath).text, this->game->data, this->game->dataLength + 1);
+        this->game->dataChanged = false;
+        this->game->dataTime = 0;
+    }
 }
 
 bool PythonScreen::finishSave() {
     // Also tries again if it failed before
-    if(this->game != NULL && this->saveFailed)
-        this->game->bestScoreChanged = true;
-    this->saveScore();
-    return !this->saveFailed;
+    if(this->game != NULL) {
+        this->game->bestScoreChanged |= this->scoreFailed;
+        this->game->dataChanged |= this->dataFailed;
+    }
+    this->save(true);
+    return !this->scoreFailed && !this->dataFailed;
 }
 
 void PythonScreen::update(uint16_t deltaTimeMS) {
     if(this->state == PLAYING) {
         this->game->update(deltaTimeMS);
         this->checkResult();
-        this->saveScore();
+        if(this->game == NULL)
+            return;
+        if(!this->game->isPaused())
+            this->game->effects.update(std::min(deltaTimeMS, (uint16_t)100));
+        this->game->dataTime = std::min(this->game->dataTime + deltaTimeMS, DATA_INTERVAL_MS);
+        this->save(false);
     } else if(this->state == STOPPED && !isKeyDown(KEY_SELECT))
         this->returnCallBack(this->screenId, this->option);
 }
@@ -316,26 +398,3 @@ void PythonScreen::keyDown(uint8_t key) {
         this->checkResult();
     }
 }
-
-// For the list of games
-
-static RomCopy::Status checkScript(FIL &file, uint32_t &size) {
-    char start[128];
-    UINT length;
-    if(f_read(&file, start, sizeof(start), &length) != FR_OK)
-        return RomCopy::READ_ERROR;
-    if(length == 0 || memchr(start, 0, length) != NULL)
-        return RomCopy::NOT_A_GAME;
-    size = f_size(&file);
-    return size > MAX_SCRIPT_SIZE ? RomCopy::TOO_LARGE : RomCopy::COPYING;
-}
-
-static CardGame *createPython(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, uint32_t size, const char *savePath) {
-    return new PythonScreen(rcb, hscb, option, rom, size, savePath);
-}
-
-static const char *const folders[] = {"/python", NULL};
-static const char *const extensions[] = {".py", NULL};
-static const RomFormat pythonFormat = {folders, extensions, ".py.sav", checkScript};
-
-const CardGameKind pythonGames = {PYTHONSCREEN, "Python", true, &pythonFormat, "No games in the folder python", "This is not a Python script", createPython};

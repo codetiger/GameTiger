@@ -8,6 +8,24 @@ Games in Python run from the microSD card. You need a computer with a text edito
 
 If a script has an error, the console shows its line and the reason.
 
+**Without the console:** the simulator runs a game in a window on your computer, and starts it again whenever you save the file. It needs CMake, a C++ compiler and SDL2 (`brew install cmake sdl2` on a Mac, or `apt install cmake g++ libsdl2-dev`).
+
+```
+tools/simulator.sh python/catch.py
+```
+
+| Key | On the console |
+|---|---|
+| Arrows, or W A S D | Up, Left, Down, Right |
+| X, or Space | A |
+| Z, or C | B |
+| Enter, or P | Start |
+| Backspace, or Escape | Select, which closes the window |
+
+`--level 2` starts the second level. `--picture file.bmp 5` saves what the screen shows after 5 seconds, without opening a window. Saved scores and progress are put next to the script.
+
+It draws the same pictures, but a computer is much faster and gives the game more memory. So try your game on the console from time to time.
+
 ## A complete game
 
 ```python
@@ -69,7 +87,11 @@ The keys are `KEY_UP`, `KEY_DOWN`, `KEY_LEFT`, `KEY_RIGHT`, `KEY_A` and `KEY_B`.
 |---|---|
 | `self.score` | The score, starting at 0 in each round. Change it as you like, for example with `self.score += 1` |
 | `self.high_score` | The best score, which is saved on the card. Read only |
+| `self.level` | The chosen [level](#levels), starting with 1. Read only |
 | `self.set_tick_time(ms)` | Time between calls of `on_tick` |
+| `self.tick_part` | How much of the time until the next `on_tick` has passed, from 0 to 1. See [Smooth movement](#smooth-movement) |
+| `self.burst(x, y, color, count, speed, gravity)`, `self.shake(strength, ms)` | [Effects](#effects) |
+| `self.save_data(data)`, `self.load_data(default)` | [Progress](#progress) that stays when the console is off |
 | `self.wait_for_start()` | In `on_start`: shows "Press A to start" before the first round |
 | `self.is_held(key)` | Whether a key is held right now |
 | `self.set_key_repeat(delay_ms, interval_ms)` | When `on_key_held` is called |
@@ -85,7 +107,9 @@ The screen has 320 x 240 pixels (`WIDTH` and `HEIGHT`), and x and y start at the
 | Function | Draws |
 |---|---|
 | `screen.clear(color)` | The whole screen in one color |
-| `screen.fill_rect(x, y, width, height, color)` | A filled rectangle |
+| `screen.fill_rect(x, y, width, height, color, alpha)` | A filled rectangle. With an alpha from 0 to 255, things behind it shine through |
+| `screen.round_rect(x, y, width, height, radius, color)` | A filled rectangle with round corners |
+| `screen.circle(x, y, radius, color)` | A filled circle around x and y |
 | `screen.rect(x, y, width, height, color)` | An outline |
 | `screen.pixel(x, y, color)` | One pixel |
 | `screen.text(text, x, y, scale, font=, color=)` | Text or a number. Only the text and its position are needed, see below |
@@ -136,6 +160,55 @@ board = bytearray(10 * 20)
 board[3 + 5 * 10] = 1   # Column 3 in row 5
 screen.tiles((None, RED_BLOCK, BLUE_BLOCK), board, 10, 80, 20)
 ```
+
+## Smooth movement
+
+`on_tick` moves things in steps, and the screen is drawn more often than that. To hide the steps, remember the last place of a thing, and draw it between its two places:
+
+```python
+def on_tick(self):
+    self.last_x = self.x
+    self.x += 10
+
+def on_draw(self, screen):
+    screen.clear(0)
+    screen.circle(lerp(self.last_x, self.x, self.tick_part), 100, 8, 0xFFC800)
+```
+
+- `lerp(a, b, part)` returns the number between a and b: a for the part 0, b for 1.
+- `ease(part)` also goes from 0 to 1, but starts and stops gently. `lerp(a, b, ease(part))` looks good for menus and falling pieces.
+
+## Effects
+
+The console moves and draws these by itself, on top of your picture:
+
+- `self.burst(x, y, 0xFFC800)` lets small particles fly in all directions. You can add how many there are (12), how fast they are (80 pixels per second), and how strongly they fall (160, or 0 to let them float). There are at most 64 at a time.
+- `self.shake()` shakes the screen. You can add the strength (4 pixels) and the time (300 ms).
+
+## Levels
+
+With a line like this near the top of the file, the player can choose a level in the list:
+
+```python
+# Levels: Easy, Normal, Hard
+```
+
+`self.level` is then 1, 2 or 3. There can be up to 6 levels. Keep the names short, and the line within the first 500 letters of the file.
+
+## Progress
+
+`self.save_data` keeps numbers, texts, lists, tuples and dicts on the card, and `self.load_data` returns them. The first time, there is nothing yet, and it returns the default:
+
+```python
+def on_start(self):
+    self.progress = self.load_data({"stage": 1, "coins": 0})
+
+def stage_done(self):
+    self.progress["stage"] += 1
+    self.save_data(self.progress)
+```
+
+Save when something important happens, and not all the time: each time the card is written, the game stops for a moment. The console writes at most once per second, and always when the player leaves. Up to 2047 letters fit, counted as `repr(data)` shows them. The high score is saved without any of this.
 
 ## Sounds and random numbers
 

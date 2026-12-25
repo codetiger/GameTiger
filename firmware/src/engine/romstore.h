@@ -25,6 +25,10 @@ struct RomEntry {
 // counts them if entries is NULL.
 int listRoms(const RomFormat &format, RomEntry *entries, int maxCount);
 
+// Finds the levels that a game offers. Writes their names into the text, each with a
+// zero at the end, and returns how many there are.
+int readLevels(const RomFormat &format, const RomEntry &entry, char *text, int size, int maxCount);
+
 class RomCopy {
 public:
     enum Status { COPYING, READY, NOT_A_GAME, INCOMPLETE, TOO_LARGE, READ_ERROR, FLASH_ERROR };
@@ -65,6 +69,9 @@ struct RomFormat {
     // Looks into a file that was just opened. Returns COPYING and how many bytes to
     // copy, or what is wrong with the file.
     RomCopy::Status (*check)(FIL &file, uint32_t &size);
+    // A line at the start of the file can have this text, followed by the names of the
+    // levels with commas between them. NULL if these games have no levels.
+    const char *levelMark;
 };
 
 #endif

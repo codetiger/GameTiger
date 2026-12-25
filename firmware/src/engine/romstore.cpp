@@ -3,6 +3,9 @@
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
+#include <algorithm>
+#include <memory>
+#include <string_view>
 
 #include "drivers/saveflash.h"
 #include "engine/cardsave.h"
@@ -97,20 +100,70 @@ int listRoms(const RomFormat &format, RomEntry *entries, int maxCount) {
     return count;
 }
 
-// Opens the file and finds out if it is a game that fits
-RomCopy::Status RomCopy::check(const RomEntry &entry) {
+#define GAME_PATH_SIZE (sizeof(FILINFO::fname) + 12)
+
+static bool openGame(const RomFormat &format, const RomEntry &entry, FIL &file, FILINFO &info, char *path) {
     DIR folder;
-    FILINFO info;
-    if(f_opendir(&folder, this->format.folders[entry.folder]) != FR_OK)
-        return READ_ERROR;
+    if(f_opendir(&folder, format.folders[entry.folder]) != FR_OK)
+        return false;
     for (int i = 0; i <= entry.fileNumber; i++)
         if(f_readdir(&folder, &info) != FR_OK || info.fname[0] == 0)
-            return READ_ERROR;
+            return false;
     f_closedir(&folder);
+    snprintf(path, GAME_PATH_SIZE, "%s/%s", format.folders[entry.folder], info.fname);
+    return isGame(format, info) && f_open(&file, path, FA_READ) == FR_OK;
+}
 
-    char path[sizeof(info.fname) + 12];
-    snprintf(path, sizeof(path), "%s/%s", this->format.folders[entry.folder], info.fname);
-    if(!isGame(this->format, info) || f_open(&this->file, path, FA_READ) != FR_OK)
+int readLevels(const RomFormat &format, const RomEntry &entry, char *text, int size, int maxCount) {
+    if(format.levelMark == NULL)
+        return 0;
+    // Too much for the stack
+    struct Work {
+        FIL file;
+        FILINFO info;
+        char path[GAME_PATH_SIZE];
+        char start[513];
+    };
+    std::unique_ptr<Work> work(new Work);
+    UINT length = 0;
+    if(!openGame(format, entry, work->file, work->info, work->path))
+        return 0;
+    if(f_read(&work->file, work->start, sizeof(work->start) - 1, &length) != FR_OK)
+        length = 0;
+    f_close(&work->file);
+    work->start[length] = 0;
+
+    const char *line = work->start;
+    if(strncmp(line, "\xef\xbb\xbf", 3) == 0) // Some editors on Windows put this in front
+        line += 3;
+    const size_t markLength = strlen(format.levelMark);
+    while(strncasecmp(line, format.levelMark, markLength) != 0) {
+        line = strchr(line, '\n');
+        if(line == NULL)
+            return 0;
+        line++;
+    }
+    std::string_view names(line + markLength, strcspn(line + markLength, "\r\n"));
+    int count = 0;
+    while(!names.empty() && count < maxCount && size > 1) {
+        const size_t end = std::min(names.find(','), names.size());
+        copyText(text, size, names.substr(0, end));
+        names.remove_prefix(std::min(end + 1, names.size()));
+        const int used = strlen(text) + 1;
+        if(used == 1) // Nothing between two commas
+            continue;
+        text += used;
+        size -= used;
+        count++;
+    }
+    return count;
+}
+
+// Opens the file and finds out if it is a game that fits
+RomCopy::Status RomCopy::check(const RomEntry &entry) {
+    FILINFO info;
+    char path[GAME_PATH_SIZE];
+    if(!openGame(this->format, entry, this->file, info, path))
         return READ_ERROR;
     this->isOpen = true;
     snprintf(this->savePath, sizeof(this->savePath), "%s/%.*s%s", CARD_SAVE_FOLDER, (int)(strrchr(info.fname, '.') - info.fname), info.fname, this->format.saveExtension);

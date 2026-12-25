@@ -1,8 +1,11 @@
 # Snake, as an example of a game on a board. See docs/python_api.md.
+# Levels: Slow, Normal, Fast
 from gametiger import *
 
 COLUMNS = 30
 ROWS = 20
+# Time for one step in each level
+STEP_MS = (200, 150, 100)
 LEFT = 10
 TOP = 30
 CELL = 10
@@ -32,7 +35,8 @@ class Snake(Game):
         self.body = [(15, 10), (14, 10), (13, 10)]
         self.move = self.next_move = MOVES[KEY_RIGHT]
         self.place_food()
-        self.set_tick_time(150)
+        self.step = STEP_MS[self.level - 1]
+        self.set_tick_time(self.step)
         self.wait_for_start()
 
     def place_food(self):
@@ -65,7 +69,7 @@ class Snake(Game):
                 return
             self.place_food()
             # A bit faster each time
-            self.set_tick_time(max(150 - 2 * self.score, 60))
+            self.set_tick_time(max(self.step - 2 * self.score, 60))
         else:
             self.body.pop()
 

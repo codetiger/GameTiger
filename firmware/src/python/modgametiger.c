@@ -5,6 +5,7 @@
 
 #include "py/binary.h"
 #include "py/builtin.h"
+#include "py/compile.h"
 #include "py/objstr.h"
 #include "py/runtime.h"
 #include "pygame.h"
@@ -15,6 +16,8 @@ MP_REGISTER_ROOT_POINTER(mp_obj_t gametiger_class);
 // Keeps the texts of the music in memory, as they are read while it plays: the
 // melody and bass of this round if the game has replaced them, and the latest ones
 MP_REGISTER_ROOT_POINTER(mp_obj_t gametiger_music[4]);
+// The text of the saved progress
+MP_REGISTER_ROOT_POINTER(mp_obj_t gametiger_data);
 
 // Positions can have a fraction, and be far outside of the screen
 static int getPosition(mp_obj_t value) {
@@ -112,10 +115,27 @@ static MP_DEFINE_CONST_FUN_OBJ_2(screenClearObj, screenClear);
 
 static mp_obj_t screenFillRect(size_t count, const mp_obj_t *args) {
     checkDraw();
-    pgFillRect(getPosition(args[1]), getPosition(args[2]), getSize(args[3]), getSize(args[4]), mp_obj_get_int(args[5]));
+    const int alpha = count > 6 ? getSize(args[6]) : 255;
+    pgFillRect(getPosition(args[1]), getPosition(args[2]), getSize(args[3]), getSize(args[4]), mp_obj_get_int(args[5]), alpha > 255 ? 255 : alpha);
     return mp_const_none;
 }
-static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenFillRectObj, 6, 6, screenFillRect);
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenFillRectObj, 6, 7, screenFillRect);
+
+static mp_obj_t screenRoundRect(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    pgRoundRect(getPosition(args[1]), getPosition(args[2]), getSize(args[3]), getSize(args[4]), getSize(args[5]), mp_obj_get_int(args[6]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenRoundRectObj, 7, 7, screenRoundRect);
+
+// circle(x, y, radius, color), with x and y in the middle
+static mp_obj_t screenCircle(size_t count, const mp_obj_t *args) {
+    checkDraw();
+    const int radius = getSize(args[3]);
+    pgRoundRect(getPosition(args[1]) - radius, getPosition(args[2]) - radius, 2 * radius, 2 * radius, radius, mp_obj_get_int(args[4]));
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenCircleObj, 5, 5, screenCircle);
 
 static mp_obj_t screenRect(size_t count, const mp_obj_t *args) {
     checkDraw();
@@ -126,7 +146,7 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenRectObj, 6, 6, screenRect);
 
 static mp_obj_t screenPixel(size_t count, const mp_obj_t *args) {
     checkDraw();
-    pgFillRect(getPosition(args[1]), getPosition(args[2]), 1, 1, mp_obj_get_int(args[3]));
+    pgFillRect(getPosition(args[1]), getPosition(args[2]), 1, 1, mp_obj_get_int(args[3]), 255);
     return mp_const_none;
 }
 static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(screenPixelObj, 4, 4, screenPixel);
@@ -282,6 +302,8 @@ static const mp_rom_map_elem_t screenTable[] = {
     {MP_ROM_QSTR(MP_QSTR_clear), MP_ROM_PTR(&screenClearObj)},
     {MP_ROM_QSTR(MP_QSTR_fill_rect), MP_ROM_PTR(&screenFillRectObj)},
     {MP_ROM_QSTR(MP_QSTR_rect), MP_ROM_PTR(&screenRectObj)},
+    {MP_ROM_QSTR(MP_QSTR_round_rect), MP_ROM_PTR(&screenRoundRectObj)},
+    {MP_ROM_QSTR(MP_QSTR_circle), MP_ROM_PTR(&screenCircleObj)},
     {MP_ROM_QSTR(MP_QSTR_pixel), MP_ROM_PTR(&screenPixelObj)},
     {MP_ROM_QSTR(MP_QSTR_text), MP_ROM_PTR(&screenTextObj)},
     {MP_ROM_QSTR(MP_QSTR_text_right), MP_ROM_PTR(&screenTextRightObj)},
@@ -391,7 +413,101 @@ static mp_obj_t gameGetHighScore(mp_obj_t self) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(gameGetHighScoreObj, gameGetHighScore);
 
+static mp_obj_t gameGetTickPart(mp_obj_t self) {
+    return mp_obj_new_float(pgTickPart());
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameGetTickPartObj, gameGetTickPart);
+
+static mp_obj_t gameGetLevel(mp_obj_t self) {
+    return MP_OBJ_NEW_SMALL_INT(pgLevel());
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameGetLevelObj, gameGetLevel);
+
+// burst(x, y, color, count=12, speed=80, gravity=160)
+static mp_obj_t gameBurst(size_t count, const mp_obj_t *args) {
+    pgBurst(getPosition(args[0]), getPosition(args[1]), mp_obj_get_int(args[2]), count > 3 ? getSize(args[3]) : 12,
+        count > 4 ? getSize(args[4]) : 80, count > 5 ? getPosition(args[5]) : 160);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameBurstObj, 3, 6, gameBurst);
+
+// shake(strength=4, ms=300)
+static mp_obj_t gameShake(size_t count, const mp_obj_t *args) {
+    pgShake(count > 0 ? getSize(args[0]) : 4, count > 1 ? getSize(args[1]) : 300);
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameShakeObj, 0, 2, gameShake);
+
+// Progress is saved as the text that Python shows for it. So it can only have things
+// that Python can read again.
+static void checkData(mp_obj_t value, int depth) {
+    if(depth > 6)
+        mp_raise_ValueError(MP_ERROR_TEXT("The data has too many lists in each other"));
+    size_t count;
+    mp_obj_t *items;
+    if(mp_obj_is_type(value, &mp_type_list) || mp_obj_is_type(value, &mp_type_tuple)) {
+        mp_obj_get_array(value, &count, &items);
+        for (size_t i = 0; i < count; i++)
+            checkData(items[i], depth + 1);
+    } else if(mp_obj_is_type(value, &mp_type_dict)) {
+        const mp_map_t *map = mp_obj_dict_get_map(value);
+        for (size_t i = 0; i < map->alloc; i++)
+            if(mp_map_slot_is_filled(map, i)) {
+                checkData(map->table[i].key, depth + 1);
+                checkData(map->table[i].value, depth + 1);
+            }
+    } else if(mp_obj_is_float(value)) {
+        if(!isfinite(mp_obj_get_float(value)))
+            mp_raise_ValueError(MP_ERROR_TEXT("This number cannot be saved"));
+    } else if(value != mp_const_none && !mp_obj_is_bool(value) && !mp_obj_is_int(value) && !mp_obj_is_str_or_bytes(value)
+        && !mp_obj_is_type(value, &mp_type_bytearray))
+        mp_raise_msg_varg(&mp_type_TypeError, MP_ERROR_TEXT("Cannot save a %s, only numbers, texts, lists and dicts"), mp_obj_get_type_str(value));
+}
+
+static mp_obj_t gameSaveData(mp_obj_t value) {
+    checkData(value, 0);
+    vstr_t buffer;
+    mp_print_t print;
+    vstr_init_print(&buffer, 64, &print);
+    mp_obj_print_helper(&print, value, PRINT_REPR);
+    if(buffer.len >= PG_DATA_SIZE)
+        mp_raise_msg_varg(&mp_type_ValueError, MP_ERROR_TEXT("The data is too large: %d of %d letters"), (int)buffer.len, PG_DATA_SIZE - 1);
+    size_t length;
+    mp_obj_t text = mp_obj_new_str_from_vstr(&buffer);
+    const char *data = mp_obj_str_get_data(text, &length);
+    pgSaveData(data, length);
+    MP_STATE_VM(gametiger_data) = text;
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gameSaveDataObj, gameSaveData);
+
+// load_data(default=None)
+static mp_obj_t gameLoadData(size_t count, const mp_obj_t *args) {
+    const mp_obj_t other = count > 0 ? args[0] : mp_const_none;
+    if(MP_STATE_VM(gametiger_data) == MP_OBJ_NULL)
+        return other;
+    size_t length;
+    const char *text = mp_obj_str_get_data(MP_STATE_VM(gametiger_data), &length);
+    nlr_buf_t nlr;
+    if(nlr_push(&nlr) != 0) {
+        // Somebody has changed the file. Other errors are not about it.
+        if(!mp_obj_is_subclass_fast(MP_OBJ_FROM_PTR(((mp_obj_base_t*)nlr.ret_val)->type), MP_OBJ_FROM_PTR(&mp_type_Exception))
+            || mp_obj_is_type(MP_OBJ_FROM_PTR(nlr.ret_val), &mp_type_MemoryError))
+            nlr_jump(nlr.ret_val);
+        return other;
+    }
+    mp_obj_dict_t *names = MP_OBJ_TO_PTR(mp_obj_new_dict(0));
+    mp_obj_t value = mp_parse_compile_execute(mp_lexer_new_from_str_len(MP_QSTR_load_data, text, length, 0), MP_PARSE_EVAL_INPUT, names, names);
+    nlr_pop();
+    return value;
+}
+static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gameLoadDataObj, 0, 1, gameLoadData);
+
 static const mp_rom_map_elem_t gameTable[] = {
+    {MP_ROM_QSTR(MP_QSTR_burst), MP_ROM_PTR(&gameBurstObj)},
+    {MP_ROM_QSTR(MP_QSTR_shake), MP_ROM_PTR(&gameShakeObj)},
+    {MP_ROM_QSTR(MP_QSTR_save_data), MP_ROM_PTR(&gameSaveDataObj)},
+    {MP_ROM_QSTR(MP_QSTR_load_data), MP_ROM_PTR(&gameLoadDataObj)},
     {MP_ROM_QSTR(MP_QSTR_set_tick_time), MP_ROM_PTR(&gameSetTickTimeObj)},
     {MP_ROM_QSTR(MP_QSTR_wait_for_start), MP_ROM_PTR(&gameWaitForStartObj)},
     {MP_ROM_QSTR(MP_QSTR_pause), MP_ROM_PTR(&gamePauseObj)},
@@ -432,6 +548,20 @@ static mp_obj_t gtRandomInt(mp_obj_t count) {
 }
 static MP_DEFINE_CONST_FUN_OBJ_1(gtRandomIntObj, gtRandomInt);
 
+// lerp(a, b, part): from a (part 0) to b (part 1)
+static mp_obj_t gtLerp(mp_obj_t a, mp_obj_t b, mp_obj_t part) {
+    const mp_float_t from = mp_obj_get_float(a);
+    return mp_obj_new_float(from + (mp_obj_get_float(b) - from) * mp_obj_get_float(part));
+}
+static MP_DEFINE_CONST_FUN_OBJ_3(gtLerpObj, gtLerp);
+
+// ease(part): also goes from 0 to 1, but starts and stops gently
+static mp_obj_t gtEase(mp_obj_t part) {
+    const mp_float_t value = mp_obj_get_float(part);
+    return mp_obj_new_float(value <= 0 ? 0 : value >= 1 ? 1 : value * value * (3 - 2 * value));
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(gtEaseObj, gtEase);
+
 // text_width(text, font=None, scale=1)
 static mp_obj_t gtTextWidth(size_t count, const mp_obj_t *args) {
     size_t length;
@@ -444,6 +574,8 @@ static MP_DEFINE_CONST_FUN_OBJ_VAR_BETWEEN(gtTextWidthObj, 1, 3, gtTextWidth);
 
 static const mp_rom_map_elem_t moduleTable[] = {
     {MP_ROM_QSTR(MP_QSTR_text_width), MP_ROM_PTR(&gtTextWidthObj)},
+    {MP_ROM_QSTR(MP_QSTR_lerp), MP_ROM_PTR(&gtLerpObj)},
+    {MP_ROM_QSTR(MP_QSTR_ease), MP_ROM_PTR(&gtEaseObj)},
     {MP_ROM_QSTR(MP_QSTR_SMALL), MP_ROM_INT(PG_FONT_SMALL)},
     {MP_ROM_QSTR(MP_QSTR_NORMAL), MP_ROM_INT(PG_FONT_NORMAL)},
     {MP_ROM_QSTR(MP_QSTR_LARGE), MP_ROM_INT(PG_FONT_LARGE)},
@@ -482,7 +614,7 @@ static mp_obj_t newProperty(mp_const_obj_t getter, mp_const_obj_t setter) {
 
 // Not mp_obj_dict_copy, as a copy of a fixed dict cannot grow
 static mp_obj_t copyDict(const mp_obj_dict_t *source) {
-    mp_obj_t copy = mp_obj_new_dict(source->map.used + 2);
+    mp_obj_t copy = mp_obj_new_dict(source->map.used + 4);
     for (size_t i = 0; i < source->map.used; i++)
         mp_obj_dict_store(copy, source->map.table[i].key, source->map.table[i].value);
     return copy;
@@ -492,12 +624,18 @@ void gtInit(void) {
     MP_STATE_VM(gametiger_class) = MP_OBJ_NULL;
     for (int i = 0; i < 4; i++)
         MP_STATE_VM(gametiger_music)[i] = MP_OBJ_NULL;
+    const char *saved = pgSavedData();
+    MP_STATE_VM(gametiger_data) = MP_OBJ_NULL;
+    if(saved != NULL)
+        MP_STATE_VM(gametiger_data) = mp_obj_new_bytes((const byte*)saved, strlen(saved)); // Can be damaged
 
     // An ordinary Python class, so that games can have their own __init__ without
     // calling the one of Game
     mp_obj_t members = copyDict(&gameDict);
     mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_score), newProperty(MP_OBJ_FROM_PTR(&gameGetScoreObj), MP_OBJ_FROM_PTR(&gameSetScoreObj)));
     mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_high_score), newProperty(MP_OBJ_FROM_PTR(&gameGetHighScoreObj), NULL));
+    mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_tick_part), newProperty(MP_OBJ_FROM_PTR(&gameGetTickPartObj), NULL));
+    mp_obj_dict_store(members, MP_OBJ_NEW_QSTR(MP_QSTR_level), newProperty(MP_OBJ_FROM_PTR(&gameGetLevelObj), NULL));
     mp_obj_t type[] = {MP_OBJ_NEW_QSTR(MP_QSTR_Game), mp_const_empty_tuple, members};
 
     mp_obj_t globals = copyDict(&moduleDict);

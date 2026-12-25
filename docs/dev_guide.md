@@ -112,6 +112,8 @@ The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying
 
 `firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
+`firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
+
 ## Running the tests
 
 Run them after changing the code for saved data or the card:

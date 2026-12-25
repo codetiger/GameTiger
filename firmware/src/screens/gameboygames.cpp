@@ -29,6 +29,6 @@ static CardGame *createGameBoy(ReturnCallback rcb, HighScoreCallback hscb, uint8
 
 static const char *const folders[] = {"/roms", "/", NULL};
 static const char *const extensions[] = {".gb", ".gbc", NULL};
-static const RomFormat gameBoyFormat = {folders, extensions, ".sav", checkGameBoyRom};
+static const RomFormat gameBoyFormat = {folders, extensions, ".sav", checkGameBoyRom, NULL};
 
 const CardGameKind gameBoyGames = {GAMEBOYSCREEN, "Game Boy", false, &gameBoyFormat, "No games in the folder roms", "This is not a Game Boy game", createGameBoy};

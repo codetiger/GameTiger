@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
 FLAGS="-std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=all"
-ENGINE="src/engine/assets.cpp src/engine/font.cpp src/engine/framebuffer.cpp src/engine/image.cpp src/engine/sound.cpp src/engine/text.cpp src/engine/theme.cpp src/engine/tilemap.cpp"
+ENGINE="src/engine/assets.cpp src/engine/effects.cpp src/engine/font.cpp src/engine/framebuffer.cpp src/engine/image.cpp src/engine/sound.cpp src/engine/text.cpp src/engine/theme.cpp src/engine/tilemap.cpp"
 SAVES="-DSAVE_AREA_SIZE=65536 -DGAME_SAVE_AREA_SIZE=1114112"
 
 # Waits for the given processes, and fails if any of them did

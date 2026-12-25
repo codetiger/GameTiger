@@ -57,3 +57,7 @@ fp-info-cache
 *.ses
 *.000
 hardware/pcb/gametiger/production/
+
+# Saves of the simulator
+python/*.sav
+python/*.dat

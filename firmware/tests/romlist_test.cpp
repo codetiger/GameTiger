@@ -357,7 +357,7 @@ static CardGame *createOther(ReturnCallback rcb, HighScoreCallback hscb, uint8_t
 
 static const char *const otherFolders[] = {"/roms", NULL};
 static const char *const otherExtensions[] = {".xyz", NULL};
-static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther};
+static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther, NULL};
 static const CardGameKind otherGames = {SNAKESCREEN, "Others", false, &otherFormat, "No other games", "This is something else", createOther};
 
 static void testOtherKind() {

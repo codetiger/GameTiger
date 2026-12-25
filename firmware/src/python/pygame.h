@@ -17,8 +17,10 @@ uint16_t pgColor(int color);
 // Only while the game draws, otherwise the others in this group must not be called
 bool pgCanDraw(void);
 void pgClear(int color);
-void pgFillRect(int x, int y, int width, int height, int color);
+void pgFillRect(int x, int y, int width, int height, int color, int alpha);
 void pgRect(int x, int y, int width, int height, int color);
+// With round corners
+void pgRoundRect(int x, int y, int width, int height, int radius, int color);
 void pgImage(int x, int y, int width, int height, const uint16_t *pixels);
 typedef enum { PG_LEFT, PG_CENTER, PG_RIGHT } PgAlign;
 // The outlined font has its own colors
@@ -27,7 +29,20 @@ void pgText(const char *text, int length, int x, int y, int scale, PgAlign align
 // Also at other times
 int pgTextWidth(const char *text, int length, int scale, PgFont font);
 
+// Small particles that fly in all directions, and a screen that shakes. The console
+// moves and draws them.
+void pgBurst(int x, int y, int color, int count, int speed, int gravity);
+void pgShake(int strength, int ms);
+
 void pgSetTickTime(int ms);
+float pgTickPart(void);
+// The one that was chosen in the list, starting with 1
+int pgLevel(void);
+// The text with the progress of an earlier game, or NULL. Only while the script starts.
+const char *pgSavedData(void);
+// The text has to stay in memory until the next one. It is written a bit later.
+#define PG_DATA_SIZE 2048
+void pgSaveData(const char *text, int length);
 void pgWaitForStart(void);
 void pgPause(void);
 void pgGameOver(const char *text, int length, int sound);

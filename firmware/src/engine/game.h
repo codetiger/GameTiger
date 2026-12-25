@@ -103,9 +103,15 @@ protected:
     void gameOver(const char *text = "Game Over", const SoundEffect &sound = SOUND_LOSE);
     void gameWon(const char *text = "You won") { this->gameOver(text, SOUND_WIN); }
     bool isPlaying() const { return this->state == State::PLAYING; }
+    bool isPaused() const { return this->state == State::PAUSED; }
 
     // Time between onTick calls. 0 stops them.
     void setTickTime(uint16_t ms) { this->tickMS = ms; }
+    // How much of the time until the next onTick has passed, from 0 to 1. Draw things
+    // between their last two places with it, so that they move smoothly.
+    float tickPart() const {
+        return this->tickMS == 0 || this->tickTime >= this->tickMS ? 1 : (float)this->tickTime / this->tickMS;
+    }
     // Time before the first onKeyHeld call and between the following ones, in
     // steps of KEY_REPEAT_MS. Without this, they come every KEY_REPEAT_MS.
     void setKeyRepeat(uint16_t delayMS, uint16_t intervalMS);

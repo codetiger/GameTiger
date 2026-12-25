@@ -14,7 +14,12 @@ private:
     // Freed while a game runs, as it needs the memory
     RomEntry *entries = NULL;
     int count = 0, selected = 0;
-    uint8_t level = 1; // Of the selected game, if it is built in
+    uint8_t level = 1, levelCount = 0; // Of the selected game
+    // Their names if the game is on the card. That is only read once the selection
+    // stays for a moment, as it takes too long while the list moves.
+    char levelNames[96];
+    bool hasLevels = false; // Whether the two above are known
+    uint16_t selectedTime = 0;
     const char *cardNote = NULL; // Why there are only built-in games
     uint16_t repeatCount = 0;
     const char *message = NULL;
@@ -31,6 +36,8 @@ private:
     void select(int index);
     bool selectLast();
     void move(int distance);
+    void findLevels();
+    const char *getLevelName();
     void changeLevel(int change);
     void start();
     void startCopy();
