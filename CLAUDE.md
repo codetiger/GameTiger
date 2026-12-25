@@ -30,11 +30,23 @@ They run on the computer with address and undefined behavior sanitizers. `run.sh
 c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -Isrc tests/nes_test.cpp src/nes/*.cpp -o /tmp/nes_test && /tmp/nes_test
 ```
 
+`romlist_test.cpp` (the card, all lists of games, videos) needs FatFs, which is C, and takes a few more steps:
+
+```sh
+D="-DFF_USE_MKFS=1 -DSAVE_AREA_SIZE=65536 -DGAME_SAVE_AREA_SIZE=1114112 -DROM_AREA_SIZE=5111808"
+cc -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/ff.c -o /tmp/ff.o
+cc -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/ffunicode.c -o /tmp/ffunicode.o
+sh -c "c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined $D -Itests/host -Isrc -Iassets -Ithird_party \
+    tests/romlist_test.cpp src/drivers/sdcard.cpp src/engine/storage.cpp /tmp/ff.o /tmp/ffunicode.o -o /tmp/romlist_test" && /tmp/romlist_test
+```
+
 `tests/host` replaces drivers and SDK headers. Several tests include `.cpp` files of the firmware directly, so names of `static` functions and macros must not clash between those files.
 
 `tools/simulator.sh python/catch.py` plays a Python game in a window (needs SDL2). Add `--level 2` or `--picture out.bmp 3` for a picture after 3 seconds.
 
-`python tools/record.py [name ...]` records the GIF files of the README (menus and games) with the simulator and `tools/emulator`, see `docs/dev_guide.md`.
+The scripts in `tools` need `pip install -r tools/requirements.txt`, best in a virtual environment, as the usual Python does not have these packages.
+
+`python tools/record.py [name ...]` records the GIF files of the README with the simulator and `tools/emulator`, see `docs/dev_guide.md`. Doom takes about 3 minutes, and the videos need `--videos folder`, as they are not in the repository.
 
 ## Flashing the console
 
@@ -66,11 +78,16 @@ The user opens *Settings → USB storage* on the console, or puts the card into 
 
 Use `cp -X` to avoid hidden `._` files, unmount and mount again before comparing with `cmp`, and `diskutil eject` at the end.
 
+## Releasing
+
+Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.github/workflows/build.yml` test, build and publish a release with `GameTiger.uf2`. Push `main` first and wait until it passes. The release gets generated notes, so replace them with `gh release edit --notes-file`, in the style of the earlier ones. `doom.tiger` is not part of a release.
+
 ## Generated files
 
 Do not edit these by hand:
 
-- `firmware/assets/generated`: `tools/sprite.py` and `tools/font.py` (`pip install -r tools/requirements.txt`)
+- `firmware/assets/generated`: `tools/sprite.py` and `tools/font.py`
+- `assets/models` and `assets/sprites/menu`: `tools/models.py`, then `tools/render_models.py` in Blender
 - `python/*.pic`: `tools/pictures.py`
 - `firmware/third_party/micropython`: `tools/micropython.sh`. Run it after adding any `MP_QSTR_` name in `firmware/src/python`.
 - `apps/doom/rp2040-doom.patch`: the `git diff` of `apps/doom/build/rp2040-doom`. `build.sh` resets that folder to the patch, so save changes first.
@@ -100,12 +117,13 @@ Do not edit these by hand:
 - **RAM:** the heap must keep 220 KB, and there are only a few hundred bytes to spare. New static data or code in the RAM makes `memory.sh` fail.
 - **Overlays:** the fast code of the Game Boy and NES emulators shares the same RAM (`engine/overlay.h`). Only one may be loaded, and nothing else may call it.
 - **Flash writes:** while the flash is erased or written, no core and no interrupt may run code or read data from it. Go through `drivers/saveflash.cpp`.
+- **Videos:** a picture only stores changes, so nothing may draw over a playing video without restoring the pixels. `isFullScreen` keeps the battery icon away. The format is in `engine/video.h`, and `tools/video.py` has to match it, as well as `SAMPLE_RATE` and `FRAME_TIME_US`.
 - **Saved data:** the numbers in `ScreenEnum` index the saved scores, so only add at the end. The same is true for fields of `Settings`.
 - **Data in the DMA and the interpolators:** code in assembly and 32-bit writes need aligned buffers, as the RP2040 stops on unaligned access. Tests on a computer do not notice this.
 
 ## Checking on an emulated chip
 
-`tools/emulator` runs the real binaries on rp2040js and finds problems that the tests cannot, such as code that is too slow. The commands are in `docs/dev_guide.md` under *Checking on an emulated chip*. Run `npm ci` once. `TIME=<mangled name>` measures how long a function takes, which has to stay well below 16.7 ms per frame. The emulator has no SD card, and its results for speed are estimates.
+`tools/emulator` runs the real binaries on rp2040js and finds problems that the tests cannot, such as code that is too slow. The commands are in `docs/dev_guide.md` under *Checking on an emulated chip*. Run `npm ci` once. `TIME=<mangled name>` measures how long a function takes, which has to stay well below 16.7 ms per frame. `CARD=file` gives `firmware.ts` an image of a card. Results for speed are estimates: `firmware.ts` does not count the time that the display or the flash cache takes, and only `program.ts` (for Doom) does. With `QUIET=1` no sound is played, so videos do not keep their pace.
 
 ## Conventions
 
