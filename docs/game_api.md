@@ -50,7 +50,7 @@ Only `onStart` and `onDraw` are required. While the game is paused or over, only
 
 | Key | During the game | Paused or over |
 |---|---|---|
-| Arrows, A, B | Go to the game | A continues or tries again, B quits |
+| Arrows, A, B | Go to the game | Up and Down choose in the menu, and A confirms. B continues, or leaves a game that is over |
 | Start | Pauses | Continues or tries again |
 | Select | Quits | Quits |
 

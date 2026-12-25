@@ -16,6 +16,7 @@
 // The tests look at the inside of the games
 #define private public
 #define protected public
+#include "engine/theme.h"
 #include "examplegame.h"
 #include "screens/g2048screen.h"
 #include "screens/minescreen.h"
@@ -139,9 +140,42 @@ static void testGameClass() {
 
     press(*game, KEY_SELECT);
     CHECK(exits == 1);
+
+    // The menu of a pause: B continues, and the choices do what they say
     game->pause();
     press(*game, KEY_B);
+    CHECK(game->isPlaying() && exits == 1 && game->starts == 2);
+    game->addScore(3);
+    game->pause();
+    press(*game, KEY_UP);
+    press(*game, KEY_A);
+    CHECK(game->isPlaying() && game->score() == 3);
+    game->pause();
+    CHECK(game->choice == 0);
+    press(*game, KEY_DOWN);
+    press(*game, KEY_A);
+    CHECK(game->isPlaying() && game->starts == 3 && game->score() == 0);
+    game->pause();
+    for (int i = 0; i < 5; i++)
+        press(*game, KEY_DOWN);
+    press(*game, KEY_START); // Always continues
+    CHECK(game->isPlaying() && exits == 1 && game->starts == 3);
+    game->pause();
+    for (int i = 0; i < 5; i++)
+        press(*game, KEY_DOWN);
+    press(*game, KEY_A);
     CHECK(exits == 2);
+
+    // The menu after the end
+    for (uint8_t key : {KEY_A, KEY_B}) {
+        auto other = createGame<CountingGame>();
+        other->gameOver();
+        wait(*other, 1000);
+        if(key == KEY_A)
+            press(*other, KEY_DOWN);
+        press(*other, key);
+        CHECK(exits == 1 && other->starts == 1);
+    }
 
     // The first round can wait for the player, the next ones start at once
     auto example = createGame<ExampleGame>();
@@ -152,6 +186,41 @@ static void testGameClass() {
     wait(*example, 1000);
     press(*example, KEY_A);
     CHECK(example->isPlaying());
+}
+
+// Everything stays inside of the panel, whatever the game shows
+static void testMenus(const char *folder) {
+    struct { const char *name, *text; uint32_t score, best; bool isPaused; } tests[] = {
+        {"pause", "", 12, 30, true}, {"pause-noscore", "", 0, 0, true}, {"over", "Game Over", 12, 30, false},
+        {"over-best", "You won", 12480, 9120, false}, {"over-noscore", "Computer won", 0, 0, false},
+        {"over-long", "The end The end The end The end", 4294967295u, 0, false},
+        {"over-wide", "WWWWWWWWWWWWWWWWWWWWWWWWWWWWWWW", 1, 4294967295u, false}, {"over-empty", "", 5, 5, false},
+    };
+    for (auto &test : tests) {
+        auto game = createGame<CountingGame>(1, test.best);
+        game->setScore(test.score);
+        if(test.isPaused)
+            game->pause();
+        else
+            game->gameOver(test.text);
+        wait(*game, 1000);
+        display.clear(BLACKCOLOR);
+        game->draw(&display);
+        int left = DISPLAY_WIDTH, right = -1, top = DISPLAY_HEIGHT, bottom = -1;
+        for (int y = 0; y < DISPLAY_HEIGHT; y++)
+            for (int x = 0; x < DISPLAY_WIDTH; x++)
+                if(display.getPixel(x, y).value != BLACKCOLOR.value) {
+                    left = std::min(left, x), right = std::max(right, x);
+                    top = std::min(top, y), bottom = std::max(bottom, y);
+                }
+        CHECK(left == 42 && right == 277 && top > 10 && bottom < DISPLAY_HEIGHT - 10);
+        // Nothing covers the outline
+        for (int y = top + 10; y <= bottom - 10; y++)
+            for (int x : {left, right})
+                CHECK(display.getPixel(x, y).value == THEME_HIGHLIGHT.value);
+        if(folder != NULL)
+            display.save((std::string(folder) + "/menu-" + test.name + ".ppm").c_str());
+    }
 }
 
 static void testHelpers() {
@@ -471,6 +540,7 @@ int main(int argc, char *argv[]) {
         partCount = atoi(argv[3]);
         CHECK(partCount > 0 && part >= 0 && part < partCount);
     } else if(argc > 1) {
+        testMenus(argv[1]);
         saveScreenshots<ExampleGame>(argv[1], "example");
         saveScreenshots<SnakeScreen>(argv[1], "snake");
         saveScreenshots<G2048Screen>(argv[1], "2048");
@@ -484,6 +554,7 @@ int main(int argc, char *argv[]) {
     if(part == 0) {
         testHelpers();
         testGameClass();
+        testMenus(NULL);
         testSnake();
         testTetris();
         test2048();

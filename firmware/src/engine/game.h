@@ -40,6 +40,7 @@ private:
     bool firstStart = true;
     const char *endText = "";
     uint16_t endTime = 0;
+    uint8_t choice = 0; // In the menu of a paused or finished game
 
     uint32_t currentScore = 0, savedScore;
     bool newHighScore = false;
@@ -55,7 +56,9 @@ private:
     void start();
     void quit();
     void saveScore();
-    void drawPanel(Display *display, const char *title, bool showScore, const char *actionA, const char *actionB);
+    void resume();
+    void choose();
+    void drawMenu(Display *display);
 
 public:
     Game(const GameSetup &setup);
