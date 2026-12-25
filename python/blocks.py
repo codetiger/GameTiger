@@ -50,10 +50,12 @@ def mix(color, other, part):
 
 
 def block(color):
+    # Has the size of a cell, with the gap at the right and bottom, as screen.tiles
+    # leaves no space between images
     light = "l" * 9 + "c"
     middle = "lcccccccd"
     rows = [light, "l" + middle] + ["lc" + "cccccc" + "cd"] * 6 + ["l" + middle, "c" + "d" * 9]
-    return Image(rows, {"c": color, "l": mix(color, 0xFFFFFF, 0.45), "d": mix(color, 0, 0.35)})
+    return Image([row + "." for row in rows] + ["." * CELL], {"c": color, "l": mix(color, 0xFFFFFF, 0.45), "d": mix(color, 0, 0.35)})
 
 
 def shadow(color):

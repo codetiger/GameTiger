@@ -1679,6 +1679,42 @@ static void testLongSnake(const std::string &examples) {
     fprintf(stderr, "Snake with 300 parts: %zu bytes in use\n", pyCollect());
 }
 
+// Pieces of Blocks have to look the same in all cells before and after they land
+static void testLandedBlocks(const std::string &examples) {
+    formatCard();
+    // Shows the same cells first as the falling piece, and then as a part of the board
+    Script script(changeGame(examples, "blocks.py", "run(Blocks)",
+        "class Test(Blocks):\n"
+        "    def on_start(self):\n"
+        "        super().on_start()\n"
+        "        self.lands = False\n"
+        "    def on_key(self, key):\n"
+        "        self.lands = True\n"
+        "    def on_update(self, ms):\n"
+        "        self.kind = 0 if self.lands else 1\n"
+        "        self.cells = [(x, y) for y in range(ROWS) for x in range(COLUMNS)]\n"
+        "        self.x = self.y = self.shown_x = self.shown_y = self.ground = 0\n"
+        "        self.board = bytearray((1 if self.lands else 0,) * (COLUMNS * ROWS))\n"
+        "run(Test)"));
+    script.press(KEY_A);
+    script.run(2);
+    std::vector<uint16_t> falling;
+    for (int y = 0; y < 240; y++)
+        for (int x = 100; x < 220; x++)
+            falling.push_back(pixel(x, y));
+    script.press(KEY_A);
+    script.run(2);
+    CHECK(script.screen.state == PythonScreen::PLAYING);
+    show(script.screen, "landed");
+    int different = 0;
+    for (int y = 0; y < 240; y++)
+        for (int x = 100; x < 220; x++)
+            different += falling[y * 120 + x - 100] != pixel(x, y);
+    if(different > 0)
+        fprintf(stderr, "Landed blocks: %d pixels are different\n", different);
+    CHECK(different == 0);
+}
+
 // The complete game in the guide has to work
 static void testGuide(const std::string &path) {
     std::string text = readLocal(path);
@@ -1736,6 +1772,7 @@ int main(int argc, char **argv) {
     testResume(argv[1]);
     testGameRules(argv[1]);
     testLongSnake(argv[1]);
+    testLandedBlocks(argv[1]);
     testGuide(std::string(argv[1]) + "/../docs/python_api.md");
     fprintf(stderr, "Python passed\n");
     return 0;
