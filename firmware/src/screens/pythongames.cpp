@@ -26,4 +26,4 @@ static const char *const folders[] = {"/python", NULL};
 static const char *const extensions[] = {".py", ".game", NULL};
 static const RomFormat pythonFormat = {folders, extensions, ".py.sav", checkScript, "# Levels:"};
 
-const CardGameKind pythonGames = {PYTHONSCREEN, "Python", true, &pythonFormat, "No games in the folder python", "This is not a Python script", createPython};
+const CardGameKind pythonGames = {PYTHONSCREEN, "Python", true, &pythonFormat, "No games in the folder python", "This is not a Python script", "This script does not work", createPython};

@@ -25,6 +25,8 @@
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
+#include "../src/screens/appscreen.cpp"
+#include "../src/screens/doomgames.cpp"
 #include "../src/screens/gameboygames.cpp"
 #include "../src/screens/gameboyscreen.cpp"
 #include "../src/screens/nesgames.cpp"
@@ -366,7 +368,7 @@ static CardGame *createOther(ReturnCallback rcb, HighScoreCallback hscb, uint8_t
 static const char *const otherFolders[] = {"/roms", NULL};
 static const char *const otherExtensions[] = {".xyz", NULL};
 static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther, NULL};
-static const CardGameKind otherGames = {NESSCREEN, "Others", false, &otherFormat, "No other games", "This is something else", createOther};
+static const CardGameKind otherGames = {NESSCREEN, "Others", false, &otherFormat, "No other games", "This is something else", "", createOther};
 
 static void testOtherKind() {
     formatCard();
@@ -759,6 +761,85 @@ static void testNes() {
 }
 
 // Usage: romlist_test [folder for screenshots], or romlist_test --power-cuts part parts
+// Separate programs are only started if nothing is wrong with them
+
+static std::vector<uint8_t> makeApp(uint32_t size) {
+    std::vector<uint8_t> file(size);
+    for (uint32_t i = 0; i < size; i++)
+        file[i] = i * 2654435761u >> 24;
+    AppHeader header = {APP_MAGIC, APP_VERSION, APP_ADDRESS, size, crc32(&file[APP_HEADER_SIZE], size - APP_HEADER_SIZE), "Arrows\tWalk and turn\nA\tShoot, Enter\nB\tOpen doors, Back\nB + arrows\tRun, step aside\nSelect\tNext weapon\nSelect + B\tMap\nStart\tMenu, Save\nHold Select\tLeave the game"};
+    memcpy(file.data(), &header, sizeof(header));
+    return file;
+}
+
+static void testApps() {
+    formatCard();
+    exits = 0;
+    {
+        RomListScreen empty(doomGames, onReturn, NULL, 0, 1);
+        CHECK(shows(empty, "Copy doom.tiger to the folder apps"));
+    }
+    CHECK(f_mkdir("/apps") == FR_OK);
+    const std::vector<uint8_t> good = makeApp(300001);
+    AppHeader header;
+    auto write = [&](const char *path, std::vector<uint8_t> file) {
+        memcpy(file.data(), &header, sizeof(header));
+        writeFile(path, file);
+    };
+    memcpy(&header, good.data(), sizeof(header));
+    writeFile("/apps/doom.tiger", good);
+    std::vector<uint8_t> damaged = good;
+    damaged[299999] ^= 1;
+    writeFile("/apps/Damaged.tiger", damaged);
+    writeFile("/apps/Short.tiger", std::vector<uint8_t>(good.begin(), good.end() - 1));
+    writeFile("/apps/Tiny.tiger", std::vector<uint8_t>(good.begin(), good.begin() + 10));
+    writeFile("/apps/Text.tiger", std::vector<uint8_t>(1000, 'a'));
+    header.version++;
+    write("/apps/Later.tiger", good);
+    header.version--;
+    header.address += 0x1000;
+    write("/apps/Elsewhere.tiger", good);
+    header.address -= 0x1000;
+    header.size = 0;
+    write("/apps/Empty.tiger", good);
+    header.size = 0xffffffff;
+    write("/apps/Large.tiger", good);
+    header.size = good.size();
+    memset(header.keys, 'M', sizeof(header.keys)); // Without an end
+    write("/apps/Long.tiger", good);
+
+    RomListScreen screen(doomGames, onReturn, NULL, 0, 1);
+    CHECK(screen.count == 10);
+    const char *problems[][2] = {{"Short", "The file is incomplete"}, {"Tiny", "This is not a program for GameTiger"}, {"Text", "This is not a program for GameTiger"},
+        {"Empty", "This is not a program for GameTiger"}, {"Large", "This game is too large"}, {"Later", "This program needs another firmware"},
+        {"Elsewhere", "This program needs another firmware"}};
+    for (auto &problem : problems) {
+        select(screen, problem[0]);
+        press(screen, KEY_A);
+        CHECK(shows(screen, problem[1]));
+        press(screen, KEY_SELECT);
+    }
+    setVolume(5);
+    for (const char *title : {"doom", "Damaged", "Long", "doom"}) {
+        const bool isGood = strcmp(title, "Damaged") != 0;
+        select(screen, title);
+        press(screen, KEY_A);
+        waitForCopy(screen);
+        CHECK(screen.state == RomListScreen::PLAYING);
+        show(screen, (std::string("app-") + title).c_str());
+        programStarts = 0;
+        press(screen, KEY_UP);
+        CHECK(programStarts == 0);
+        press(screen, KEY_A);
+        CHECK(programStarts == isGood && (!isGood || programVolume == 64));
+        press(screen, KEY_B);
+        screen.update(17);
+        CHECK(screen.state == RomListScreen::LIST);
+    }
+    setVolume(MAX_VOLUME);
+    CHECK(exits == 0);
+}
+
 int main(int argc, char **argv) {
     if(!freopen("/dev/null", "w", stdout))
         return 1;
@@ -777,6 +858,7 @@ int main(int argc, char **argv) {
     testOtherFiles();
     testCardSaves();
     testNes();
+    testApps();
     fprintf(stderr, "Game list passed\n");
     return 0;
 }

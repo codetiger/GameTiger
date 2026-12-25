@@ -22,4 +22,4 @@ static const char *const nesFolders[] = {"/roms", "/", NULL};
 static const char *const nesExtensions[] = {".nes", NULL};
 static const RomFormat nesFormat = {nesFolders, nesExtensions, ".nes.sav", checkNesRom, NULL};
 
-const CardGameKind nesGames = {NESSCREEN, "NES", false, &nesFormat, "No NES games in the folder roms", "This is not a NES game", createNes};
+const CardGameKind nesGames = {NESSCREEN, "NES", false, &nesFormat, "No NES games in the folder roms", "This is not a NES game", "This kind of cartridge does not work yet", createNes};

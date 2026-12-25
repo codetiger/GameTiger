@@ -10,6 +10,7 @@
 #include "drivers/battery.h"
 #include "drivers/display.h"
 #include "drivers/keyboard.h"
+#include "drivers/program.h"
 #include "engine/batteryicon.h"
 #include "engine/common.h"
 #include "engine/savedata.h"
@@ -57,6 +58,8 @@ void checkScreenSwitch() {
 }
 
 int main(int argc, char *argv[]) {
+    const bool isBack = handleProgramNote();
+
     sleep_ms(50);
     vreg_set_voltage(VREG_VOLTAGE_1_20);
     sleep_ms(1);
@@ -82,7 +85,10 @@ int main(int argc, char *argv[]) {
 
     Battery &battery = Battery::instance();
     KeyBoard *keyboard = new KeyBoard();
-    screen = new SplashScreen(*backHandler, *highScoreHandler, 0, 1);
+    if(isBack)
+        screen = new MenuScreen(backHandler, highScoreHandler, findScreen(DOOMSCREEN));
+    else
+        screen = new SplashScreen(*backHandler, *highScoreHandler, 0, 1);
 
     timetype lastUpdate = getTime();
     uint32_t nextFrame = time_us_32();

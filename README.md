@@ -14,7 +14,7 @@ A retro-themed gaming console, crafted and tailored exclusively for educational 
 </div>
 
 ## Games
-All of them are written in Python, and you can change them or add your own from the microSD card. The console also plays Game Boy, Game Boy Color and NES games from the card.
+All of them are written in Python, and you can change them or add your own from the microSD card. The console also plays Game Boy, Game Boy Color and NES games from the card, and [Doom](apps/doom/README.md).
 
 |   |   |
 |---|---|

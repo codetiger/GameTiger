@@ -68,6 +68,8 @@ void setSoundStream(SoundStream *stream);
 
 // From 0 (off) to MAX_VOLUME
 void setVolume(uint8_t volume);
+// What the samples are multiplied with, 0 to 256
+int getGain();
 void setMusicEnabled(bool enabled);
 
 // Called by the audio driver, from an interrupt, to get the next samples.

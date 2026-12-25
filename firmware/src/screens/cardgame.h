@@ -26,11 +26,13 @@ struct CardGameKind {
     const RomFormat *format;
     const char *noGames; // Shown if there are none on the card
     const char *notAGame; // Shown for a file with the right name but other contents
+    const char *notSupported; // Shown if the check of the format returns NOT_SUPPORTED
     // The game does not own the rom, which stays in the flash. It has to copy the
     // path of its save.
     CardGame *(*create)(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, uint32_t size, const char *savePath);
 };
 
+extern const CardGameKind doomGames;
 extern const CardGameKind gameBoyGames;
 extern const CardGameKind nesGames;
 extern const CardGameKind pythonGames;

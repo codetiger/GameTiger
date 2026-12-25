@@ -54,6 +54,7 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 | `firmware/third_party` | External code |
 | `firmware/tests` | Tests that run on a computer |
 | `python` | Games in Python, including the ones that are built in |
+| `apps` | Separate programs that the firmware starts, such as Doom |
 | `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
 
@@ -118,6 +119,17 @@ The cartridge types (*mappers*) 0, 1, 2, 3, 4, 7, 11, 28, 34, 66, 71 and 206 wor
 The emulator is in `firmware/src/nes`, and does not use any other part of the firmware. It draws whole lines, with the scrolling and colors that were set when the line starts. So effects in the middle of a line are missing. To add a cartridge type, add it to `cartridge.cpp`: to the list `supported`, to `nesStartCartridge` and to `nesWriteCartridge`.
 
 Its busiest functions run from the RAM. They share that memory with the ones of the Game Boy emulator, as only one of both runs at a time (`firmware/src/engine/overlay.h`). The larger one sets how much memory this takes, so `firmware/tests/memory.sh` can fail after `NES_CODE` gets larger than the code for the Game Boy.
+
+### Separate programs
+
+A program that needs the whole console runs without the firmware. [Doom](../apps/doom/README.md) is the first one. Copy `.tiger` files to the folder `apps` on the card, and choose *Doom* in the menu.
+
+- The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `firmware/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
+- To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
+- To end, the program restarts the chip in the same way, and the menu opens. Switching the console off and on always leads to the menu.
+- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. They must not write anywhere else.
+
+`apps/doom/pack.py` makes such a file from the binary of a program.
 
 ### Python games
 

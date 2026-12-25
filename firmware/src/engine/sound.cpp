@@ -379,6 +379,8 @@ void setVolume(uint8_t volume) {
     gain = 256 * volume * volume / (MAX_VOLUME * MAX_VOLUME);
 }
 
+int getGain() { return gain; }
+
 void setMusicEnabled(bool enabled) {
     musicEnabled = enabled;
 }

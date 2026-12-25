@@ -1,0 +1,593 @@
+diff --git a/opl/CMakeLists.txt b/opl/CMakeLists.txt
+index f89ca2c..2c0d0d2 100644
+--- a/opl/CMakeLists.txt
++++ b/opl/CMakeLists.txt
+@@ -13,7 +13,10 @@ if (PICO_SDK)
+             EMU8950_NO_RATECONV
+     )
+     target_include_directories(opl INTERFACE ${CMAKE_CURRENT_LIST_DIR})
+-    target_link_libraries(opl INTERFACE pico_audio_i2s hardware_gpio)
++    target_link_libraries(opl INTERFACE hardware_gpio)
++    if (NOT GAMETIGER)
++        target_link_libraries(opl INTERFACE pico_audio_i2s)
++    endif()
+     if (PICO_ON_DEVICE)
+         target_sources(opl INTERFACE
+                 ${CMAKE_CURRENT_LIST_DIR}/slot_render_pico.S
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index a752924..f67fa55 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -510,7 +510,7 @@ function(add_doom_tiny SUFFIX RENDER_LIB)
+         USE_DIRECT_MIDI_LUMP=1
+ 
+         NO_USE_NET=1 # standard networking
+-        USE_PICO_NET=1
++        $<$<NOT:$<BOOL:${GAMETIGER}>>:USE_PICO_NET=1>
+         # for vgaboard
+         PICO_DEFAULT_I2C=1
+         PICO_DEFAULT_I2C_SDA_PIN=18
+@@ -636,9 +636,15 @@ if (PICO_SDK)
+             NO_USE_FINALE_BUNNY=1
+     )
+     target_compile_definitions(doom_tiny PRIVATE
+-            TINY_WAD_ADDR=0x10040000
++            TINY_WAD_ADDR=$<IF:$<BOOL:${GAMETIGER}>,${GAMETIGER_WAD_ADDRESS},0x10040000>
+     )
+     target_link_libraries(doom_tiny PRIVATE tiny_settings)
++    if (GAMETIGER)
++        pico_add_linker_script_override_path(doom_tiny ${GAMETIGER}/linker)
++        pico_enable_stdio_uart(doom_tiny 0)
++        pico_enable_stdio_usb(doom_tiny 0)
++        return()
++    endif()
+     add_doom_tiny(_nost render_newhope)
+ 
+     target_compile_definitions(doom_tiny_nost PRIVATE
+diff --git a/src/d_loop.c b/src/d_loop.c
+index ca685db..de7f26e 100644
+--- a/src/d_loop.c
++++ b/src/d_loop.c
+@@ -702,11 +702,13 @@ void TryRunTics(void) {
+                 local_playeringame[j] = set->cmds[j].ingame;
+                 lplayer_count += local_playeringame[j];
+             }
++#if USE_PICO_NET
+             if (net_client_connected && lplayer_count < 2) {
+                 net_client_connected = false;
+                 piconet_stop();
+             }
+ #endif
++#endif
+ 
+ //#define DUMP_TICS PICO_BUILD
+ #if DUMP_TICS
+diff --git a/src/doom/d_englsh.h b/src/doom/d_englsh.h
+index cfb0572..542a4c3 100644
+--- a/src/doom/d_englsh.h
++++ b/src/doom/d_englsh.h
+@@ -33,8 +33,13 @@
+ //
+ //	M_Menu.C
+ //
++#if GAMETIGER
++#define PRESSKEY 	"press a key."
++#define PRESSYN 	"a = yes, b = no"
++#else
+ #define PRESSKEY 	"press a key."
+ #define PRESSYN 	"press y or n."
++#endif
+ #define QUITMSG	"are you sure you want to\nquit this great game?"
+ #define LOADNET 	"you can't do load while in a net game!\n\n"PRESSKEY
+ #define QLOADNET	"you can't quickload during a netgame!\n\n"PRESSKEY
+@@ -60,7 +65,11 @@
+ #define NETEND	"you can't end a netgame!\n\n"PRESSKEY
+ #define ENDGAME	"are you sure you want to end the game?\n\n"PRESSYN
+ 
++#if GAMETIGER
++#define DOSY		"(a = quit, b = stay)"
++#else
+ #define DOSY		"(press y to quit to dos.)"
++#endif
+ 
+ #define DETAILHI	"High detail"
+ #define DETAILLO	"Low detail"
+diff --git a/src/doom/m_menu.c b/src/doom/m_menu.c
+index a61968a..f784ff4 100644
+--- a/src/doom/m_menu.c
++++ b/src/doom/m_menu.c
+@@ -822,8 +822,12 @@ static void SetDefaultSaveName(int slot)
+                    "%s: %s", W_WadNameForLump(maplumpinfo),
+                    maplumpinfo->name);
+     }
++#else
++#if GAMETIGER
++    M_snprintf(savegamestrings[slot], SAVESTRINGSIZE, "e%dm%d health %d", gameepisode, gamemap, players[consoleplayer].health);
+ #else
+     strcpy(savegamestrings[itemOn], "TEST");
++#endif
+ #endif
+     M_ForceUppercase(savegamestrings[itemOn]);
+     joypadSave = false;
+@@ -846,6 +850,10 @@ void M_SaveSelect(int choice)
+ 
+     saveSlot = choice;
+     M_StringCopy(stringEntryOldString, savegamestrings[choice], SAVESTRINGSIZE);
++#if GAMETIGER
++    // there is no keyboard to write a name
++    SetDefaultSaveName(choice);
++#endif
+     if (!strcmp(savegamestrings[choice], EMPTYSTRING))
+     {
+         savegamestrings[choice][0] = 0;
+@@ -1203,7 +1211,7 @@ void M_DrawOptions(void)
+     V_DrawPatchDirect(OptionsDef.x + 175, OptionsDef.y + LINEHEIGHT * detail,
+ 		      W_CacheLumpName(DEH_String(detailNames[detailLevel]),
+ 			              PU_CACHE));
+-#else
++#elif NET_MENU
+     // "Game" for Network
+     V_DrawPatchDirect(OptionsDef.x + 105, OptionsDef.y + LINEHEIGHT * networkgame,
+                       VPATCH_HANDLE(VPATCH_NAME(M_GAME)));
+@@ -2300,6 +2308,13 @@ boolean M_Responder (event_t* ev)
+ 	    itemOn = currentMenu->lastOn;
+ 	    S_StartUnpositionedSound( sfx_swtchn);
+ 	}
++#if GAMETIGER
++	else
++	{
++	    M_ClearMenus();
++	    S_StartUnpositionedSound(sfx_swtchx);
++	}
++#endif
+ 	return true;
+     }
+ 
+diff --git a/src/doom/p_saveg.c b/src/doom/p_saveg.c
+index 97d8a6c..a7eed53 100644
+--- a/src/doom/p_saveg.c
++++ b/src/doom/p_saveg.c
+@@ -2644,6 +2644,14 @@ void P_UnArchiveSpecials (void)
+ #include "hardware/timer.h"
+ #include "picodoom.h"
+ 
++#if GAMETIGER
++#include "applink.h"
++#define SAVE_AREA_LIMIT ((const uint8_t *)APP_SAVE_START)
++const uint8_t *get_end_of_flash(void) {
++    return (const uint8_t *)APP_SAVE_END;
++}
++#else
++#define SAVE_AREA_LIMIT (whd_map_base + whdheader->size)
+ const uint8_t *get_end_of_flash(void) {
+     static const uint8_t *end_of_flash;
+     if (!end_of_flash) {
+@@ -2657,11 +2665,12 @@ const uint8_t *get_end_of_flash(void) {
+     }
+     return end_of_flash;
+ }
++#endif
+ 
+ void P_SaveGameGetExistingFlashSlotAddresses(flash_slot_info_t *slots, int count) {
+     const uint8_t *index = get_end_of_flash() - 4;
+     int i;
+-    const uint8_t *limit = whd_map_base + whdheader->size;
++    const uint8_t *limit = SAVE_AREA_LIMIT;
+     for(i=0;i<count;i++) {
+         bool ok = false;
+         if (index[0] == 0x53 && index[1] >= i && index[1] < count) {
+@@ -2757,7 +2766,7 @@ boolean __noinline P_SaveGameWriteFlashSlot(int slot, const uint8_t *buffer, uin
+             last_slot = i;
+         }
+     }
+-    const uint8_t *limit = whd_map_base + whdheader->size;
++    const uint8_t *limit = SAVE_AREA_LIMIT;
+     int freespace = (get_end_of_flash() - limit) - used;
+ //    printf("SPACE %d, required %d\n", freespace, size + SLOT_OVERHEAD);
+     if (freespace < size + SLOT_OVERHEAD) {
+diff --git a/src/i_main.c b/src/i_main.c
+index 13fe30a..8f9bd61 100644
+--- a/src/i_main.c
++++ b/src/i_main.c
+@@ -51,7 +51,9 @@
+ 
+ void D_DoomMain (void);
+ 
+-#if PICO_ON_DEVICE
++#if GAMETIGER
++#include "gametiger.h"
++#elif PICO_ON_DEVICE
+ #include "pico/binary_info.h"
+ bi_decl(bi_3pins_with_names(PICO_AUDIO_I2S_DATA_PIN, "I2S DIN", PICO_AUDIO_I2S_CLOCK_PIN_BASE, "I2S BCK", PICO_AUDIO_I2S_CLOCK_PIN_BASE+1, "I2S LRCK"));
+ #endif
+@@ -63,7 +65,9 @@ int main(int argc, char **argv)
+     myargc = argc;
+     myargv = argv;
+ #endif
+-#if PICO_ON_DEVICE
++#if GAMETIGER
++    gt_init();
++#elif PICO_ON_DEVICE
+ #if PICO_RP2350
+     uint clkdiv = 3;
+     uint rxdelay = 2;
+diff --git a/src/pico/CMakeLists.txt b/src/pico/CMakeLists.txt
+index 4c470b0..7dadc5a 100644
+--- a/src/pico/CMakeLists.txt
++++ b/src/pico/CMakeLists.txt
+@@ -3,7 +3,7 @@ target_sources(common_pico INTERFACE
+         ${CMAKE_CURRENT_LIST_DIR}/i_glob.c
+         ${CMAKE_CURRENT_LIST_DIR}/i_input.c
+         ${CMAKE_CURRENT_LIST_DIR}/i_system.c
+-        ${CMAKE_CURRENT_LIST_DIR}/piconet.c
++        $<$<NOT:$<BOOL:${GAMETIGER}>>:${CMAKE_CURRENT_LIST_DIR}/piconet.c>
+         ${CMAKE_CURRENT_LIST_DIR}/i_timer.c
+         ${CMAKE_CURRENT_LIST_DIR}/i_video.c
+         ${CMAKE_CURRENT_LIST_DIR}/stubs.c
+@@ -38,8 +38,16 @@ target_compile_definitions(common_pico INTERFACE
+         PICO_USE_STACK_GUARDS=0 # todo we can actually use these sensibly, but right now we do overflow!
+ )
+ 
+-pico_generate_pio_header(common_pico ${CMAKE_CURRENT_LIST_DIR}/video_doom.pio)
+-target_link_libraries(common_pico INTERFACE pico_stdlib pico_multicore pico_scanvideo_dpi)
++if (GAMETIGER)
++    target_sources(common_pico INTERFACE ${GAMETIGER}/gt_audio.c ${GAMETIGER}/gt_input.c ${GAMETIGER}/gt_lcd.c)
++    target_include_directories(common_pico INTERFACE ${GAMETIGER} ${GAMETIGER_FIRMWARE}/src ${GAMETIGER_FIRMWARE}/src/engine)
++    target_compile_definitions(common_pico INTERFACE GAMETIGER=1 NO_USE_UART=1)
++    target_link_libraries(common_pico INTERFACE pico_stdlib pico_multicore hardware_dma hardware_exception hardware_interp
++            hardware_pwm hardware_spi hardware_vreg hardware_watchdog)
++else()
++    pico_generate_pio_header(common_pico ${CMAKE_CURRENT_LIST_DIR}/video_doom.pio)
++    target_link_libraries(common_pico INTERFACE pico_stdlib pico_multicore pico_scanvideo_dpi)
++endif()
+ 
+ add_library(pico_cd INTERFACE)
+ if (TARGET tinyusb_host)
+diff --git a/src/pico/i_input.c b/src/pico/i_input.c
+index 1ac1e1f..3754bc3 100644
+--- a/src/pico/i_input.c
++++ b/src/pico/i_input.c
+@@ -522,7 +522,15 @@ void I_InputInit(void) {
+ #endif
+ }
+ 
++#if GAMETIGER
++#include "gametiger.h"
++#endif
++
+ void I_GetEvent() {
++#if GAMETIGER
++    gt_input_poll();
++    return;
++#endif
+ #if USB_SUPPORT
+     tuh_task();
+ #endif
+diff --git a/src/pico/i_picosound.c b/src/pico/i_picosound.c
+index 5b00701..38dd611 100644
+--- a/src/pico/i_picosound.c
++++ b/src/pico/i_picosound.c
+@@ -33,6 +33,9 @@
+ #include "doomtype.h"
+ #include "i_picosound.h"
+ #include "pico/audio_i2s.h"
++#if GAMETIGER
++#include "gametiger.h"
++#endif
+ #include "pico/binary_info.h"
+ #include "hardware/gpio.h"
+ 
+@@ -65,6 +68,7 @@ struct channel_s
+     int8_t decompressed[ADPCM_SAMPLES_PER_BLOCK_SIZE];
+ };
+ 
++#if !GAMETIGER
+ static struct audio_buffer_pool *producer_pool;
+ 
+ static struct audio_format audio_format = {
+@@ -77,6 +81,7 @@ static struct audio_buffer_format producer_format = {
+         .format = &audio_format,
+         .sample_stride = 4
+ };
++#endif
+ 
+ // ====== FROM ADPCM-LIB =====
+ #define CLIP(data, min, max) \
+@@ -334,7 +339,11 @@ static void I_Pico_UpdateSound(void)
+     // todo note this is called from D_Main around the game loop, which is fast enough now but may not be.
+     //  we can either poll more frequently, or use IRQ but then we have to be careful with threading (both OPL and channels)
+     // todo hopefully at least we can run the AI fast enough.
++#if GAMETIGER
++    audio_buffer_t *buffer = gt_audio_take();
++#else
+     audio_buffer_t *buffer = take_audio_buffer(producer_pool, false);
++#endif
+     if (buffer) {
+         if (music_generator) {
+             // todo think about volume; this already has a (<< 3) in it
+@@ -402,7 +411,11 @@ static void I_Pico_UpdateSound(void)
+                 }
+             }
+         }
++#if GAMETIGER
++        gt_audio_give(buffer);
++#else
+         give_audio_buffer(producer_pool, buffer);
++#endif
+     }
+ }
+ 
+@@ -420,6 +433,9 @@ static boolean I_Pico_InitSound(boolean _use_sfx_prefix)
+     int i;
+     use_sfx_prefix = _use_sfx_prefix;
+ 
++#if GAMETIGER
++    gt_audio_init();
++#else
+     // todo this will likely need adjustment - maybe with IRQs/double buffer & pull from audio we can make it quite small
+     producer_pool = audio_new_producer_pool(&producer_format, 2, 1024); // todo correct size
+ 
+@@ -446,6 +462,7 @@ static boolean I_Pico_InitSound(boolean _use_sfx_prefix)
+     bool ok = audio_i2s_connect_extra(producer_pool, false, 0, 0, NULL);
+     assert(ok);
+     audio_i2s_set_enabled(true);
++#endif
+ 
+     sound_initialized = true;
+     return true;
+diff --git a/src/pico/i_system.c b/src/pico/i_system.c
+index cd05c64..c062d6b 100644
+--- a/src/pico/i_system.c
++++ b/src/pico/i_system.c
+@@ -464,6 +464,14 @@ void handle_exit_key_down(int scancode, bool shift, uint8_t *kb_buffer, int kb_l
+ }
+ 
+ uint8_t *exit_screen_kb_buffer_80;
++#if GAMETIGER
++#include "gametiger.h"
++// back to the menu of the console
++void __attribute((noreturn)) I_Quit (void)
++{
++    gt_leave();
++}
++#else
+ void __attribute((noreturn)) I_Quit (void)
+ {
+     extern void D_Endoom();
+@@ -494,6 +502,7 @@ void __attribute((noreturn)) I_Quit (void)
+         I_UpdateSound();
+     }
+ }
++#endif
+ 
+ 
+ 
+diff --git a/src/pico/i_video.c b/src/pico/i_video.c
+index 15bb9d7..d8694fe 100644
+--- a/src/pico/i_video.c
++++ b/src/pico/i_video.c
+@@ -43,14 +43,22 @@
+ #include "w_wad.h"
+ #include "z_zone.h"
+ 
++#if GAMETIGER
++#include "gametiger.h"
++#define VIDEO_PIXEL(r, g, b) GT_PIXEL(r, g, b)
++#else
+ #include "pico/scanvideo.h"
+ #include "pico/scanvideo/composable_scanline.h"
++#define VIDEO_PIXEL(r, g, b) PICO_SCANVIDEO_PIXEL_FROM_RGB8(r, g, b)
++#endif
+ #include "pico/multicore.h"
+ #include "pico/sync.h"
+ #include "pico/time.h"
+ #include "hardware/gpio.h"
+ #include "picodoom.h"
++#if !GAMETIGER
+ #include "video_doom.pio.h"
++#endif
+ #include "image_decoder.h"
+ #if PICO_ON_DEVICE
+ #include "hardware/dma.h"
+@@ -58,7 +66,7 @@
+ #endif
+ 
+ #define YELLOW_SUBMARINE 0
+-#define SUPPORT_TEXT 1
++#define SUPPORT_TEXT (!GAMETIGER) // the display has only 320 columns
+ #if SUPPORT_TEXT
+ typedef struct __packed {
+     const char * const name;
+@@ -96,7 +104,12 @@ static uint16_t ega_colors[] = {
+ #include "hardware/interp.h"
+ #endif
+ 
++#if GAMETIGER
++#define DEBUG_PINS_SET(x, y) ((void)0)
++#define DEBUG_PINS_CLR(x, y) ((void)0)
++#else
+ CU_REGISTER_DEBUG_PINS(scanline_copy)
++#endif
+ //CU_SELECT_DEBUG_PINS(scanline_copy)
+ 
+ static const patch_t *stbar;
+@@ -136,11 +149,14 @@ static int8_t next_pal=-1;
+ semaphore_t render_frame_ready, display_frame_freed;
+ semaphore_t core1_launch;
+ 
++#if !GAMETIGER
+ uint8_t *text_screen_data;
+ static uint32_t *text_scanline_buffer_start;
+ static uint8_t *text_screen_cpy;
+ static uint8_t *text_font_cpy;
++#endif
+ 
++#if !GAMETIGER
+ #if USE_1280x1024x60
+ //static uint32_t missing_scanline_data[] = {
+ //        video_doom_offset_raw_1p | (0 << 16u),
+@@ -241,6 +257,7 @@ const scanvideo_mode_t vga_mode_320x200_60 =
+ 
+ #define VGA_MODE vga_mode_320x200_60
+ #endif
++#endif // !GAMETIGER
+ 
+ #if USE_INTERP
+ static interp_hw_save_t interp0_save, interp1_save;
+@@ -335,7 +352,9 @@ uint8_t *next_video_scroll;
+ uint8_t *video_scroll;
+ #endif
+ volatile uint8_t wipe_min;
++#if !GAMETIGER
+ uint32_t *saved_scanline_buffer_ptrs[PICO_SCANVIDEO_SCANLINE_BUFFER_COUNT];
++#endif
+ 
+ #pragma GCC push_options
+ #if PICO_ON_DEVICE
+@@ -748,7 +767,7 @@ static inline uint draw_vpatch(uint16_t *dest, patch_t *patch, vpatchlist_t *vp,
+         assert(sp < NUM_SHARED_PALETTES);
+         switch (vpatch_type(patch)) {
+             case vp4_solid: {
+-#if PICO_ON_DEVICE
++#if PICO_ON_DEVICE && !GAMETIGER
+                 if (patch == stbar) {
+                     static const uint8_t *cached_data;
+ #if PICO_RP2040
+@@ -890,7 +909,7 @@ void __noinline new_frame_init_overlays_palette_and_wipe() {
+                         g = gammatable[usegamma-1][g];
+                         b = gammatable[usegamma-1][b];
+                     }
+-                    palette[i] = PICO_SCANVIDEO_PIXEL_FROM_RGB8(r, g, b);
++                    palette[i] = VIDEO_PIXEL(r, g, b);
+                 }
+             } else {
+                 int mul, r0, g0, b0;
+@@ -912,7 +931,7 @@ void __noinline new_frame_init_overlays_palette_and_wipe() {
+                     r += ((r0 - r) * mul) >> 16;
+                     g += ((g0 - g) * mul) >> 16;
+                     b += ((b0 - b) * mul) >> 16;
+-                    palette[i] = PICO_SCANVIDEO_PIXEL_FROM_RGB8(r, g, b);
++                    palette[i] = VIDEO_PIXEL(r, g, b);
+                 }
+             }
+             next_pal = -1;
+@@ -980,6 +999,58 @@ void __no_inline_not_in_flash_func(new_frame_stuff)() {
+     }
+ }
+ 
++#if GAMETIGER
++// The overlays of one line, sorted from back to front
++static void __scratch_x("scanlines") draw_overlays(uint16_t *dest, int scanline) {
++    int prev = 0;
++    for (int vp = vpatchlists->vpatch_starters[scanline]; vp;) {
++        int next = vpatchlists->vpatch_next[vp];
++        while (vpatchlists->vpatch_next[prev] && vpatchlists->vpatch_next[prev] < vp) {
++            prev = vpatchlists->vpatch_next[prev];
++        }
++        vpatchlists->vpatch_next[vp] = vpatchlists->vpatch_next[prev];
++        vpatchlists->vpatch_next[prev] = vp;
++        prev = vp;
++        vp = next;
++    }
++    vpatchlist_t *overlays = vpatchlists->overlays[display_overlay_index];
++    prev = 0;
++    for (int vp = vpatchlists->vpatch_next[prev]; vp; vp = vpatchlists->vpatch_next[prev]) {
++        patch_t *patch = resolve_vpatch_handle(overlays[vp].entry.patch_handle);
++        int yoff = scanline - overlays[vp].entry.y;
++        if (yoff < vpatch_height(patch)) {
++            vpatchlists->vpatch_doff[vp] = draw_vpatch(dest, patch, &overlays[vp], vpatchlists->vpatch_doff[vp]);
++            prev = vp;
++        } else {
++            vpatchlists->vpatch_next[prev] = vpatchlists->vpatch_next[vp];
++        }
++    }
++}
++
++bool __not_in_flash_func(gt_lcd_is_frame_needed)(void) {
++    // a wipe moves with every picture, and does not need new ones
++    return display_video_type == VIDEO_TYPE_WIPE || sem_available(&render_frame_ready);
++}
++
++void __scratch_x("scanlines") fill_scanlines() {
++    need_save = interp_in_use;
++    interp_updated = 0;
++    int scanline;
++    uint32_t *line;
++    while ((line = gt_lcd_begin_line(&scanline))) {
++        if (!scanline) new_frame_stuff();
++        scanline_funcs[display_video_type](line, scanline);
++        if (display_video_type >= FIRST_VIDEO_TYPE_WITH_OVERLAYS) {
++            draw_overlays((uint16_t *)line, scanline);
++        }
++        gt_lcd_end_line();
++    }
++    if (interp_updated && need_save) {
++        interp_restore_static(interp0, &interp0_save);
++        interp_restore_static(interp1, &interp1_save);
++    }
++}
++#else
+ void __scratch_x("scanlines") fill_scanlines() {
+ #if SUPPORT_TEXT
+     struct scanvideo_scanline_buffer *buffer = scanvideo_begin_scanline_generation_linked(display_video_type == VIDEO_TYPE_TEXT ? 2 : 1, false);
+@@ -1069,9 +1140,10 @@ void __scratch_x("scanlines") fill_scanlines() {
+     }
+ #endif
+ }
++#endif // GAMETIGER
+ #pragma GCC pop_options
+ 
+-#if PICO_ON_DEVICE
++#if PICO_ON_DEVICE && !GAMETIGER
+ #define LOW_PRIO_IRQ 31
+ #include "hardware/irq.h"
+ 
+@@ -1087,6 +1159,20 @@ static void __not_in_flash_func(free_buffer_callback)() {
+ #endif
+ 
+ //static semaphore_t init_sem;
++#if GAMETIGER
++#include "hardware/irq.h"
++static void core1() {
++    irq_set_exclusive_handler(GT_FILL_IRQ, fill_scanlines);
++    irq_set_priority(GT_FILL_IRQ, 0xc0);
++    irq_set_enabled(GT_FILL_IRQ, true);
++    gt_lcd_start_core1();
++    sem_release(&core1_launch);
++    while (true) {
++        pd_core1_loop();
++        tight_loop_contents();
++    }
++}
++#else
+ static void core1() {
+ #if !PICO_ON_DEVICE
+     void simulate_video_pio_video_doom(const uint32_t *dma_data, uint32_t dma_data_size,
+@@ -1114,6 +1200,7 @@ static void core1() {
+ #endif
+     }
+ }
++#endif // GAMETIGER
+ 
+ #if PICO_RP2350
+ #include "hardware/structs/accessctrl.h"
+@@ -1125,6 +1212,9 @@ void I_InitGraphics(void)
+     sem_init(&display_frame_freed, 1, 2);
+     sem_init(&core1_launch, 0, 1);
+     pd_init();
++#if GAMETIGER
++    gt_lcd_init();
++#endif
+     multicore_launch_core1(core1);
+     // wait for core1 launch as it may do malloc and we have no mutex around that
+     sem_acquire_blocking(&core1_launch);
+@@ -1386,7 +1476,8 @@ void I_DisplayFPSDots(boolean dots_on)
+ {
+ }
+ 
+-#if PICO_ON_DEVICE
++#if GAMETIGER
++#elif PICO_ON_DEVICE
+ bool video_doom_adapt_for_mode(const struct scanvideo_pio_program *program, const struct scanvideo_mode *mode,
+                                struct scanvideo_scanline_buffer *missing_scanvideo_scanline_buffer, uint16_t *modifiable_instructions) {
+     missing_scanvideo_scanline_buffer->data = missing_scanline_data;

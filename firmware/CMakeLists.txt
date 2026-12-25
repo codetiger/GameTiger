@@ -60,6 +60,7 @@ add_executable(${PROJECT_NAME}
     src/drivers/battery.cpp
     src/drivers/checksum.cpp
     src/drivers/keyboard.cpp
+    src/drivers/program.cpp
     src/drivers/saveflash.cpp
     src/drivers/sdbus.cpp
     src/drivers/sdcard.cpp
