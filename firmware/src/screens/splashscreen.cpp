@@ -9,23 +9,15 @@
 #include "engine/text.h"
 #include "generated/logoSprite.h"
 
+#define TILE_SIZE 20
+
 SplashScreen::SplashScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
     : Screen(ScreenEnum::SPLASHSCREEN, rcb, hscb, option) {
     printf("[SplashScreen] loading...\n");
     this->imageAlpha = 0;
     this->accDeltaTimeMS = 0;
     this->totalDuration = 0;
-
-    uint16_t tileWidth = 20, tileHeight = 20;
-    uint8_t xCount = 4 + (DISPLAY_WIDTH / tileWidth);
-    uint8_t yCount = 4 + (DISPLAY_HEIGHT / tileHeight);
-    this->bgLayer = createCheckerboard(xCount, yCount, tileWidth, tileHeight, Color(158, 228, 254), Color(135, 220, 255));
     printf("[SplashScreen] Done\n");
-}
-
-SplashScreen::~SplashScreen() {
-    printf("[SplashScreen] Destructing\n");
-    delete this->bgLayer;
 }
 
 void SplashScreen::update(uint16_t deltaTimeMS) {
@@ -48,7 +40,11 @@ void SplashScreen::update(uint16_t deltaTimeMS) {
 }
 
 void SplashScreen::draw(Display *display) {
-    this->bgLayer->draw(display, this->tileMoveX, this->tileMoveY+40);
+    // A moving checkerboard
+    const int left = -this->tileMoveX, top = -this->tileMoveY - 40;
+    for (int y = 0; top + y * TILE_SIZE < DISPLAY_HEIGHT; y++)
+        for (int x = 0; left + x * TILE_SIZE < DISPLAY_WIDTH; x++)
+            display->fillRect(Rect2(left + x * TILE_SIZE, top + y * TILE_SIZE, TILE_SIZE, TILE_SIZE), (x + y) % 2 ? Color(158, 228, 254) : Color(135, 220, 255));
     uint16_t width = logoSprite.getSpriteWidth(tigerFrame);
     logoSprite.drawSprite(display, tigerFrame, Vec2((DISPLAY_WIDTH - width)/2, 56), this->imageAlpha);
     drawTextCentered(display, "GameTiger", 190, 2, this->imageAlpha);

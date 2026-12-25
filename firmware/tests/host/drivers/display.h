@@ -61,12 +61,6 @@ public:
         return this->frameBuffer.getLine(line)[column / 5 * 3 + (column % 5 + 1) / 2];
     }
     void clear(Color c) { this->frameBuffer.clear(c); }
-    void drawBitmapRow(Vec2 pos, int width, const Color *c) {
-        const Area &area = this->getArea();
-        this->check(pos.x >= area.left && width >= 0 && pos.x + width <= area.right, "bitmap outside of the screen");
-        this->check(pos.y >= area.top && pos.y < area.bottom, "bitmap outside of the screen");
-        this->frameBuffer.drawBitmapRow(pos, width, c);
-    }
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255) { this->frameBuffer.fillRect(rect, c, alpha); }
     void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255) { this->frameBuffer.setPixel(pos, c, alpha); }
     void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255) { this->frameBuffer.hLine(pos, width, c, alpha); }

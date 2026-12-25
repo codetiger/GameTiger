@@ -14,17 +14,19 @@ A retro-themed gaming console, crafted and tailored exclusively for educational 
 </div>
 
 ## Games
+All of them are written in Python, and you can change them or add your own from the microSD card. The console also plays Game Boy and Game Boy Color games.
+
 |   |   |
 |---|---|
-| Snake | 2048 |
-| ![Snake Game GameTiger Console](/docs/images/Snake.gif) | ![2048 Game GameTiger Console](/docs/images/2048.gif) 
-| Tetris | Minesweeper |
-| ![Tetris Game GameTiger Console](/docs/images/Tetris.gif) | ![Minesweeper Game GameTiger Console](/docs/images/Minesweeper.gif)
-| Tic Tac Toe | Ninja Frog |
-| ![Tic Tac Toe Game GameTiger Console](/docs/images/TicTacToe.gif) | ![Ninja Frog Game GameTiger Console](/docs/images/NinjaFrog.gif)
+| Blocks | Garden Snake |
+| ![Blocks](/docs/images/blocks.png) | ![Garden Snake](/docs/images/garden-snake.png) |
+| 2048 | Minesweeper |
+| ![2048](/docs/images/2048.png) | ![Minesweeper](/docs/images/minesweeper.png) |
+| Tic Tac Toe | Games menu |
+| ![Tic Tac Toe](/docs/images/tic-tac-toe.png) | ![Games menu](/docs/images/games.png) |
 
 ## Software
-The software is constructed using the Pico C++ SDK, incorporating essential hardware interfacing functionalities. As an illustration, the well-known Snake game is already available. The following modules are currently available and are continually being developed.
+The firmware is constructed using the Pico C++ SDK, incorporating essential hardware interfacing functionalities. The games are Python scripts, which it runs with MicroPython. The following modules are currently available and are continually being developed.
 
 * Operating System Drivers
     * Display driver
@@ -37,12 +39,12 @@ The software is constructed using the Pico C++ SDK, incorporating essential hard
     * Supports drawing images with alpha channel
 * Sprite sheet 
     * Support for sprite sheet 
-    * Basic tilemap support
-* Font system based on Sprite sheet
+* Fonts with smooth edges
+* Python games, with sound, effects, saved progress and a simulator for computers
 * Menu system
     * Games
 
-The software is well optimised to achieve a target of 30 frames per second. The Snake game achieves more than 44 FPS on a default settings without overclocking. 
+The software is well optimised to achieve a target of 60 frames per second. 
 
 Hardware V3:
 

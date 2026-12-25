@@ -14,7 +14,6 @@ The MIT license in [LICENSE](LICENSE) covers GameTiger's own code. These compone
 
 The following were also taken from elsewhere, and their license has not been recorded here yet:
 
-- 2048 board move and combine code in `firmware/src/screens/g2048screen.cpp`, from https://github.com/yerzhan7/2048
 - Ninja Frog art in `assets/sprites/ninjafrog` and `assets/levels`
 - Matrix Rain Game Boy ROM in `firmware/tests/gbgames`, only used by the tests
 - Vendor symbols, footprints and 3D models in `hardware/pcb/parts`

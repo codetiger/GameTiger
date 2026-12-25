@@ -5,8 +5,6 @@
 
 // Sprite sheets. Include generated/<sheet>.h as well for its sprite indexes.
 extern Image alphanumfont;
-extern Image allGameSprite;
-extern Image allGameAlphaSprite;
 extern Image menuSprite;
 extern Image logoSprite;
 

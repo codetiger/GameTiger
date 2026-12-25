@@ -1,6 +1,5 @@
 #pragma once
 
-const bool menuSpritehasIndexedColors = true;
 const uint16_t menuSpriteWidth = 192;
 const uint16_t menuSpriteHeight = 144;
 const uint16_t menuSpriteColorCount = 235;

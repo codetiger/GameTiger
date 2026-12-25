@@ -21,15 +21,8 @@ FrameBuffer::FrameBuffer(uint16_t width, uint16_t height) {
     // Let a pending interrupt wake the processor without a handler
     scb_hw->scr |= M0PLUS_SCR_SEVONPEND_BITS;
 
-    this->dmaCopyChannel = dma_claim_unused_channel(true);
-    dma_channel_config config = dma_channel_get_default_config(this->dmaCopyChannel);
-    channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
-    channel_config_set_read_increment(&config, true);
-    channel_config_set_write_increment(&config, true);
-    dma_channel_set_config(this->dmaCopyChannel, &config, false);
-
     this->dmaFillChannel = dma_claim_unused_channel(true);
-    config = dma_channel_get_default_config(this->dmaFillChannel);
+    dma_channel_config config = dma_channel_get_default_config(this->dmaFillChannel);
     channel_config_set_transfer_data_size(&config, DMA_SIZE_16);
     channel_config_set_read_increment(&config, false);
     channel_config_set_write_increment(&config, true);
@@ -108,17 +101,8 @@ void __not_in_flash_func(FrameBuffer::waitForSend)(int y) {
     }
 }
 
-// The caller waits for the rows. A transfer only needs its addresses and length,
-// the rest of the channel setup never changes.
-void __not_in_flash_func(FrameBuffer::copyRow)(Color *dest, const Color *src, uint32_t count) {
-    dma_channel_hw_t *dma = &dma_hw->ch[this->dmaCopyChannel];
-    dma->read_addr = (uintptr_t)src;
-    dma->write_addr = (uintptr_t)dest;
-    dma->al1_transfer_count_trig = count;
-    while(dma->ctrl_trig & DMA_CH0_CTRL_TRIG_BUSY_BITS)
-        tight_loop_contents();
-}
-
+// The caller waits for the row. A transfer only needs its address and length, the rest
+// of the channel setup never changes.
 void __not_in_flash_func(FrameBuffer::fillRow)(Color *dest, uint32_t count) {
     dma_channel_hw_t *dma = &dma_hw->ch[this->dmaFillChannel];
     dma->write_addr = (uintptr_t)dest;
@@ -146,10 +130,6 @@ void __not_in_flash_func(FrameBuffer::setPixel)(Vec2 pos, const Color &c, uint8_
         *dest = c;
     else
         dest->mix(c, alpha);
-}
-
-void __not_in_flash_func(FrameBuffer::drawBitmapRow)(Vec2 pos, int width, const Color *c) {
-    this->copyRow(this->getRow(pos.y) + pos.x, c, width);
 }
 
 // Not in RAM, as this mostly waits for fillRow

@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
 FLAGS="-std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=all"
-ENGINE="src/engine/assets.cpp src/engine/effects.cpp src/engine/font.cpp src/engine/framebuffer.cpp src/engine/image.cpp src/engine/sound.cpp src/engine/text.cpp src/engine/theme.cpp src/engine/tilemap.cpp"
+ENGINE="src/engine/assets.cpp src/engine/effects.cpp src/engine/font.cpp src/engine/framebuffer.cpp src/engine/image.cpp src/engine/sound.cpp src/engine/text.cpp src/engine/theme.cpp"
 SAVES="-DSAVE_AREA_SIZE=65536 -DGAME_SAVE_AREA_SIZE=1114112"
 
 # Waits for the given processes, and fails if any of them did
@@ -33,9 +33,7 @@ ${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc \
     tests/gamesave_test.cpp src/engine/gamesave.cpp -o "$BUILD/gamesave_test" &
 PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS -Itests/host -Isrc -Iassets \
-    tests/games_test.cpp $ENGINE src/engine/game.cpp src/engine/level.cpp src/screens/g2048screen.cpp \
-    src/screens/minescreen.cpp src/screens/pa2screen.cpp src/screens/snakescreen.cpp src/screens/tetrisscreen.cpp \
-    src/screens/ticscreen.cpp -o "$BUILD/games_test" &
+    tests/games_test.cpp $ENGINE src/engine/game.cpp -o "$BUILD/games_test" &
 PIDS="$PIDS $!"
 ${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc -Iassets -Ithird_party \
     tests/screens_test.cpp $ENGINE src/engine/gamesave.cpp src/screens/aboutscreen.cpp src/screens/gameboyscreen.cpp src/screens/menuscreen.cpp \
@@ -96,9 +94,7 @@ start usb "$BUILD/usb_test"
 start sound "$BUILD/sound_test"
 start screens "$BUILD/screens_test"
 start gamesave "$BUILD/gamesave_test"
-for part in 0 1 2; do
-    start "games$part" "$BUILD/games_test" --part $part 3
-done
+start games "$BUILD/games_test"
 for seed in 1 2 3 4; do
     start "savedata$seed" sh -c '"$1" "$2" > /dev/null' sh "$BUILD/savedata_test" $seed
 done

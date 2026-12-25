@@ -50,30 +50,32 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 | Folder | Contents |
 |---|---|
 | `firmware/src` | Drivers, engine and screens |
-| `firmware/assets/generated` | Sprite and level headers, written by the scripts in `tools` |
+| `firmware/assets/generated` | Sprite and font headers, written by the scripts in `tools` |
 | `firmware/third_party` | External code |
 | `firmware/tests` | Tests that run on a computer |
-| `assets` | Source images and Tiled maps |
+| `python` | Games in Python, including the ones that are built in |
+| `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
 
 ## Adding a game
 
-[Writing a game](game_api.md) describes the functions a game can use.
+All games are written in Python, see [Writing a game in Python](python_api.md). A game runs from the microSD card without any change to the firmware. To build one into the console:
 
-1. Create a class derived from `Game` in `firmware/src/screens`. Source files in this folder are built automatically.
+1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`.
 2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
-3. Add an entry with the id, name, icon index and options at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
+3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
 4. Add a 96x96 icon to `assets/sprites/menu`, list it at the end of `menuSpriteList` in `tools/sprite.py`, and regenerate `menuSprite`. It is scaled down to 48x48. The sheet is full with twelve icons, so increase its size in `SHEETS`.
-5. Add the game to the [tests](game_api.md#testing-on-a-computer).
+5. Add its rules and a player to `firmware/tests/python_test.cpp`.
 
-## Regenerating sprites and levels
+Built-in games run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
 
-The headers with sprite and level data are generated from the source images and [Tiled](https://www.mapeditor.org) maps. After changing those, run:
+## Regenerating sprites
+
+The headers with sprites are generated from the source images. After changing those, run:
 
 ```bash
 pip install -r tools/requirements.txt
 python tools/sprite.py             # all sheets, or name the ones you need
-python tools/genlevels.py
 ```
 
 ### Fonts
@@ -112,14 +114,18 @@ The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying
 
 `firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
 
-Games in the folder `python` can be built into the console: add them to `firmware/src/python/scripts.S`, `scripts.h`, `CMakeLists.txt` and `registry.cpp`. They run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
-
 `firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
 
 ## Running the tests
 
-Run them after changing the code for saved data or the card:
+They build the games, the engine and the screens for a computer, play every game, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change.
 
 ```bash
 firmware/tests/run.sh
+```
+
+Given a folder, they also save screenshots and sounds there:
+
+```bash
+firmware/tests/run.sh screenshots
 ```

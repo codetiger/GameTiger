@@ -5,8 +5,23 @@
 
 #include "drivers/display.h"
 
-// Values index the high scores saved in flash, so only add new ones at the end
-enum ScreenEnum { SPLASHSCREEN, MENUSCREEN, SNAKESCREEN, GAMEBOYSCREEN, G2048SCREEN, TETRISSCREEN, MINESCREEN, TICSCREEN, PA2SCREEN, SETTINGSSCREEN, ABOUTSCREEN, PYTHONSCREEN, DOOMSCREEN, NESSCREEN, BLOCKSSCREEN, GARDENSNAKESCREEN, SLIDE2048SCREEN, MINESWEEPERSCREEN, TICTACTOESCREEN };
+// The numbers index the high scores saved in flash, so never change them. 2 and 4 to 8
+// belonged to games of older firmware, whose scores can still be there.
+enum ScreenEnum {
+    SPLASHSCREEN = 0,
+    MENUSCREEN = 1,
+    GAMEBOYSCREEN = 3,
+    SETTINGSSCREEN = 9,
+    ABOUTSCREEN,
+    PYTHONSCREEN,
+    DOOMSCREEN,
+    NESSCREEN,
+    BLOCKSSCREEN,
+    GARDENSNAKESCREEN,
+    SLIDE2048SCREEN,
+    MINESWEEPERSCREEN,
+    TICTACTOESCREEN,
+};
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);
 using HighScoreCallback = void (*)(uint32_t highscore);

@@ -18,15 +18,10 @@ static int findChar(char c) {
 }
 
 Image::Image(Size2 size, const Color *palette, const uint8_t *alphas, const uint8_t *pixelData, const uint16_t *spriteData)
-    : hasIndexedColors(true), palette(palette), alphas(alphas), pixelData(pixelData), spriteData(spriteData), size(size) {}
-
-Image::Image(Size2 size, const uint16_t *pixelData, const uint16_t *spriteData)
-    : hasIndexedColors(false), palette((const Color*)pixelData), spriteData(spriteData), size(size) {}
-
-static_assert(sizeof(Color) == sizeof(uint16_t), "Pixels are read as colors");
+    : palette(palette), alphas(alphas), pixelData(pixelData), spriteData(spriteData), size(size) {}
 
 // Runs from RAM, as the flash is slow
-void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha, bool flipH, bool flipV) {
+void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 spriteRect, uint8_t alpha) {
     const Area &area = display->getArea();
     int left = std::max((int)destRect.x, area.left), right = std::min(destRect.x + destRect.w, area.right);
     int top = std::max((int)destRect.y, area.top), bottom = std::min(destRect.y + destRect.h, area.bottom);
@@ -41,66 +36,34 @@ void __not_in_flash_func(Image::draw)(Display *display, Rect2 destRect, Rect2 sp
     uint32_t xStart = (left - destRect.x) * xStep;
     uint32_t yPos = (top - destRect.y) * yStep;
 
-    // Opaque sprites that are not scaled or mirrored can be copied by row
-    bool copy = !this->hasIndexedColors && !flipH && xStep == ONE && alpha > 250;
     const Color *colors = this->palette;
     const uint8_t *alphas = this->alphas;
 
     for (int y = top; y < bottom; y++, yPos += yStep) {
-        int row = yPos >> 16;
-        if(flipV)
-            row = spriteRect.h - 1 - row;
-        int offset = (spriteRect.y + row) * this->size.w + spriteRect.x;
-
-        if(copy) {
-            display->drawBitmapRow(Vec2(left, y), width, &colors[offset + (xStart >> 16)]);
-            continue;
-        }
-
+        const uint8_t *src = &this->pixelData[(spriteRect.y + (yPos >> 16)) * this->size.w + spriteRect.x];
         Color *dest = display->getRow(y) + left;
         Color *end = dest + width;
-        uint32_t xPos = xStart;
-        int step = xStep;
-        if(flipH) {
-            xPos = (spriteRect.w << 16) - 1 - xStart;
-            step = -step;
-        }
-        if(this->hasIndexedColors) {
-            const uint8_t *src = &this->pixelData[offset];
-            for (; dest < end; dest++, xPos += step) {
-                uint8_t index = src[xPos >> 16];
-                uint8_t a = alphas[index];
-                if(a > alpha)
-                    a = alpha;
-                if(a > 250)
-                    *dest = colors[index];
-                else if(a != 0)
-                    dest->mix(colors[index], a);
-            }
-        } else {
-            const Color *src = &colors[offset];
-            for (; dest < end; dest++, xPos += step) {
-                if(alpha > 250)
-                    *dest = src[xPos >> 16];
-                else
-                    dest->mix(src[xPos >> 16], alpha);
-            }
+        for (uint32_t xPos = xStart; dest < end; dest++, xPos += xStep) {
+            uint8_t index = src[xPos >> 16];
+            uint8_t a = alphas[index];
+            if(a > alpha)
+                a = alpha;
+            if(a > 250)
+                *dest = colors[index];
+            else if(a != 0)
+                dest->mix(colors[index], a);
         }
     }
 }
 
-void Image::drawSprite(Display *display, uint16_t index, Vec2 destPos, bool flipH, bool flipV) {
-    this->drawSprite(display, index, destPos, 255, flipH, flipV);
-}
-
-void Image::drawSprite(Display *display, uint16_t index, Vec2 destPos, uint8_t alpha, bool flipH, bool flipV) {
+void Image::drawSprite(Display *display, uint16_t index, Vec2 destPos, uint8_t alpha) {
     Size2 spriteSize = Size2(this->getSpriteWidth(index), this->getSpriteHeight(index));
-    this->drawSprite(display, index, Rect2(destPos, spriteSize), alpha, flipH, flipV);
+    this->drawSprite(display, index, Rect2(destPos, spriteSize), alpha);
 }
 
-void Image::drawSprite(Display *display, uint16_t index, Rect2 destRect, uint8_t alpha, bool flipH, bool flipV) {
+void Image::drawSprite(Display *display, uint16_t index, Rect2 destRect, uint8_t alpha) {
     Rect2 spriteRect = Rect2(this->getSpriteX(index), this->getSpriteY(index), this->getSpriteWidth(index), this->getSpriteHeight(index));
-    this->draw(display, destRect, spriteRect, alpha, flipH, flipV);
+    this->draw(display, destRect, spriteRect, alpha);
 }
 
 uint16_t Image::getSpriteX(uint16_t index) {

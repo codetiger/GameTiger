@@ -28,7 +28,6 @@
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
-#include "../src/engine/tilemap.cpp"
 // With the memory of the simulator, as the pointers of a computer are larger
 #define SIMULATOR
 #include "../src/screens/pythongames.cpp"
@@ -543,8 +542,8 @@ static void testList(const std::string &examples) {
         }
         show(screen, "list-nocard");
         press(screen, KEY_A);
-        CHECK(openedScreen == TETRISSCREEN && openedOption == 3);
-        CHECK(testSettings.lastGame == TETRISSCREEN && testSettings.lastOption == 3);
+        CHECK(openedScreen == MINESWEEPERSCREEN && openedOption == 3);
+        CHECK(testSettings.lastGame == MINESWEEPERSCREEN && testSettings.lastOption == 3);
         press(screen, KEY_B);
         CHECK(openedScreen == PYTHONSCREEN);
     }

@@ -67,7 +67,7 @@ const ScreenInfo screenRegistry[] = {
     {NESSCREEN, "NES", "", 11, NULL, 0, {}},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, createNothing, 0, {}},
     {ABOUTSCREEN, "About", "Who made this", 8, createNothing, 0, {}},
-    {SNAKESCREEN, "Snake", "", 0, createNothing, 0, {}},
+    {GARDENSNAKESCREEN, "Snake", "", 0, createNothing, 0, {}},
 };
 const uint8_t screenCount = 7, homeScreenCount = 6;
 int8_t findScreen(uint8_t screenId) {
@@ -217,10 +217,10 @@ static void testMenu(const char *folder) {
     testSettings.lastGame = NESSCREEN;
     press({KEY_START});
     CHECK(openedScreen == -1);
-    testSettings.lastGame = SNAKESCREEN;
+    testSettings.lastGame = GARDENSNAKESCREEN;
     testSettings.lastOption = 2;
     press({KEY_UP, KEY_START});
-    CHECK(openedScreen == SNAKESCREEN && openedOption == 2);
+    CHECK(openedScreen == GARDENSNAKESCREEN && openedOption == 2);
     save("home");
     CHECK(MenuScreen(onOpen, onHighScore, 4).selected == 4 && MenuScreen(onOpen, onHighScore, 6).selected == 0);
 }

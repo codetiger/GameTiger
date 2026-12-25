@@ -23,7 +23,6 @@ static_assert(PICTURE_PIXELS % 3 == 0 && PICTURE_PIXELS % 2 == 0);
 
 class FrameBuffer {
 private:
-    uint dmaCopyChannel;
     uint dmaFillChannel;
     Color fillColor;
 
@@ -51,7 +50,6 @@ private:
         if(y >= this->freeRows)
             this->waitForSend(y);
     }
-    void copyRow(Color *dest, const Color *src, uint32_t count);
     void fillRow(Color *dest, uint32_t count);
 
 public:
@@ -95,7 +93,6 @@ public:
     
     void clear(Color c);
     void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255);
-    void drawBitmapRow(Vec2 pos, int width, const Color *c);
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255);
     void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255);
     void vLine(Vec2 pos, int height, const Color &c, uint8_t alpha = 255);

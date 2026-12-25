@@ -14,7 +14,7 @@ target_include_directories(python PRIVATE ${FIRMWARE}/src/python ${FIRMWARE}/thi
 target_compile_options(python PRIVATE -w)
 
 add_executable(simulator main.cpp ${FIRMWARE}/src/screens/pythonscreen.cpp)
-foreach(name assets effects font framebuffer game image sound text theme tilemap)
+foreach(name assets effects font framebuffer game image sound text theme)
     target_sources(simulator PRIVATE ${FIRMWARE}/src/engine/${name}.cpp)
 endforeach()
 target_compile_definitions(simulator PRIVATE SIMULATOR)

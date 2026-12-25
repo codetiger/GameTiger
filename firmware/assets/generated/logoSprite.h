@@ -1,6 +1,5 @@
 #pragma once
 
-const bool logoSpritehasIndexedColors = true;
 const uint16_t logoSpriteWidth = 128;
 const uint16_t logoSpriteHeight = 128;
 const uint16_t logoSpriteColorCount = 96;

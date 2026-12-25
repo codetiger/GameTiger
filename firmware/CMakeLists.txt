@@ -34,7 +34,7 @@ if(GIT_FOUND)
     endif()
 endif()
 
-# New games are found without listing them here
+# New screens are found without listing them here
 file(GLOB SCREEN_SOURCES CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/src/screens/*.cpp)
 
 add_executable(${PROJECT_NAME} 
@@ -63,8 +63,6 @@ add_executable(${PROJECT_NAME}
     src/drivers/sdbus.cpp
     src/drivers/sdcard.cpp
     src/drivers/usbstorage.cpp
-    src/engine/tilemap.cpp
-    src/engine/level.cpp
     ${SCREEN_SOURCES}
     src/python/modgametiger.c
     src/python/pyrunner.c

@@ -9,6 +9,7 @@
 #include "engine/effects.h"
 #include "engine/game.h"
 #include "engine/gamesave.h"
+#include "engine/random.h"
 #include "engine/storage.h"
 #include "engine/theme.h"
 #include "python/pygame.h"

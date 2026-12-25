@@ -164,7 +164,6 @@ public:
 
     void clear(Color c);
     void setPixel(Vec2 pos, const Color &c, uint8_t alpha = 255);
-    void drawBitmapRow(Vec2 pos, int width, const Color *c);
     void fillRect(Rect2 rect, const Color &c, uint8_t alpha = 255);
     void hLine(Vec2 pos, int width, const Color &c, uint8_t alpha = 255);
     void vLine(Vec2 pos, int height, const Color &c, uint8_t alpha = 255);

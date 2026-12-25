@@ -24,7 +24,6 @@
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
-#include "../src/engine/tilemap.cpp"
 #include "../src/screens/gameboygames.cpp"
 #include "../src/screens/gameboyscreen.cpp"
 #include "../src/screens/romlistscreen.cpp"
@@ -334,7 +333,7 @@ public:
     std::string savePath;
 
     OtherGame(ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *rom, const char *savePath)
-        : CardGame(SNAKESCREEN, rcb, hscb, option), rom(rom), savePath(savePath) {}
+        : CardGame(NESSCREEN, rcb, hscb, option), rom(rom), savePath(savePath) {}
     bool finishSave() override { return true; }
     void update(uint16_t) override {}
     void draw(Display *) override {}
@@ -358,7 +357,7 @@ static CardGame *createOther(ReturnCallback rcb, HighScoreCallback hscb, uint8_t
 static const char *const otherFolders[] = {"/roms", NULL};
 static const char *const otherExtensions[] = {".xyz", NULL};
 static const RomFormat otherFormat = {otherFolders, otherExtensions, ".xyz.sav", checkOther, NULL};
-static const CardGameKind otherGames = {SNAKESCREEN, "Others", false, &otherFormat, "No other games", "This is something else", createOther};
+static const CardGameKind otherGames = {NESSCREEN, "Others", false, &otherFormat, "No other games", "This is something else", createOther};
 
 static void testOtherKind() {
     formatCard();
@@ -385,7 +384,7 @@ static void testOtherKind() {
     // Each list only has its own kind
     exits = 0;
     RomListScreen games(gameBoyGames, onReturn, NULL, 0, 1), others(otherGames, onReturn, NULL, 0, 1);
-    CHECK(games.count == 1 && others.count == 13 && games.screenId == GAMEBOYSCREEN && others.screenId == SNAKESCREEN);
+    CHECK(games.count == 1 && others.count == 13 && games.screenId == GAMEBOYSCREEN && others.screenId == NESSCREEN);
 
     const char *problems[][2] = {{"Wrong", "This is something else"}, {"Empty", "This is something else"}, {"Large", "This game is too large"}};
     for (auto &problem : problems) {

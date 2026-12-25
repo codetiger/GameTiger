@@ -6,7 +6,7 @@ Games in Python run from the microSD card. You need a computer with a text edito
 2. In the menu, choose *Python*, and then the game. The list also has the games that are built into the console.
 3. Change the file, eject the drive, and start the game again.
 
-Most of the built-in games are written in Python as well: [`2048.py`](../python/2048.py), [`blocks.py`](../python/blocks.py), [`garden_snake.py`](../python/garden_snake.py), [`minesweeper.py`](../python/minesweeper.py) and [`tic_tac_toe.py`](../python/tic_tac_toe.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
+The built-in games are good examples to learn from: [`2048.py`](../python/2048.py), [`blocks.py`](../python/blocks.py), [`garden_snake.py`](../python/garden_snake.py), [`minesweeper.py`](../python/minesweeper.py) and [`tic_tac_toe.py`](../python/tic_tac_toe.py). They show how to move things smoothly, use effects, and draw images with a few lines of code. Copy one of them to the card to change it: a file with the same name replaces the built-in game in the list, until you delete or rename it.
 
 If a script has an error, the console shows its line and the reason.
 
@@ -100,7 +100,7 @@ The keys are `KEY_UP`, `KEY_DOWN`, `KEY_LEFT`, `KEY_RIGHT`, `KEY_A` and `KEY_B`.
 | `self.game_over()` | Ends the round. Takes a text of up to 31 letters and a sound, if you like |
 | `self.game_won()` | Ends the round with "You won", or your own text |
 | `self.pause()`, `self.is_playing()` | Pauses the game, and tells whether it is neither paused nor over |
-| `self.set_music(melody, bass)` | In `on_start`: plays music during the round, see [Sound](game_api.md#sound). The bass is optional |
+| `self.set_music(melody, bass)` | In `on_start`: plays music during the round, see [Sounds and music](#sounds-music-and-random-numbers). The bass is optional |
 
 ## Drawing
 
@@ -212,9 +212,17 @@ def stage_done(self):
 
 Save when something important happens, and not all the time: each time the card is written, the game stops for a moment. The console writes at most once per second, and always when the player leaves. Up to 2047 letters fit, counted as `repr(data)` shows them. The high score is saved without any of this.
 
-## Sounds and random numbers
+## Sounds, music and random numbers
 
 `play_sound(SOUND_PICKUP)` plays one of `SOUND_CLICK`, `SOUND_SELECT`, `SOUND_MOVE`, `SOUND_DROP`, `SOUND_PICKUP`, `SOUND_BONUS`, `SOUND_JUMP`, `SOUND_HIT`, `SOUND_EXPLOSION`, `SOUND_WIN` and `SOUND_LOSE`.
+
+Music is written as text in the RTTTL format, once used for ringtones. The bass is optional, and should be as long as the melody:
+
+```python
+self.set_music("Name:d=8,o=5,b=140:c,e,g,4c6,p,4g", "Name:d=4,o=3,b=140:c,g,c,8g")
+```
+
+`d` is the usual note length, `o` the octave and `b` the beats per minute. `4c6` is a quarter note C in octave 6, `f#` is a sharp, `p` is a pause, and a dot makes a note half as long again.
 
 `random_int(6)` returns 0 to 5.
 

@@ -345,10 +345,6 @@ void Display::setPixel(Vec2 pos, const Color &c, uint8_t alpha) {
     this->frameBuffer->setPixel(pos, c, alpha);
 }
 
-void Display::drawBitmapRow(Vec2 pos, int width, const Color *c) {
-    this->frameBuffer->drawBitmapRow(pos, width, c);
-}
-
 void Display::fillRect(Rect2 rect, const Color &c, uint8_t alpha) {
     this->frameBuffer->fillRect(rect, c, alpha);
 }

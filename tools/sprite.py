@@ -17,13 +17,11 @@ class Sprite:
     tiles = []
     packer = None
     animSeq = {}
-    hasIndexedColor = True
 
-    def __init__(self, indexed):
+    def __init__(self):
         self.tiles = []
         self.packer = newPacker(rotation=False)
         self.animSeq = {}
-        self.hasIndexedColor = indexed
 
     def areImagesSame(self, img1, img2):
         equal_size = img1.height == img2.height and img1.width == img2.width
@@ -45,8 +43,6 @@ class Sprite:
         return None
 
     def addImage(self, img):
-        if(not self.hasIndexedColor):
-            img = img.crop(img.getbbox())
         index = self.imageExists(img)
         if(index == None):
             index = len(self.tiles)
@@ -83,37 +79,22 @@ class Sprite:
         spriteImg = spriteImg.convert('RGBA')
 
         palette = []
-        pixelStr = ""
-        paletteStr = ""
-        alphaStr = ""
-
-        if(self.hasIndexedColor):
-            alphaStr = "const uint8_t " + filename + "PaletteAlphas[] = {\n"
-            pixelStr = "const uint8_t " + filename + "PixelData[] = {\n"
-            paletteStr = "const Color " + filename + "PaletteColors[] = {\n"
-        else:
-            pixelStr = "const uint16_t " + filename + "PixelData[] = {\n"
+        alphaStr = "const uint8_t " + filename + "PaletteAlphas[] = {\n"
+        pixelStr = "const uint8_t " + filename + "PixelData[] = {\n"
+        paletteStr = "const Color " + filename + "PaletteColors[] = {\n"
 
         pix = spriteImg.load()
         for i in range(height):
             for j in range(width):
-                if(self.hasIndexedColor):
-                    if pix[j,i] not in palette:
-                        palette.append(pix[j,i])
-                        paletteStr += "\tColor(" + hex(pix[j,i][0]) + ", " + hex(pix[j,i][1]) + ", " + hex(pix[j,i][2]) + "),\n"
-                        alphaStr += "\t" + hex(pix[j,i][3]) + ",\n"
-                    pixelStr += " " + hex(palette.index(pix[j,i])) + ","
-                else:
-                    R5 = (pix[j,i][2] >> 3) << 11
-                    G6 = (pix[j,i][1] >> 2) << 5
-                    B5 = (pix[j,i][0] >> 3)
-                    RGB565 = R5 | G6 | B5
-                    pixelStr += " " + str(RGB565) + ","
+                if pix[j,i] not in palette:
+                    palette.append(pix[j,i])
+                    paletteStr += "\tColor(" + hex(pix[j,i][0]) + ", " + hex(pix[j,i][1]) + ", " + hex(pix[j,i][2]) + "),\n"
+                    alphaStr += "\t" + hex(pix[j,i][3]) + ",\n"
+                pixelStr += " " + hex(palette.index(pix[j,i])) + ","
             pixelStr += "\n"
 
-        if(self.hasIndexedColor):
-            paletteStr += "};\n"
-            alphaStr += "};\n"
+        paletteStr += "};\n"
+        alphaStr += "};\n"
         pixelStr += "};\n"
         color_count = len(palette)
         if(color_count > 256):
@@ -122,13 +103,11 @@ class Sprite:
         print ("Image Width:%d Height:%d Color Count:%d" % (width, height, color_count))
         file = open(OUTPUT_DIR / (filename + ".h"), "w")
         file.write("#pragma once\n\n")
-        file.write("const bool " + filename + "hasIndexedColors = " + ("true" if self.hasIndexedColor else "false") + ";\n")
         file.write("const uint16_t " + filename + "Width = " + str(width) + ";\n")
         file.write("const uint16_t " + filename + "Height = " + str(height) + ";\n")
-        if(self.hasIndexedColor):
-            file.write("const uint16_t " + filename + "ColorCount = " + str(color_count) + ";\n")
-            file.write(paletteStr)
-            file.write(alphaStr)
+        file.write("const uint16_t " + filename + "ColorCount = " + str(color_count) + ";\n")
+        file.write(paletteStr)
+        file.write(alphaStr)
         file.write("\n")
         file.write(pixelStr)
         file.write("\nconst uint16_t " + filename + "SpriteData[] = {\n")
@@ -142,8 +121,8 @@ class Sprite:
         file.close()
 
 
-def processSprite(imageList, image_name, image_width, image_height, hasIndexedColor, scaledSize=None):
-    sprite = Sprite(hasIndexedColor)
+def processSprite(imageList, image_name, image_width, image_height, scaledSize=None):
+    sprite = Sprite()
     for props in imageList:
         filename, name, origTileWidth, origTileHeight, colorCount, cropLeft, cropRight, cropTop, cropBottom = props
         img = Image.open(SPRITE_DIR / filename).convert('RGBA')
@@ -168,50 +147,6 @@ def processSprite(imageList, image_name, image_width, image_height, hasIndexedCo
     sprite.save(image_width, image_height, image_name)
     sprite = None
 
-allGameAlphaSpriteList = [
-    ("ninjafrog/fruits/Apple.png", "AppleAnimSeq", 32, 32, 10, 8, 8, 5, 9),
-    ("ninjafrog/fruits/Bananas.png", "BananasAnimSeq", 32, 32, 12, 7, 7, 5, 8),
-    ("ninjafrog/fruits/Cherries.png", "CherriesAnimSeq", 32, 32, 8, 7, 7, 7, 7),
-    ("ninjafrog/fruits/Kiwi.png", "KiwiAnimSeq", 32, 32, 12, 8, 8, 8, 8),
-    ("ninjafrog/fruits/Melon.png", "MelonAnimSeq", 32, 32, 12, 5, 5, 8, 8),
-    ("ninjafrog/fruits/Orange.png", "OrangeAnimSeq", 32, 32, 14, 8, 4, 8, 8),
-    ("ninjafrog/fruits/Pineapple.png", "PineappleAnimSeq", 32, 32, 9, 9, 9, 6, 5),
-    ("ninjafrog/fruits/Strawberry.png", "StrawberryAnimSeq", 32, 32, 14, 9, 9, 8, 8),
-    ("ninjafrog/fruits/Collected.png", "CollectedAnimSeq", 32, 32, 6, 5, 5, 5, 5),
-    ("ninjafrog/enemies/mushroomHit.png", "mushroomHitAnimSeq", 32, 32, 9, 2, 2, 11, 0),
-    ("ninjafrog/enemies/mushroomIdle.png", "mushroomIdleAnimSeq", 32, 32, 9, 2, 2, 11, 0),
-    ("ninjafrog/enemies/mushroomRun.png", "mushroomRunAnimSeq", 32, 32, 12, 2, 2, 11, 0),
-    ("ninjafrog/enemies/bunnyHit.png", "bunnyHitAnimSeq", 34, 44, 10, 0, 0, 0, 0),
-    ("ninjafrog/enemies/bunnyIdle.png", "bunnyIdleAnimSeq", 34, 44, 10, 0, 0, 0, 0),
-    ("ninjafrog/enemies/bunnyRun.png", "bunnyRunAnimSeq", 34, 44, 10, 0, 0, 0, 0),
-    ("ninjafrog/enemies/chickenHit.png", "chickenHitAnimSeq", 32, 34, 40, 0, 0, 0, 0),
-    ("ninjafrog/enemies/chickenIdle.png", "chickenIdleAnimSeq", 32, 34, 51, 0, 0, 0, 0),
-    ("ninjafrog/enemies/chickenRun.png", "chickenRunAnimSeq", 32, 34, 41, 0, 0, 0, 0),
-    ("ninjafrog/enemies/rinoHit.png", "rinoHitAnimSeq", 52, 34, 10, 0, 0, 4, 0),
-    ("ninjafrog/enemies/rinoIdle.png", "rinoIdleAnimSeq", 52, 34, 10, 0, 0, 4, 0),
-    ("ninjafrog/enemies/rinoRun.png", "rinoRunAnimSeq", 52, 34, 10, 0, 0, 4, 0),
-    ("ninjafrog/hero/doublejump.png", "heroDoubleJumpAnimSeq", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/jump.png", "heroDoubleJumpAnimSeq", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/jump.png", "heroJumpFrame", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/fall.png", "heroFallFrame", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/hit.png", "heroHitAnimSeq", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/idle.png", "heroIdleAnimSeq", 32, 32, 12, 0, 0, 0, 0),
-    ("ninjafrog/hero/run.png", "heroRunAnimSeq", 32, 32, 12, 0, 0, 0, 0),
-]
-
-allGameSpriteList = [
-    ("ninjafrog/background/Blue.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Brown.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Gray.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Green.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Pink.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Purple.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/background/Yellow.png", "bgFrames", 64, 64, 2, 0, 0, 0, 0),
-    ("ninjafrog/terrain/terrain.png", "terrainFrames", 16, 16, 48, 0, 0, 0, 0),
-    ("sweeper.png", "sweeperFrames", 16, 16, 32, 0, 0, 0, 0),
-    ("tttblocks.png", "tttBlockFrames", 60, 60, 32, 0, 0, 0, 0),
-]
-
 logoSpriteList = [
     ("menu/tiger.png", "tigerFrame", 128, 128, 96, 0, 0, 0, 0),
 ]
@@ -231,12 +166,10 @@ menuSpriteList = [
     ("menu/nes.png", "menuItemFrames", 96, 96, 20, 0, 0, 0, 0),
 ]
 
-# name: (images, sheet width, sheet height, has indexed colors, size to scale the images to)
+# name: (images, sheet width, sheet height, size to scale the images to)
 SHEETS = {
-    "allGameAlphaSprite": (allGameAlphaSpriteList, 380, 380, True, None),
-    "allGameSprite": (allGameSpriteList, 330, 256, False, None),
-    "logoSprite": (logoSpriteList, 128, 128, True, None),
-    "menuSprite": (menuSpriteList, 192, 144, True, 48),
+    "logoSprite": (logoSpriteList, 128, 128, None),
+    "menuSprite": (menuSpriteList, 192, 144, 48),
 }
 
 
@@ -249,8 +182,8 @@ def main():
         if name not in SHEETS:
             parser.error("unknown sheet: " + name)
     for name in names:
-        images, width, height, indexed, scaledSize = SHEETS[name]
-        processSprite(images, name, width, height, indexed, scaledSize)
+        images, width, height, scaledSize = SHEETS[name]
+        processSprite(images, name, width, height, scaledSize)
 
 
 if __name__ == "__main__":

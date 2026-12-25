@@ -32,7 +32,7 @@ void MenuScreen::draw(Display *display) {
         const int x = left + i % COLUMNS * (TILE_WIDTH + GAP), y = CONTENT_TOP + i / COLUMNS * (TILE_HEIGHT + GAP);
         const int middle = x + TILE_WIDTH / 2;
         drawPanel(display, Rect2(x, y, TILE_WIDTH, TILE_HEIGHT), 9, i == this->selected);
-        menuSprite.drawSprite(display, menuItemFrames[info.icon], Vec2(middle - 24, y + 5), (uint8_t)(isMissing ? 90 : 255));
+        menuSprite.drawSprite(display, menuItemFrames[info.icon], Vec2(middle - 24, y + 5), isMissing ? 90 : 255);
         drawText(display, normalFont, info.name, middle, y + 51, isMissing ? THEME_DIM : THEME_TEXT, Align::CENTER);
         drawText(display, smallFont, isMissing ? "Coming soon" : info.text, middle, y + 70, THEME_DIM, Align::CENTER);
     }

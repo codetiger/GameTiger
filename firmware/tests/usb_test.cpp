@@ -22,7 +22,6 @@
 #include "../src/engine/sound.cpp"
 #include "../src/engine/text.cpp"
 #include "../src/engine/theme.cpp"
-#include "../src/engine/tilemap.cpp"
 #include "../src/screens/settingsscreen.cpp"
 #include "../src/screens/usbscreen.cpp"
 #undef private

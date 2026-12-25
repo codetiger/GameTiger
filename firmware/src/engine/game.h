@@ -3,17 +3,14 @@
 
 #include <stdint.h>
 
-// Everything a game needs, so that games only have to include this file
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
 #include "engine/common.h"
-#include "engine/grid.h"
-#include "engine/random.h"
 #include "engine/screen.h"
 #include "engine/sound.h"
 #include "engine/text.h"
 
-// Passed on to the Game constructor. Games do not need to look inside.
+// Passed on to the Game constructor
 struct GameSetup {
     ScreenEnum id;
     ReturnCallback returnCallBack;
@@ -22,9 +19,8 @@ struct GameSetup {
     uint8_t option;
 };
 
-// Base class of all games. It takes care of starting, pausing, restarting and
+// Base class of the games in Python, see PythonScreen. It takes care of starting, pausing, restarting and
 // leaving a game, of the high score, and of the texts and keys for all of this.
-// See docs/game_api.md.
 class Game : public Screen {
 private:
     enum class State { READY, PLAYING, PAUSED, OVER };
