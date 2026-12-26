@@ -47,6 +47,7 @@ wifipass.h
 *.kicad_sch-bak
 *.sch-bak
 *-backups/
+.history/
 *.kicad_prl
 _autosave-*
 *-save.pro
@@ -57,6 +58,9 @@ fp-info-cache
 *.ses
 *.000
 hardware/pcb/gametiger/production/
+hardware/pcb/gametiger-v4/*.pdf
+hardware/pcb/gametiger-v4/*.step
+hardware/pcb/gametiger-v4/*.glb
 
 # Saves of the simulator
 python/*.sav
@@ -68,3 +72,6 @@ python/*.game
 tools/emulator/bootrom.ts
 tools/emulator/node_modules/
 tools/emulator/out/
+
+# Local planning and reference documents
+/reference/

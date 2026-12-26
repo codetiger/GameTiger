@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "GameTigerV4")(type "KiCad")(uri "${KIPRJMOD}/GameTigerV4.pretty")(options "")(descr "Footprints of GameTiger V4"))
+)
