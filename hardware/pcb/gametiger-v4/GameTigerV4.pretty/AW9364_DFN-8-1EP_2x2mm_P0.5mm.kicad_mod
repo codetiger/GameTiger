@@ -1,0 +1,198 @@
+(footprint "AW9364_DFN-8-1EP_2x2mm_P0.5mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Awinic AW9364DNR, DFN-8 2x2 mm, land pattern of the datasheet V2.3")
+	(tags "DFN LED driver")
+	(property "Reference" "REF**"
+		(at 0 -2.3 0)
+		(layer "F.SilkS")
+		(uuid "f67f49fe-990d-4f95-b5d5-1c1dd3fac8d6")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "AW9364_DFN-8-1EP_2x2mm_P0.5mm"
+		(at 0 2.3 0)
+		(layer "F.Fab")
+		(uuid "37453560-1f96-40f8-9dae-1b6af85ddc51")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(pad "1" smd rect
+		(at -0.95 -0.75)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "34c26764-9597-4254-a6a9-ba4f41e6ee2e")
+	)
+	(pad "5" smd rect
+		(at 0.95 0.75)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "0cd81ce3-b98a-4d50-a0fc-9d66848dd24e")
+	)
+	(pad "2" smd rect
+		(at -0.95 -0.25)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ba88b2e2-3b3b-4f91-81da-b1b8d3a0b21b")
+	)
+	(pad "6" smd rect
+		(at 0.95 0.25)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "99522eb8-d77e-49f5-a479-8df8a069aafd")
+	)
+	(pad "3" smd rect
+		(at -0.95 0.25)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "7fe05983-9d25-4e7b-a5bd-1248c658bc1a")
+	)
+	(pad "7" smd rect
+		(at 0.95 -0.25)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "03dbfe31-12c5-4810-8df1-721606f5ce45")
+	)
+	(pad "4" smd rect
+		(at -0.95 0.75)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "ff1cc717-62f9-4cc4-b862-d8094a9251c6")
+	)
+	(pad "8" smd rect
+		(at 0.95 -0.75)
+		(size 0.5 0.24)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3846a3c0-a777-4971-9db3-19a03029618d")
+	)
+	(pad "9" smd rect
+		(at 0 0)
+		(size 0.6 1.2)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "5ed0e47c-3a92-4f7e-95c1-1c7457db4776")
+	)
+	(fp_line
+		(start -1 -1.15)
+		(end 1 -1.15)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "ee3d0dee-44c3-48f2-b66a-12a3dcf13b9a")
+	)
+	(fp_line
+		(start -1 1.15)
+		(end 1 1.15)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "94e026a4-e303-4a21-b1f5-f8e64c08ebfb")
+	)
+	(fp_circle
+		(center -1.55 -0.75)
+		(end -1.45 -0.75)
+		(stroke
+			(width 0.15)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "5f640ec7-5ffb-4098-a191-7cc220fd04c4")
+	)
+	(fp_line
+		(start -1 -1)
+		(end 1 -1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "fc42de28-9203-447c-a980-3c9124db6617")
+	)
+	(fp_line
+		(start 1 -1)
+		(end 1 1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "051517a7-96b5-4a2b-bc0b-76732f7687af")
+	)
+	(fp_line
+		(start 1 1)
+		(end -1 1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "be3e161f-c2d2-4452-90c4-62102bbc29db")
+	)
+	(fp_line
+		(start -1 1)
+		(end -1 -1)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(layer "F.Fab")
+		(uuid "85cab21a-bacd-446e-b9d4-c83f7c1f0c83")
+	)
+	(fp_line
+		(start -1.45 -1.35)
+		(end 1.45 -1.35)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "422133d0-be0f-4c75-b7aa-9854a8481088")
+	)
+	(fp_line
+		(start 1.45 -1.35)
+		(end 1.45 1.35)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "05f779c7-166d-404e-b723-cd46eb99f877")
+	)
+	(fp_line
+		(start 1.45 1.35)
+		(end -1.45 1.35)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "88b12d37-3adc-4940-9c10-fc026fddc945")
+	)
+	(fp_line
+		(start -1.45 1.35)
+		(end -1.45 -1.35)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(layer "F.CrtYd")
+		(uuid "7faf3b13-af43-4d77-9d84-fa593a7f2b3e")
+	)
+	(embedded_fonts no)
+)

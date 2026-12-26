@@ -3285,7 +3285,250 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "GameTigerV4:503398-1892"
+		(symbol "GameTigerV4:AW9364"
+			(pin_names
+				(offset 1.016)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at -7.62 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "AW9364"
+				(at 7.62 8.89 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify right)
+				)
+			)
+			(property "Footprint" "GameTigerV4:AW9364_DFN-8-1EP_2x2mm_P0.5mm"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" "https://www.lcsc.com/product-detail/C401007.html"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "LED driver, 4 channels of 20 mA, 16 brightness steps set by pulses on EN"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "AW9364_0_1"
+				(rectangle
+					(start -7.62 7.62)
+					(end 7.62 -7.62)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+			)
+			(symbol "AW9364_1_1"
+				(pin passive line
+					(at 10.16 5.08 180)
+					(length 2.54)
+					(name "LED1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "8"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 10.16 2.54 180)
+					(length 2.54)
+					(name "LED2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "7"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 10.16 0 180)
+					(length 2.54)
+					(name "LED3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 10.16 -2.54 180)
+					(length 2.54)
+					(name "LED4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -10.16 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "9"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -10.16 0 0)
+					(length 2.54)
+					(name "EN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin power_in line
+					(at -10.16 5.08 0)
+					(length 2.54)
+					(name "VIN"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "GameTigerV4:SH-TF-01A"
 			(pin_names
 				(offset 1.016)
 			)
@@ -3305,7 +3548,7 @@
 					(justify left bottom)
 				)
 			)
-			(property "Value" "503398-1892"
+			(property "Value" "SH-TF-01A"
 				(at -12.704 -17.7856 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3316,7 +3559,7 @@
 					(justify left top)
 				)
 			)
-			(property "Footprint" "GameTigerV4:MOLEX_503398-1892"
+			(property "Footprint" "GameTigerV4:MicroSD_SHOUHAN_SH-TF-01A"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3328,7 +3571,7 @@
 					(justify bottom)
 				)
 			)
-			(property "Datasheet" ""
+			(property "Datasheet" "https://www.lcsc.com/product-detail/C22383473.html"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3339,7 +3582,7 @@
 					)
 				)
 			)
-			(property "Description" ""
+			(property "Description" "microSD card holder, push-push, with card switch"
 				(at 0 0 0)
 				(show_name no)
 				(do_not_autoplace no)
@@ -3350,43 +3593,7 @@
 					)
 				)
 			)
-			(property "PARTREV" "0"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify bottom)
-				)
-			)
-			(property "MANUFACTURER" "molex"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify bottom)
-				)
-			)
-			(property "STANDARD" "MANUFACTURER RECOMMENDATIONS"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify bottom)
-				)
-			)
-			(symbol "503398-1892_0_0"
+			(symbol "SH-TF-01A_0_0"
 				(rectangle
 					(start -12.7 -17.78)
 					(end 12.7 15.24)
@@ -3542,24 +3749,6 @@
 						)
 					)
 				)
-				(pin power_in line
-					(at 17.78 -15.24 180)
-					(length 5.08)
-					(name "VSS"
-						(effects
-							(font
-								(size 1.016 1.016)
-							)
-						)
-					)
-					(number "9"
-						(effects
-							(font
-								(size 1.016 1.016)
-							)
-						)
-					)
-				)
 				(pin passive line
 					(at 17.78 -7.62 180)
 					(length 5.08)
@@ -3570,7 +3759,7 @@
 							)
 						)
 					)
-					(number "10"
+					(number "9"
 						(effects
 							(font
 								(size 1.016 1.016)
@@ -4071,231 +4260,6 @@
 			)
 			(embedded_fonts no)
 		)
-		(symbol "GameTigerV4:CAT4104"
-			(pin_names
-				(offset 1.016)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "U"
-				(at -7.62 8.89 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "CAT4104"
-				(at 7.62 8.89 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify right)
-				)
-			)
-			(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/cat4104-d.pdf"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Constant-current LED driver, 4 channels"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "CAT4104_0_1"
-				(rectangle
-					(start -7.62 7.62)
-					(end 7.62 -7.62)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(symbol "CAT4104_1_1"
-				(pin passive line
-					(at 10.16 5.08 180)
-					(length 2.54)
-					(name "LED1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 10.16 2.54 180)
-					(length 2.54)
-					(name "LED2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 10.16 0 180)
-					(length 2.54)
-					(name "LED3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 10.16 -2.54 180)
-					(length 2.54)
-					(name "LED4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at 0 -10.16 90)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -10.16 0 0)
-					(length 2.54)
-					(name "EN/PWM"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at -10.16 5.08 0)
-					(length 2.54)
-					(name "VIN"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at -10.16 -5.08 0)
-					(length 2.54)
-					(name "RSET"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
 		(symbol "GameTigerV4:HeadphoneJack_TRRS"
 			(pin_names
 				(offset 1.016)
@@ -4437,249 +4401,6 @@
 						)
 					)
 					(number "T"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-			)
-			(embedded_fonts no)
-		)
-		(symbol "GameTigerV4:MAX17048"
-			(pin_names
-				(offset 1.016)
-			)
-			(exclude_from_sim no)
-			(in_bom yes)
-			(on_board yes)
-			(in_pos_files yes)
-			(duplicate_pin_numbers_are_jumpers no)
-			(property "Reference" "U"
-				(at -10.16 8.89 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify left)
-				)
-			)
-			(property "Value" "MAX17048"
-				(at 10.16 8.89 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-					(justify right)
-				)
-			)
-			(property "Footprint" "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Datasheet" "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17048-MAX17049.pdf"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(property "Description" "Battery gauge for one Li-ion cell, I2C"
-				(at 0 0 0)
-				(show_name no)
-				(do_not_autoplace no)
-				(hide yes)
-				(effects
-					(font
-						(size 1.27 1.27)
-					)
-				)
-			)
-			(symbol "MAX17048_0_1"
-				(rectangle
-					(start -10.16 7.62)
-					(end 10.16 -7.62)
-					(stroke
-						(width 0.254)
-						(type default)
-					)
-					(fill
-						(type background)
-					)
-				)
-			)
-			(symbol "MAX17048_1_1"
-				(pin passive line
-					(at 12.7 -5.08 180)
-					(length 2.54)
-					(name "CTG"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "1"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 12.7 2.54 180)
-					(length 2.54)
-					(name "CELL"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "2"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at 12.7 5.08 180)
-					(length 2.54)
-					(name "VDD"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "3"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin power_in line
-					(at 0 -10.16 90)
-					(length 2.54)
-					(name "GND"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "4"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin open_collector line
-					(at -12.7 -2.54 0)
-					(length 2.54)
-					(name "~{ALRT}"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "5"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -12.7 -5.08 0)
-					(length 2.54)
-					(name "QSTRT"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "6"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin input line
-					(at -12.7 2.54 0)
-					(length 2.54)
-					(name "SCL"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "7"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin bidirectional line
-					(at -12.7 5.08 0)
-					(length 2.54)
-					(name "SDA"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "8"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-				)
-				(pin passive line
-					(at 2.54 -10.16 90)
-					(length 2.54)
-					(name "EP"
-						(effects
-							(font
-								(size 1.27 1.27)
-							)
-						)
-					)
-					(number "9"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -10563,7 +10284,7 @@
 		)
 		(uuid "2313cc0a-3f2e-52ec-b329-6d19ff3f2345")
 	)
-	(text "GPIO5, 7, 8, 9 and 46 are spare.\nDisplay: SPI0. microSD: SPI1. Sound and expansion: PIO."
+	(text "GPIO5, 7, 8 and 9 are spare.\nDisplay: SPI0. microSD: SPI1. Sound and expansion: PIO."
 		(exclude_from_sim no)
 		(at 20.32 180.34 0)
 		(effects
@@ -10717,7 +10438,7 @@
 		)
 		(uuid "8cd745d4-8fbc-5ea0-82e7-257d418855a6")
 	)
-	(text "4 x 19 mA through the 4 LEDs in parallel (V3-9).\nDim with PWM at 100 Hz to 5 kHz. Off at the start,\nas the driver has its own pull-down."
+	(text "4 x 20 mA through the 4 LEDs in parallel (V3-9).\n16 brightness steps, set by pulses on LCD_BACKLIGHT.\nOff at the start, as the driver has its own pull-down."
 		(exclude_from_sim no)
 		(at 248.92 391.16 0)
 		(effects
@@ -10750,7 +10471,7 @@
 		)
 		(uuid "b176d12c-a0d3-5162-9388-8c02b782260a")
 	)
-	(text "Battery and gauge"
+	(text "Battery"
 		(exclude_from_sim no)
 		(at 226.06 106.172 0)
 		(effects
@@ -10772,7 +10493,7 @@
 		)
 		(uuid "c2fafde2-26e6-50e7-8748-3c177be14651")
 	)
-	(text "STEMMA QT and Qwiic modules, 3.3 V, I2C1 on GPIO10 and 11, apart from the charger and gauge.\nF1 and U11 protect against short circuits and static discharge.\nThe holes J8 stay empty. SPI by PIO, as the display and microSD use both SPI blocks.\nJ8 has no fuse: take care when soldering."
+	(text "STEMMA QT and Qwiic modules, 3.3 V, I2C1 on GPIO10 and 11, apart from the charger.\nF1 and U11 protect against short circuits and static discharge.\nThe holes J8 stay empty. SPI by PIO, as the display and microSD use both SPI blocks.\nJ8 has no fuse: take care when soldering."
 		(exclude_from_sim no)
 		(at 347.98 388.62 0)
 		(effects
@@ -10827,7 +10548,7 @@
 		)
 		(uuid "f3e668d8-70de-52e5-8885-6b8c373fb2aa")
 	)
-	(text "KP503450, 3.7 V, 1000 mAh. Pin 2 is plus, as on V3.\nThe transistor blocks a reversed battery (V3-11), but only\nwhile USB is not connected.\nThe gauge replaces the divider at the ADC (V3-5)."
+	(text "KP503450, 3.7 V, 1000 mAh. Pin 2 is plus, as on V3.\nThe transistor blocks a reversed battery (V3-11), but only\nwhile USB is not connected.\nGPIO46 reads half of SYS. This is the battery voltage\nwhile USB is not connected. The divider is on SYS,\nso it takes no current while the console is off (V3-5)."
 		(exclude_from_sim no)
 		(at 228.6 162.56 0)
 		(effects
@@ -10962,18 +10683,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "24b289c0-d7c2-5fdf-85e5-4cd60108d25c")
-	)
-	(junction
-		(at 355.6 149.86)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "35b8ac19-af4d-54bc-b835-5c0100dea542")
-	)
-	(junction
-		(at 370.84 132.08)
-		(diameter 0)
-		(color 0 0 0 0)
-		(uuid "397aa08c-a4f0-56f7-ae3c-792d92327936")
 	)
 	(junction
 		(at 157.48 353.06)
@@ -11406,10 +11115,6 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "ff4a45b0-1fc5-500d-b79b-8f25c9a948b5")
-	)
-	(no_connect
-		(at 91.44 152.4)
-		(uuid "1b0083a6-c7fc-525c-a42f-c2771f7b2439")
 	)
 	(no_connect
 		(at 264.16 68.58)
@@ -12033,16 +11738,6 @@
 	)
 	(wire
 		(pts
-			(xy 378.46 139.7) (xy 378.46 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "250b68f6-c176-5e43-ae73-e6f2247d4f7c")
-	)
-	(wire
-		(pts
 			(xy 274.32 132.08) (xy 274.32 134.62)
 		)
 		(stroke
@@ -12170,16 +11865,6 @@
 			(type default)
 		)
 		(uuid "2a56298d-c43d-5a23-b64c-06acfed42ab6")
-	)
-	(wire
-		(pts
-			(xy 342.9 132.08) (xy 340.36 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "2ab975ab-d630-51de-bb55-6e9674125dff")
 	)
 	(wire
 		(pts
@@ -12440,26 +12125,6 @@
 			(type default)
 		)
 		(uuid "3f78b550-ca97-5fee-91c7-ca0d2e19bf1d")
-	)
-	(wire
-		(pts
-			(xy 342.9 134.62) (xy 340.36 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4009b33f-9a3e-5ad2-a41e-2d7bbb26552e")
-	)
-	(wire
-		(pts
-			(xy 342.9 142.24) (xy 340.36 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "4015c004-b53f-589d-92a8-8ad78e958a8f")
 	)
 	(wire
 		(pts
@@ -12880,16 +12545,6 @@
 			(type default)
 		)
 		(uuid "54dfbf2d-18c2-5433-ad0f-a5774ab6de2d")
-	)
-	(wire
-		(pts
-			(xy 355.6 149.86) (xy 355.6 152.4)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "54e8b85d-b7ed-52ef-9c55-b51a1b79712b")
 	)
 	(wire
 		(pts
@@ -13553,16 +13208,6 @@
 	)
 	(wire
 		(pts
-			(xy 284.48 347.98) (xy 284.48 350.52)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "7425234c-1824-5935-bbb8-aae98d0b31a9")
-	)
-	(wire
-		(pts
 			(xy 142.24 55.88) (xy 147.32 55.88)
 		)
 		(stroke
@@ -13953,16 +13598,6 @@
 	)
 	(wire
 		(pts
-			(xy 378.46 132.08) (xy 378.46 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "884a2e40-70de-53f6-91b0-b070c2d5ed34")
-	)
-	(wire
-		(pts
 			(xy 266.7 55.88) (xy 264.16 55.88)
 		)
 		(stroke
@@ -14143,16 +13778,6 @@
 	)
 	(wire
 		(pts
-			(xy 370.84 142.24) (xy 370.84 144.78)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9163ee96-6f2c-500b-85c7-86c647be6468")
-	)
-	(wire
-		(pts
 			(xy 358.14 220.98) (xy 381 220.98)
 		)
 		(stroke
@@ -14240,16 +13865,6 @@
 			(type default)
 		)
 		(uuid "96bedbf6-71ce-518a-9a24-42b45b27a716")
-	)
-	(wire
-		(pts
-			(xy 368.3 142.24) (xy 370.84 142.24)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "97cd2d57-cef9-5de5-82d9-8ff074bdaa2a")
 	)
 	(wire
 		(pts
@@ -14373,16 +13988,6 @@
 	)
 	(wire
 		(pts
-			(xy 358.14 149.86) (xy 358.14 147.32)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "9fd6f969-74d7-5b5b-9e82-1cd0a69cc593")
-	)
-	(wire
-		(pts
 			(xy 124.46 266.7) (xy 129.54 266.7)
 		)
 		(stroke
@@ -14410,16 +14015,6 @@
 			(type default)
 		)
 		(uuid "a233c347-0358-5fdc-88e7-5ee9412498c5")
-	)
-	(wire
-		(pts
-			(xy 284.48 337.82) (xy 284.48 342.9)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "a2ad1e0c-3509-566a-a529-df59140f1674")
 	)
 	(wire
 		(pts
@@ -14933,16 +14528,6 @@
 	)
 	(wire
 		(pts
-			(xy 342.9 139.7) (xy 340.36 139.7)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bc77a842-85fe-5633-bf66-bbb822cdb666")
-	)
-	(wire
-		(pts
 			(xy 673.1 86.36) (xy 668.02 86.36)
 		)
 		(stroke
@@ -15083,16 +14668,6 @@
 	)
 	(wire
 		(pts
-			(xy 355.6 147.32) (xy 355.6 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "c5ba884d-63f5-5d70-861d-7e64b74205b6")
-	)
-	(wire
-		(pts
 			(xy 254 129.54) (xy 254 124.46)
 		)
 		(stroke
@@ -15220,16 +14795,6 @@
 			(type default)
 		)
 		(uuid "cdfc9dbe-3424-5d14-8ddb-9450f266ba0e")
-	)
-	(wire
-		(pts
-			(xy 368.3 134.62) (xy 370.84 134.62)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ce91accd-8ed9-5396-ad5c-1f71908ac1b8")
 	)
 	(wire
 		(pts
@@ -15380,16 +14945,6 @@
 			(type default)
 		)
 		(uuid "d641681a-9d72-54d8-8411-6a7822f40161")
-	)
-	(wire
-		(pts
-			(xy 368.3 132.08) (xy 378.46 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d6607ccc-94af-52af-95af-bff056105d28")
 	)
 	(wire
 		(pts
@@ -16023,16 +15578,6 @@
 	)
 	(wire
 		(pts
-			(xy 370.84 134.62) (xy 370.84 132.08)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f807a2ae-11d8-5d75-962e-08edb2fdd577")
-	)
-	(wire
-		(pts
 			(xy 464.82 243.84) (xy 469.9 243.84)
 		)
 		(stroke
@@ -16040,16 +15585,6 @@
 			(type default)
 		)
 		(uuid "f8552075-0e3a-535a-bb2d-8fcd5a533507")
-	)
-	(wire
-		(pts
-			(xy 355.6 149.86) (xy 358.14 149.86)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "f906f177-1557-5940-88bd-c32a366a8327")
 	)
 	(wire
 		(pts
@@ -17875,29 +17410,6 @@
 			)
 		)
 	)
-	(global_label "I2C_SCL"
-		(shape passive)
-		(at 340.36 134.62 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "607ca868-cf92-5d5b-84c9-9583e0e89b81")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 340.36 134.62 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
 	(global_label "I2S_DATA"
 		(shape passive)
 		(at 668.02 93.98 180)
@@ -18227,29 +17739,6 @@
 		(uuid "723d7e1b-c776-5302-b6f2-5c48983d02eb")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 793.75 101.6 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "I2C_SDA"
-		(shape passive)
-		(at 340.36 132.08 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "72f8a9d8-dee5-5bf4-8310-53e6407f464c")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 340.36 132.08 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19360,29 +18849,6 @@
 		(uuid "b1bf7083-29c7-5796-9790-1c365b26d1a7")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 762 60.96 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-	)
-	(global_label "POWER_INT_N"
-		(shape passive)
-		(at 340.36 139.7 180)
-		(fields_autoplaced yes)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right)
-		)
-		(uuid "b2894475-bc07-5f19-a0da-7ee4b5fd6c2d")
-		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 340.36 139.7 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -20637,6 +20103,318 @@
 			)
 		)
 	)
+	(wire
+		(pts
+			(xy 370.84 132.08) (xy 370.84 129.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "171ac209-06f8-4c1c-944d-2b5ae227ab90")
+	)
+	(wire
+		(pts
+			(xy 370.84 137.16) (xy 370.84 142.24)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "09d7b665-4d60-4434-b63d-441cc60175f9")
+	)
+	(wire
+		(pts
+			(xy 370.84 139.7) (xy 355.6 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "95fee60a-39bf-441e-8719-b044c2ad5d58")
+	)
+	(wire
+		(pts
+			(xy 355.6 139.7) (xy 350.52 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aee16e4d-defb-4a17-8017-f09db86449ce")
+	)
+	(junction
+		(at 370.84 139.7)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "4fe664f4-4396-434d-ae96-689d16c0139f")
+	)
+	(junction
+		(at 355.6 139.7)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "95264321-7ecc-4a75-8988-b9a2c352e31c")
+	)
+	(wire
+		(pts
+			(xy 355.6 144.78) (xy 355.6 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "db9ed127-b340-4e76-b43c-8a73666b3be1")
+	)
+	(wire
+		(pts
+			(xy 370.84 147.32) (xy 370.84 149.86)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "069751a1-21a4-4396-a190-1c7370433a61")
+	)
+	(wire
+		(pts
+			(xy 91.44 152.4) (xy 86.36 152.4)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27fff7d0-da3b-4c39-bfe5-1b60690bbbb2")
+	)
+	(global_label "BATTERY_SENSE"
+		(shape passive)
+		(at 350.52 139.7 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "3caba914-c4da-4e97-a8ad-548a659850d9")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 350.52 139.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "BATTERY_SENSE"
+		(shape passive)
+		(at 86.36 152.4 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e91fc623-c8ab-41a3-8c60-cfd172362ed6")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 86.36 152.4 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 370.84 134.62 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "a7fcdda2-3f12-47fc-b387-f886c7b084e7")
+		(property "Reference" "R28"
+			(at 372.618 133.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100K"
+			(at 372.618 135.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 370.84 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 370.84 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 370.84 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 370.84 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "76e7efcc-717f-43ac-a2b1-fe7320fe16cb")
+		)
+		(pin "2"
+			(uuid "4a18190e-8ebc-4cb3-b746-bb7105ae45ce")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "R28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 370.84 144.78 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "5738c64d-6ddc-47dd-8775-38f04755985c")
+		(property "Reference" "R29"
+			(at 372.618 143.88 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100K"
+			(at 372.618 145.88 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 370.84 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 370.84 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 370.84 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 370.84 144.78 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "b088380e-7934-4ccf-9315-ae50f9b328ae")
+		)
+		(pin "2"
+			(uuid "b7f0d314-0544-4fbb-aeeb-0e1580c0072e")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "R29")
+					(unit 1)
+				)
+			)
+		)
+	)
 	(symbol
 		(lib_id "power:+3.3V")
 		(at 30.48 215.9 0)
@@ -20770,6 +20548,17 @@
 			)
 		)
 		(property "Description" "A microcontroller by Raspberry Pi, dual CPU architecture (ARM Cortex-M33 / RISC-V Hazard3), 150MHz, no flash, 520KB SRAM, 12 PIO state machines, VQFN-80"
+			(at 116.84 104.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C42415655"
 			(at 116.84 104.14 0)
 			(hide yes)
 			(show_name no)
@@ -21179,6 +20968,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25905"
+			(at 287.02 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "b67ad85f-a8f0-5515-a10d-442e611a70a0")
 		)
@@ -21250,6 +21050,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 60.96 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 60.96 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -21562,6 +21373,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 523.24 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25792"
 			(at 523.24 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -22221,6 +22043,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25900"
+			(at 340.36 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "5012617d-9d9a-588a-9174-cc143564f7ad")
 		)
@@ -22379,6 +22212,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 91.44 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4aaf393b-49d7-51b8-b0ba-b86e74626d91")
 		)
@@ -22450,6 +22294,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 561.34 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25792"
 			(at 561.34 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -22695,6 +22550,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C44639442"
+			(at 477.52 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "10"
 			(uuid "fe1b803e-5489-5582-bbe0-dcdcbb024ebb")
 		)
@@ -22793,6 +22659,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 266.7 378.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 266.7 378.46 0)
 			(hide yes)
 			(show_name no)
@@ -23423,6 +23300,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25744"
+			(at 375.92 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d9690c7b-dc9c-5bc1-ab51-f0d48c105ef4")
 		)
@@ -23505,6 +23393,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C2687116"
+			(at 436.88 360.68 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -23590,6 +23489,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 510.54 170.18 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C23733"
 			(at 510.54 170.18 0)
 			(hide yes)
 			(show_name no)
@@ -23758,6 +23668,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 142.24 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "92715b6d-0a4a-508a-b186-68a311ac4417")
 		)
@@ -23916,6 +23837,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 111.76 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0f183824-a06f-5da7-b315-41637c4b134f")
 		)
@@ -23987,6 +23919,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 548.64 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25792"
 			(at 548.64 218.44 0)
 			(hide yes)
 			(show_name no)
@@ -24079,6 +24022,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C1017"
+			(at 762 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -24251,87 +24205,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 284.48 345.44 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "2635132c-0385-5937-9d21-fdd406a84e4e")
-		(property "Reference" "R18"
-			(at 286.258 344.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "6.2K"
-			(at 286.258 346.54 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
-			(at 284.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 284.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Resistor, small symbol"
-			(at 284.48 345.44 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "d2c5586f-642f-569e-9d58-abdd7845be83")
-		)
-		(pin "2"
-			(uuid "150a8428-b5f7-51ac-80f0-bc8e29a352d2")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "R18")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "GameTigerV4:SYS")
 		(at 256.54 325.12 0)
 		(unit 1)
@@ -24464,6 +24337,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 358.14 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25900"
 			(at 358.14 167.64 0)
 			(hide yes)
 			(show_name no)
@@ -24635,6 +24519,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 685.8 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d55bb7d3-6187-593b-9d6b-da50a4abb0ed")
 		)
@@ -24728,7 +24623,7 @@
 		)
 	)
 	(symbol
-		(lib_id "GameTigerV4:VBAT")
+		(lib_id "GameTigerV4:SYS")
 		(at 370.84 129.54 0)
 		(unit 1)
 		(body_style 1)
@@ -24749,7 +24644,7 @@
 				)
 			)
 		)
-		(property "Value" "VBAT"
+		(property "Value" "SYS"
 			(at 370.84 125.984 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24781,7 +24676,7 @@
 				)
 			)
 		)
-		(property "Description" "Power symbol, net VBAT"
+		(property "Description" "Power symbol, net SYS"
 			(at 370.84 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -24947,6 +24842,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25792"
+			(at 510.54 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "fec867c8-795c-5784-8c78-ecc3ae4f9577")
 		)
@@ -25018,6 +24924,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 508 71.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C52923"
 			(at 508 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -25186,6 +25103,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 381 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "e3e7236c-c892-53a3-ba46-9dfcaf91f698")
 		)
@@ -25196,108 +25124,6 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "C28")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "GameTigerV4:MAX17048")
-		(at 355.6 137.16 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "309a1d43-a7e7-58d5-844e-553042fab3e9")
-		(property "Reference" "U4"
-			(at 345.44 124.968 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "MAX17048"
-			(at 345.44 126.968 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Package_DFN_QFN:TDFN-8-1EP_2x2mm_P0.5mm_EP0.8x1.2mm"
-			(at 355.6 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX17048-MAX17049.pdf"
-			(at 355.6 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Battery gauge for one Li-ion cell, I2C"
-			(at 355.6 137.16 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "8"
-			(uuid "06eaaa95-a3f6-51a8-98c5-c322d8e431fa")
-		)
-		(pin "7"
-			(uuid "e55ff50d-9755-52bf-b6f4-28d49e361ba4")
-		)
-		(pin "5"
-			(uuid "d83ec566-c34a-5c75-9bce-3df8342cf41c")
-		)
-		(pin "6"
-			(uuid "981f8324-91b8-503d-98fb-197bd7238994")
-		)
-		(pin "3"
-			(uuid "3b9f3b72-189b-557f-a2c9-6c95f935b540")
-		)
-		(pin "2"
-			(uuid "bc3198fb-07ff-5eaa-8578-35b3949b1a13")
-		)
-		(pin "1"
-			(uuid "345ef636-f797-56b6-9672-6d6239ef51b5")
-		)
-		(pin "4"
-			(uuid "3b946043-760f-5290-9c02-9d5b27ae6c71")
-		)
-		(pin "9"
-			(uuid "458c3a38-d973-5c85-8bcd-c54f1ca606cc")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "U4")
 					(unit 1)
 				)
 			)
@@ -25449,6 +25275,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 401.32 358.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "a3ebfaff-9261-51b8-b88c-8153f5238984")
 		)
@@ -25543,83 +25380,6 @@
 		)
 	)
 	(symbol
-		(lib_id "power:GND")
-		(at 284.48 350.52 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "33204b33-68c1-5af1-85cd-5f4dac4f48bb")
-		(property "Reference" "#PWR070"
-			(at 284.48 350.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 284.48 354.33 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 284.48 350.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 284.48 350.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 284.48 350.52 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "92f21776-665a-5557-8bc3-7f4a06562d59")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "#PWR070")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Regulator_Linear:AP2112K-3.3")
 		(at 447.04 129.54 0)
 		(unit 1)
@@ -25675,6 +25435,17 @@
 			)
 		)
 		(property "Description" "600mA low dropout linear regulator, with enable pin, 3.8V-6V input voltage range, 3.3V fixed positive output, SOT-23-5"
+			(at 447.04 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C51118"
 			(at 447.04 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -25842,6 +25613,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 177.8 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 177.8 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -26239,6 +26021,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25100"
+			(at 340.36 83.82 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d549bc8e-a7a8-556a-ad61-1453775018c3")
 		)
@@ -26551,6 +26344,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C23733"
+			(at 548.64 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "72d2cd3a-032e-58ca-8e3b-a359a1641146")
 		)
@@ -26622,6 +26426,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 50.8 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 50.8 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -27032,6 +26847,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C388883"
+			(at 142.24 332.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c0b6a41d-4375-5ff1-b1b5-7da43d555b33")
 		)
@@ -27127,7 +26953,7 @@
 	)
 	(symbol
 		(lib_id "Device:C_Small")
-		(at 378.46 137.16 0)
+		(at 355.6 142.24 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -27137,7 +26963,7 @@
 		(dnp no)
 		(uuid "4559e84f-00bf-5d8b-9aae-fcbc39c27301")
 		(property "Reference" "C4"
-			(at 380.238 136.26 0)
+			(at 357.378 141.34 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -27148,7 +26974,7 @@
 			)
 		)
 		(property "Value" "100nF"
-			(at 380.238 138.26 0)
+			(at 357.378 143.34 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -27159,7 +26985,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 378.46 137.16 0)
+			(at 355.6 142.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27170,7 +26996,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 378.46 137.16 0)
+			(at 355.6 142.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27181,7 +27007,18 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 378.46 137.16 0)
+			(at 355.6 142.24 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 355.6 142.24 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -27339,6 +27176,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 40.64 274.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1548"
 			(at 40.64 274.32 0)
 			(hide yes)
 			(show_name no)
@@ -28152,6 +28000,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C160404"
+			(at 391.16 325.12 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "1995d19a-6980-58ed-9e83-52cfd40da228")
 		)
@@ -28230,6 +28089,17 @@
 		)
 		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
 			(at 241.3 132.08 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C47647"
+			(at 241.3 132.08 180)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -28397,6 +28267,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25744"
+			(at 124.46 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4d26ec5f-324a-5ba6-b57c-a6c92f7f5b64")
 		)
@@ -28545,6 +28426,17 @@
 			)
 		)
 		(property "Description" "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6"
+			(at 340.36 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2687116"
 			(at 340.36 50.8 0)
 			(hide yes)
 			(show_name no)
@@ -28805,6 +28697,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1017"
+			(at 701.04 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "d5ccf1fb-43fd-5636-bb6b-f0e07c8a9d66")
 		)
@@ -28815,83 +28718,6 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "FB3")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 355.6 152.4 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "58107b2c-547a-5fa5-89d8-a5ce82441f83")
-		(property "Reference" "#PWR026"
-			(at 355.6 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 355.6 156.21 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 355.6 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 355.6 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 355.6 152.4 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "69a2672e-1104-587d-b78c-5f8d853f2b06")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "#PWR026")
 					(unit 1)
 				)
 			)
@@ -29194,6 +29020,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C262562"
+			(at 233.68 340.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4c0f337a-22a2-5ba1-b9c6-1947b57d44d7")
 		)
@@ -29317,6 +29154,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 731.52 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "95040ac0-ed9d-5353-89dc-daca3a84a6f9")
 		)
@@ -29400,6 +29248,17 @@
 		)
 		(property "Part" "Panasonic EVQP7C01P"
 			(at 561.34 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C388883"
+			(at 561.34 63.5 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29567,6 +29426,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C42411119"
+			(at 510.54 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "918a6fd2-d75a-5f2b-b4d1-8c2ba6f094b9")
 		)
@@ -29661,6 +29531,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C176944"
+			(at 640.08 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -29820,6 +29701,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 101.6 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 101.6 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -30068,6 +29960,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1530"
+			(at 792.48 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "4e5a898f-d698-548a-ab95-664c66caf3b9")
 		)
@@ -30152,6 +30055,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 645.16 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "95832cb5-4771-5ae5-ad7a-4a4aba495e0c")
 		)
@@ -30223,6 +30137,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 81.28 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 81.28 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -30395,6 +30320,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C20625731"
+			(at 53.34 266.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "7def00fb-5aa1-5318-836c-6d9468692c62")
 		)
@@ -30483,6 +30419,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C52923"
+			(at 609.6 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -30581,6 +30528,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C99562"
+			(at 355.6 358.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "af9af4e3-6f3b-5fbd-86ac-3e281d1d2de8")
 		)
@@ -30629,7 +30587,7 @@
 				(justify right)
 			)
 		)
-		(property "Footprint" "Button_Switch_SMD:SW_SPST_B3U-1000P"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A"
 			(at 124.46 274.32 0)
 			(hide yes)
 			(show_name no)
@@ -30662,8 +30620,19 @@
 				)
 			)
 		)
-		(property "Part" "Omron B3U-1000P"
+		(property "Part" "XKB TS-1187A-B-A-B"
 			(at 124.46 274.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C318884"
+			(at 124.46 274.32 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30710,7 +30679,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "TYPE-C-31-M-12"
+		(property "Value" "GT-USB-7010ASV"
 			(at 233.68 34.512 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30732,7 +30701,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.usb.org/sites/default/files/documents/usb_type-c.zip"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C2988369.html"
 			(at 248.92 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -30744,6 +30713,17 @@
 			)
 		)
 		(property "Description" "USB 2.0-only 16P Type-C Receptacle connector"
+			(at 248.92 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C2988369"
 			(at 248.92 55.88 0)
 			(hide yes)
 			(show_name no)
@@ -30960,6 +30940,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 762 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "b782b652-c6ff-5cd5-9d8c-07a9fe832e16")
 		)
@@ -31031,6 +31022,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 66.04 274.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1548"
 			(at 66.04 274.32 0)
 			(hide yes)
 			(show_name no)
@@ -31122,6 +31124,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C23733"
+			(at 530.86 129.54 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "7803652d-25e6-527e-9426-b582eca04391")
 		)
@@ -31193,6 +31206,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 187.96 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 187.96 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -31285,6 +31309,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 800.1 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -31537,6 +31572,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C15008"
+			(at 762 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "20aea841-786e-58ec-94e5-6c32ac24aab4")
 		)
@@ -31608,6 +31654,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 274.32 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
 			(at 274.32 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -31779,6 +31836,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 660.4 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "ebd19b6d-9583-5abe-980c-fb23d8049024")
 		)
@@ -31860,6 +31928,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 518.16 48.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "a97f172b-8ec2-5faf-81b6-7e1d3fd85f01")
 		)
@@ -31876,7 +31955,7 @@
 		)
 	)
 	(symbol
-		(lib_id "GameTigerV4:CAT4104")
+		(lib_id "GameTigerV4:AW9364")
 		(at 294.64 332.74 0)
 		(unit 1)
 		(body_style 1)
@@ -31897,7 +31976,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "CAT4104"
+		(property "Value" "AW9364"
 			(at 287.02 322.548 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -31908,7 +31987,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
+		(property "Footprint" "GameTigerV4:AW9364_DFN-8-1EP_2x2mm_P0.5mm"
 			(at 294.64 332.74 0)
 			(hide yes)
 			(show_name no)
@@ -31919,7 +31998,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.onsemi.com/pdf/datasheet/cat4104-d.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C401007.html"
 			(at 294.64 332.74 0)
 			(hide yes)
 			(show_name no)
@@ -31930,7 +32009,18 @@
 				)
 			)
 		)
-		(property "Description" "Constant-current LED driver, 4 channels"
+		(property "Description" "LED driver, 4 channels of 20 mA, 16 brightness steps set by pulses on EN"
+			(at 294.64 332.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C401007"
 			(at 294.64 332.74 0)
 			(hide yes)
 			(show_name no)
@@ -31964,6 +32054,9 @@
 		)
 		(pin "5"
 			(uuid "8fb98547-0a04-5721-b3fa-ccddca1f8620")
+		)
+		(pin "9"
+			(uuid "b7dd2f7a-ffc0-4439-9155-e40838d461ae")
 		)
 		(instances
 			(project "GameTigerV4"
@@ -32030,6 +32123,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 541.02 63.5 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25744"
 			(at 541.02 63.5 0)
 			(hide yes)
 			(show_name no)
@@ -32122,6 +32226,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 777.24 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -32272,6 +32387,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 30.48 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 30.48 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -32606,7 +32732,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 370.84 144.78 0)
+		(at 370.84 149.86 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -32616,7 +32742,7 @@
 		(dnp no)
 		(uuid "8696cab0-061e-51aa-8739-9062992ed03d")
 		(property "Reference" "#PWR025"
-			(at 370.84 144.78 0)
+			(at 370.84 149.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32627,7 +32753,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 370.84 148.59 0)
+			(at 370.84 153.67 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -32637,7 +32763,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 370.84 144.78 0)
+			(at 370.84 149.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32648,7 +32774,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 370.84 144.78 0)
+			(at 370.84 149.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32659,7 +32785,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 370.84 144.78 0)
+			(at 370.84 149.86 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32703,7 +32829,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "APS6404L-3SQR-SN"
+		(property "Value" "LY68L6400SLIT"
 			(at 361.188 250.412 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -32725,7 +32851,7 @@
 				)
 			)
 		)
-		(property "Datasheet" "https://www.mouser.com/datasheet/2/1127/APM_PSRAM_QSPI_APS6404L_3SQR_v2_3_PKG-1954826.pdf"
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C261881.html"
 			(at 358.14 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -32737,6 +32863,17 @@
 			)
 		)
 		(property "Description" "64 Mbit / 8M x 8-bits serial pseudo SRAM MEMORY, up to 133MHz, 2.7-3.6V supply, SOIC-8 (SOP-8)"
+			(at 358.14 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C261881"
 			(at 358.14 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -32847,6 +32984,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C25900"
+			(at 370.84 358.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -33079,6 +33227,17 @@
 		)
 		(property "Description" "-4.0A Id, -30V Vds, P-Channel MOSFET, SOT-23"
 			(at 274.32 127 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C15127"
+			(at 274.32 127 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -33487,6 +33646,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 137.16 391.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3cc8d101-35fa-5136-9b12-766ca334bf84")
 		)
@@ -33720,6 +33890,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C11702"
+			(at 254 274.32 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3f50da56-3906-51f2-843f-4fe3f333d248")
 		)
@@ -33791,6 +33972,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 152.4 381 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
 			(at 152.4 381 0)
 			(hide yes)
 			(show_name no)
@@ -34304,7 +34496,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uF 25V"
+		(property "Value" "4.7uF 16V"
 			(at 431.038 49.36 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -34338,6 +34530,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 429.26 48.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C19666"
 			(at 429.26 48.26 0)
 			(hide yes)
 			(show_name no)
@@ -34432,6 +34635,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 675.64 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "ec6b1e6b-6719-5b81-9128-fc5956d25602")
 		)
@@ -34513,6 +34727,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25792"
+			(at 535.94 218.44 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "adcf0e75-5454-556c-943b-75806f9c558a")
 		)
@@ -34529,7 +34754,7 @@
 		)
 	)
 	(symbol
-		(lib_id "GameTigerV4:503398-1892")
+		(lib_id "GameTigerV4:SH-TF-01A")
 		(at 447.04 241.3 0)
 		(unit 1)
 		(body_style 1)
@@ -34550,7 +34775,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "503398-1892"
+		(property "Value" "SH-TF-01A"
 			(at 434.34 223.996 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -34561,7 +34786,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "GameTigerV4:MOLEX_503398-1892"
+		(property "Footprint" "GameTigerV4:MicroSD_SHOUHAN_SH-TF-01A"
 			(at 447.04 241.3 0)
 			(hide yes)
 			(show_name no)
@@ -34572,7 +34797,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://www.lcsc.com/product-detail/C22383473.html"
 			(at 447.04 241.3 0)
 			(hide yes)
 			(show_name no)
@@ -34583,7 +34808,18 @@
 				)
 			)
 		)
-		(property "Description" ""
+		(property "Description" "microSD card holder, push-push, with card switch"
+			(at 447.04 241.3 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C22383473"
 			(at 447.04 241.3 0)
 			(hide yes)
 			(show_name no)
@@ -34620,9 +34856,6 @@
 		)
 		(pin "8"
 			(uuid "a84d3672-e5bd-5042-9bac-4aa9f422bfe1")
-		)
-		(pin "10"
-			(uuid "1b02b1bb-966c-582d-85fb-6096b885c73e")
 		)
 		(pin "P1"
 			(uuid "0b30f8ce-bfd5-5e89-bc29-83b0ebfef45e")
@@ -35100,6 +35333,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 289.56 231.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "bb3ddcd2-dcfd-5a9e-aff6-5c141377e9e6")
 		)
@@ -35325,6 +35569,17 @@
 			)
 		)
 		(property "Description" "128Mbit / 16MiB Serial Flash Memory, Standard/Dual/Quad SPI, 2.7-3.6V, SOIC-8"
+			(at 266.7 236.22 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C97521"
 			(at 266.7 236.22 0)
 			(hide yes)
 			(show_name no)
@@ -35591,6 +35846,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C25741"
+			(at 622.3 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "55402798-8b13-5b86-9cdb-0e4269b663d2")
 		)
@@ -35639,7 +35905,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Button_Switch_SMD:SW_SPST_B3U-1000P"
+		(property "Footprint" "Button_Switch_SMD:SW_Push_1P1T_XKB_TS-1187A"
 			(at 269.24 274.32 0)
 			(hide yes)
 			(show_name no)
@@ -35672,7 +35938,18 @@
 				)
 			)
 		)
-		(property "Part" "Omron B3U-1000P"
+		(property "Part" "XKB TS-1187A-B-A-B"
+			(at 269.24 274.32 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C318884"
 			(at 269.24 274.32 0)
 			(hide yes)
 			(show_name no)
@@ -35841,6 +36118,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 515.62 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "99e452c7-826d-5916-9f8a-df0e63308639")
 		)
@@ -35911,6 +36199,17 @@
 		)
 		(property "Description" "Resistor, small symbol"
 			(at 73.66 266.7 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C11702"
+			(at 73.66 266.7 90)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -36155,6 +36454,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25744"
+			(at 342.9 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0386db97-2661-5eec-b8cc-d4e51a8c8c85")
 		)
@@ -36328,6 +36638,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C15008"
+			(at 746.76 111.76 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "08357ba4-09b1-5f52-b5eb-a7567da4ae48")
 		)
@@ -36399,6 +36720,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 510.54 160.02 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25105"
 			(at 510.54 160.02 0)
 			(hide yes)
 			(show_name no)
@@ -36503,6 +36835,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C179677"
+			(at 693.42 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -36679,6 +37022,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 254 378.46 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "78c4466d-6947-5ade-a839-86cdac77fbb7")
 		)
@@ -36750,6 +37104,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 40.64 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 40.64 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -37388,6 +37753,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 746.76 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "0907be60-c79a-590a-a87b-1d0e7f50114d")
 		)
@@ -37470,6 +37846,17 @@
 			)
 		)
 		(property "Part" "Panasonic EVQP7C01P"
+			(at 142.24 322.58 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C388883"
 			(at 142.24 322.58 0)
 			(hide yes)
 			(show_name no)
@@ -37715,6 +38102,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C15850"
+			(at 467.36 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "37c9e30f-e364-5810-8f5d-e79aac5df204")
 		)
@@ -37786,6 +38184,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 426.72 134.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C15850"
 			(at 426.72 134.62 0)
 			(hide yes)
 			(show_name no)
@@ -38029,6 +38438,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25100"
+			(at 340.36 73.66 90)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "f47a174e-03cc-5883-99ac-8cafd35020e9")
 		)
@@ -38110,6 +38530,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25741"
+			(at 152.4 391.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "63fe05cd-5be4-5809-940a-2f32d414f159")
 		)
@@ -38127,7 +38558,7 @@
 	)
 	(symbol
 		(lib_id "power:GND")
-		(at 378.46 142.24 0)
+		(at 355.6 147.32 0)
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
@@ -38137,7 +38568,7 @@
 		(dnp no)
 		(uuid "c984673a-496c-56dd-93a5-105c959fd714")
 		(property "Reference" "#PWR024"
-			(at 378.46 142.24 0)
+			(at 355.6 147.32 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -38148,7 +38579,7 @@
 			)
 		)
 		(property "Value" "GND"
-			(at 378.46 146.05 0)
+			(at 355.6 151.13 0)
 			(show_name no)
 			(do_not_autoplace no)
 			(effects
@@ -38158,7 +38589,7 @@
 			)
 		)
 		(property "Footprint" ""
-			(at 378.46 142.24 0)
+			(at 355.6 147.32 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -38169,7 +38600,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 378.46 142.24 0)
+			(at 355.6 147.32 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -38180,7 +38611,7 @@
 			)
 		)
 		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 378.46 142.24 0)
+			(at 355.6 147.32 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -38437,6 +38868,17 @@
 			)
 		)
 		(property "Description" "Resistor, small symbol"
+			(at 251.46 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25744"
 			(at 251.46 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -39145,6 +39587,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 528.32 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "44e2b5da-b377-5b63-9257-7f645d910a6c")
 		)
@@ -39304,6 +39757,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C15850"
+			(at 670.56 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -39619,6 +40083,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C15850"
+			(at 629.92 175.26 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -40028,6 +40503,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C1530"
+			(at 777.24 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "66e1a7d0-30f0-5276-9284-4ccb754900c0")
 		)
@@ -40418,6 +40904,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C25905"
+			(at 299.72 53.34 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "2a59b534-f2e8-5598-9e2c-4430241caf27")
 		)
@@ -40428,83 +40925,6 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "R1")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 340.36 142.24 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "e1f3caaa-3bf1-5cfe-b8ab-5de1659c3cd0")
-		(property "Reference" "#PWR022"
-			(at 340.36 142.24 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 340.36 146.05 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 340.36 142.24 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 340.36 142.24 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 340.36 142.24 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "9dae9fca-2028-52c1-bec2-27379d06b543")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "#PWR022")
 					(unit 1)
 				)
 			)
@@ -40653,6 +41073,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C1525"
+			(at 121.92 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "8e1536e5-c540-54b7-8f4b-1d91773fd13e")
 		)
@@ -40735,6 +41166,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C1017"
+			(at 746.76 66.04 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "1"
@@ -40975,6 +41417,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C25879"
+			(at 637.54 96.52 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "3642de53-01b6-5a5e-abdf-7d4240e9f6b2")
 		)
@@ -41127,6 +41580,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 167.64 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 167.64 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -41372,6 +41836,17 @@
 				)
 			)
 		)
+		(property "LCSC" "C52923"
+			(at 256.54 332.74 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "c2381505-ab22-5928-bb9b-750ab2332d12")
 		)
@@ -41443,6 +41918,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 132.08 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 132.08 220.98 0)
 			(hide yes)
 			(show_name no)
@@ -41849,6 +42335,17 @@
 				(justify left)
 			)
 		)
+		(property "LCSC" "C25900"
+			(at 386.08 358.14 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
 		(pin "1"
 			(uuid "63fa8a55-fa35-5c9b-b1ac-81288d4f5514")
 		)
@@ -41933,7 +42430,7 @@
 				(justify left)
 			)
 		)
-		(property "Part" "Korean Hroparts PJ-320D-4A"
+		(property "Part" "SHOU HAN PJ-320D"
 			(at 806.45 137.16 0)
 			(hide yes)
 			(show_name no)
@@ -41943,6 +42440,17 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
+			)
+		)
+		(property "LCSC" "C431535"
+			(at 806.45 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
 			)
 		)
 		(pin "T"
@@ -42099,6 +42607,17 @@
 			)
 		)
 		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 71.12 220.98 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
 			(at 71.12 220.98 0)
 			(hide yes)
 			(show_name no)
