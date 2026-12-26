@@ -124,6 +124,8 @@ tools/simulator.sh python/catch.py
 * [Circuit board](hardware/pcb/gametiger), made with KiCad
 * [Case](hardware/case), for 3D printing or cutting
 
+The files above are for V3, which gets no more hardware changes. The next version, [V4](hardware/pcb/gametiger-v4) with an RP2350, is in development: its board has not been built or tested yet.
+
 Video of the current version, V3:
 
 [![Video of GameTiger V3](https://img.youtube.com/vi/j1MeKHOfR0Q/0.jpg)](https://youtu.be/j1MeKHOfR0Q)
