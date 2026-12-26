@@ -3003,6 +3003,147 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:Speaker"
+			(pin_names
+				(offset 0)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "LS"
+				(at 1.27 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify right)
+				)
+			)
+			(property "Value" "Speaker"
+				(at 1.27 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify right)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 -5.08 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at -0.254 -1.27 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Speaker"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "speaker sound"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "Speaker_0_0"
+				(rectangle
+					(start -2.54 1.27)
+					(end 1.016 -3.81)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 1.27) (xy 3.556 3.81) (xy 3.556 -6.35) (xy 1.016 -3.81)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "Speaker_1_1"
+				(pin input line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin input line
+					(at -5.08 -2.54 0)
+					(length 2.54)
+					(name "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R_Small"
 			(pin_numbers
 				(hide yes)
@@ -10510,7 +10651,7 @@
 		)
 		(uuid "4c6733ab-b7a6-59a1-9c67-d204e42a573a")
 	)
-	(text "Pull-ups are in the RP2350.\nSW4 to SW11: gold contacts for the conductive rubber of the Nintendo DS Lite.\nSW14, SW15: flat push switches on the front, as Start and Select in the DS Lite.\nNo home button: hold Select to return to the menu.\nSW12, SW13 (L, R): flat side switches in the top corners.\nSW1 (power): the same flat side switch, on the left edge.\nSW2, SW3 (reset, boot): on the back, behind pinholes."
+	(text "Pull-ups are in the RP2350.\nSW4 to SW11: gold contacts for the conductive rubber of the Nintendo DS Lite.\nSW14, SW15: metal domes taped over gold contacts, for Start and Select. The DS Lite rubber presses them.\nNo home button: hold Select to return to the menu.\nSW12, SW13 (L, R): flat side switches in the top corners.\nSW1 (power): the same flat side switch, on the left edge.\nSW2, SW3 (reset, boot): on the back, behind pinholes."
 		(exclude_from_sim no)
 		(at 20.32 384.81 0)
 		(effects
@@ -21919,7 +22060,7 @@
 		)
 	)
 	(symbol
-		(lib_id "Connector_Generic:Conn_01x02")
+		(lib_id "Device:Speaker")
 		(at 803.91 101.6 0)
 		(unit 1)
 		(body_style 1)
@@ -21929,7 +22070,7 @@
 		(in_pos_files yes)
 		(dnp no)
 		(uuid "0cf453e8-58f0-549c-9a47-e582fe2adaca")
-		(property "Reference" "J6"
+		(property "Reference" "LS1"
 			(at 802.91 96.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21940,7 +22081,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "Speaker"
+		(property "Value" "CMS-151125-18SP-X8"
 			(at 802.91 98.6 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -21951,7 +22092,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_Molex:Molex_PicoBlade_53261-0271_1x02-1MP_P1.25mm_Horizontal"
+		(property "Footprint" "GameTigerV4:Speaker_CMS-151125_SoundHoles"
 			(at 803.91 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -21963,7 +22104,7 @@
 				(justify left)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://sameskydevices.com/product/resource/cms-151125-18sp-x8.pdf"
 			(at 803.91 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -21975,7 +22116,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x02, script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "Speaker"
 			(at 803.91 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -21987,7 +22128,7 @@
 				(justify left)
 			)
 		)
-		(property "Part" "Molex 53261-0271"
+		(property "Part" "Same Sky CMS-151125-18SP-X8"
 			(at 803.91 101.6 0)
 			(hide yes)
 			(show_name no)
@@ -22008,7 +22149,7 @@
 		(instances
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "J6")
+					(reference "LS1")
 					(unit 1)
 				)
 			)
@@ -27563,7 +27704,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Button_Switch_SMD:SW_SPST_TL3342"
+		(property "Footprint" "GameTigerV4:DomeContact_6mm"
 			(at 142.24 342.9 0)
 			(hide yes)
 			(show_name no)
@@ -27596,7 +27737,7 @@
 				)
 			)
 		)
-		(property "Part" "E-Switch TL3342F160QG, 5.2 x 5.2 x 1.5 mm"
+		(property "Part" "Snaptron F06180, metal dome 6 mm, 0.33 mm high, held by adhesive tape"
 			(at 142.24 342.9 0)
 			(hide yes)
 			(show_name no)
@@ -39683,7 +39824,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Button_Switch_SMD:SW_SPST_TL3342"
+		(property "Footprint" "GameTigerV4:DomeContact_6mm"
 			(at 142.24 353.06 0)
 			(hide yes)
 			(show_name no)
@@ -39716,7 +39857,7 @@
 				)
 			)
 		)
-		(property "Part" "E-Switch TL3342F160QG, 5.2 x 5.2 x 1.5 mm"
+		(property "Part" "Snaptron F06180, metal dome 6 mm, 0.33 mm high, held by adhesive tape"
 			(at 142.24 353.06 0)
 			(hide yes)
 			(show_name no)
