@@ -1,0 +1,5 @@
+(version 1)
+
+(rule "Supply tracks not thinner than a chip pin"
+	(constraint track_width (min 0.2mm))
+	(condition "A.Type == 'Track' && A.NetClass == 'Power'"))

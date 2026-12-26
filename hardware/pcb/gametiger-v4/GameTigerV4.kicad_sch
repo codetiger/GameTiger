@@ -11141,11 +11141,11 @@
 		(uuid "842dfbba-6c14-5c35-9965-5dde30e5c391")
 	)
 	(no_connect
-		(at 142.24 68.58)
+		(at 91.44 137.16)
 		(uuid "a980c0c2-70b7-5636-8710-ef399a8e9e8e")
 	)
 	(no_connect
-		(at 142.24 78.74)
+		(at 91.44 139.7)
 		(uuid "ca1a637b-e6a5-56da-96a7-ef2999a348ad")
 	)
 	(no_connect
@@ -12388,13 +12388,13 @@
 	)
 	(wire
 		(pts
-			(xy 91.44 137.16) (xy 86.36 137.16)
+			(xy 142.24 68.58) (xy 147.32 68.58)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "4c72835a-a17b-5700-9b7f-87b036a7df22")
+		(uuid "e804a567-a4fc-4bcf-a004-46a4f951f6d5")
 	)
 	(wire
 		(pts
@@ -15468,13 +15468,13 @@
 	)
 	(wire
 		(pts
-			(xy 91.44 139.7) (xy 86.36 139.7)
+			(xy 142.24 78.74) (xy 147.32 78.74)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "f0b86987-6777-5032-8716-90d4eae73f21")
+		(uuid "a2fa8468-d7ef-4802-9ec3-3fd98f29f457")
 	)
 	(wire
 		(pts
@@ -16006,7 +16006,7 @@
 			)
 		)
 	)
-	(global_label "KEY_SELECT"
+	(global_label "KEY_L"
 		(shape passive)
 		(at 86.36 144.78 180)
 		(fields_autoplaced yes)
@@ -16394,7 +16394,7 @@
 			)
 		)
 	)
-	(global_label "KEY_X"
+	(global_label "KEY_LEFT"
 		(shape passive)
 		(at 147.32 152.4 0)
 		(fields_autoplaced yes)
@@ -17003,19 +17003,19 @@
 			)
 		)
 	)
-	(global_label "KEY_L"
+	(global_label "KEY_R"
 		(shape passive)
-		(at 86.36 137.16 180)
+		(at 147.32 68.58 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "4a44d99b-3012-5201-801f-78d4ae46bbe8")
+		(uuid "db30b382-8700-40dc-9855-ef4fbe0c00ac")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 137.16 0)
+			(at 147.32 68.58 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -17138,7 +17138,7 @@
 			)
 		)
 	)
-	(global_label "KEY_DOWN"
+	(global_label "KEY_B"
 		(shape passive)
 		(at 147.32 139.7 0)
 		(fields_autoplaced yes)
@@ -17567,7 +17567,7 @@
 			)
 		)
 	)
-	(global_label "KEY_A"
+	(global_label "KEY_RIGHT"
 		(shape passive)
 		(at 147.32 147.32 0)
 		(fields_autoplaced yes)
@@ -17930,7 +17930,7 @@
 			)
 		)
 	)
-	(global_label "KEY_Y"
+	(global_label "KEY_DOWN"
 		(shape passive)
 		(at 147.32 154.94 0)
 		(fields_autoplaced yes)
@@ -18020,7 +18020,7 @@
 			)
 		)
 	)
-	(global_label "KEY_UP"
+	(global_label "KEY_A"
 		(shape passive)
 		(at 147.32 137.16 0)
 		(fields_autoplaced yes)
@@ -18133,7 +18133,7 @@
 			)
 		)
 	)
-	(global_label "KEY_B"
+	(global_label "KEY_UP"
 		(shape passive)
 		(at 147.32 149.86 0)
 		(fields_autoplaced yes)
@@ -18540,7 +18540,7 @@
 			)
 		)
 	)
-	(global_label "KEY_LEFT"
+	(global_label "KEY_Y"
 		(shape passive)
 		(at 147.32 142.24 0)
 		(fields_autoplaced yes)
@@ -18585,19 +18585,19 @@
 			)
 		)
 	)
-	(global_label "KEY_R"
+	(global_label "KEY_X"
 		(shape passive)
-		(at 86.36 139.7 180)
+		(at 147.32 78.74 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
-		(uuid "a459aa80-9170-54ce-bb97-68de4ba75ea7")
+		(uuid "d306dfce-44a9-4f57-956b-b26c00fda34e")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 139.7 0)
+			(at 147.32 78.74 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19423,7 +19423,7 @@
 			)
 		)
 	)
-	(global_label "KEY_START"
+	(global_label "POWER_INT_N"
 		(shape passive)
 		(at 86.36 142.24 180)
 		(fields_autoplaced yes)
@@ -19898,7 +19898,7 @@
 			)
 		)
 	)
-	(global_label "POWER_INT_N"
+	(global_label "KEY_START"
 		(shape passive)
 		(at 147.32 132.08 0)
 		(fields_autoplaced yes)
@@ -20034,7 +20034,7 @@
 			)
 		)
 	)
-	(global_label "KEY_RIGHT"
+	(global_label "KEY_SELECT"
 		(shape passive)
 		(at 147.32 144.78 0)
 		(fields_autoplaced yes)
@@ -24890,7 +24890,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "1uF"
+		(property "Value" "4.7uF 16V"
 			(at 509.778 72.22 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -24901,7 +24901,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
 			(at 508 71.12 0)
 			(hide yes)
 			(show_name no)
@@ -24934,7 +24934,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C52923"
+		(property "LCSC" "C19666"
 			(at 508 71.12 0)
 			(hide yes)
 			(show_name no)
