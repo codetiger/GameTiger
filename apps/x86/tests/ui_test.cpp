@@ -109,11 +109,11 @@ int main(int argc, char **argv) {
     save("text");
     platform.showStatus({{"Arrows", "Move"}, {"A", "Left click"}, {"B", "Right click"}}, {{"Select", "Arrow keys"}, {"Hold Select", "Leave"}});
     save("mouse");
-    platform.showPage("386 Emulator", "ELKS.img", "Starting", {});
+    platform.showPage("PC Emulator", "ELKS.img", "Starting", {});
     save("start");
-    platform.showPage("386 Emulator", "Go on from here next time?", "Otherwise the PC starts again", {{"A", "Yes"}, {"B", "No"}, {"Start", "Back to the PC"}});
+    platform.showPage("PC Emulator", "Go on from here next time?", "Otherwise the PC starts again", {{"A", "Yes"}, {"B", "No"}, {"Start", "Back to the PC"}});
     save("leave");
-    platform.showPage("386 Emulator", "Cannot write to the SD card", nullptr, {{"B", "Back"}});
+    platform.showPage("PC Emulator", "Cannot write to the SD card", nullptr, {{"B", "Back"}});
     save("problem");
     for (int y = 0; y < 220; ++y) { uint16_t colors[320]; for (int x = 0; x < 320; ++x) colors[x] = x * 8 ^ y; platform.showLine(y, colors); }
     platform.showHints({{"Start", "Zoom"}, {"Select", "Keys"}, {"Hold Select", "Leave"}});

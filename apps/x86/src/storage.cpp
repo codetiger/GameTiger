@@ -39,6 +39,10 @@ bool Storage::openDisk(uint32_t id) {
     clusters_[0] = sizeof(clusters_) / sizeof(clusters_[0]);
     disk_.cltbl = clusters_;
     if (f_lseek(&disk_, CREATE_LINKMAP) != FR_OK) disk_.cltbl = nullptr;
+    // A CD has this in its sector 16, which has 2 KB
+    uint8_t name[8] = {};
+    UINT count = 0;
+    isCd_ = f_lseek(&disk_, 0x8000) == FR_OK && f_read(&disk_, name, sizeof(name), &count) == FR_OK && std::memcmp(name + 1, "CD001", 5) == 0;
     return true;
 }
 

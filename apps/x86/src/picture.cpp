@@ -23,7 +23,7 @@ void Picture::show(bool isZoomed, int lines) {
 }
 void Picture::followPointer() {
     int x, y;
-    if (distance_ == 0 || !vga_.lastChange(x, y)) return;
+    if (distance_ == 0 || !display_.lastChange(x, y)) return;
     // Something else can be drawn at the same time, but not everywhere
     const int far = distance_ * 5 + 40, moved = (x < pointerX_ ? pointerX_ - x : x - pointerX_) + (y < pointerY_ ? pointerY_ - y : y - pointerY_);
     if (moved > far && distance_ < 200) return;
@@ -32,7 +32,7 @@ void Picture::followPointer() {
     distance_ = 0;
 }
 bool Picture::begin() {
-    const int width = vga_.width(), height = vga_.height(), left = left_, top = top_;
+    const int width = display_.width(), height = display_.height(), left = left_, top = top_;
     if (width != width_ || height != height_) {
         width_ = width;
         height_ = height;
@@ -52,14 +52,14 @@ bool Picture::begin() {
     left_ = isHalf ? (width / 2 - kWidth) / 2 : follow(left_, pointerX_, kWidth, width) & ~7;
     top_ = follow(top_, pointerLine, lines_, shownHeight_);
     if (left != left_ || top != top_) isMoved_ = true;
-    if (isMoved_) vga_.redraw();
+    if (isMoved_) display_.redraw();
     isMoved_ = false;
-    return vga_.beginFrame();
+    return display_.beginFrame();
 }
 bool Picture::isLineChanged(int line) const {
-    if (!isInside(line)) return vga_.isRedrawn();
+    if (!isInside(line)) return display_.isRedrawn();
     const int source = sourceLine(line);
-    return vga_.isLineChanged(source) || (shownHeight_ < height_ && vga_.isLineChanged(source + 1));
+    return display_.isLineChanged(source) || (shownHeight_ < height_ && display_.isLineChanged(source + 1));
 }
 void Picture::compose(int line, uint16_t *colors) {
     for (int i = 0; i < kWidth; ++i) colors[i] = 0;
@@ -71,22 +71,22 @@ void Picture::compose(int line, uint16_t *colors) {
     uint16_t *target = colors + border;
     uint16_t pixels[8];
     if (!isHalf) {
-        vga_.selectLine(source);
-        for (int i = 0; i + 8 <= count; i += 8) vga_.readColors((start + i) / 8, target + i);
+        display_.selectLine(source);
+        for (int i = 0; i + 8 <= count; i += 8) display_.readColors((start + i) / 8, target + i);
         return;
     }
     // The average of two pixels and, if the picture is also too high, two lines
     uint32_t sums[4];
     const bool isTall = shownHeight_ < height_;
-    const uint32_t first = vga_.lineAddress(source), second = isTall ? vga_.lineAddress(source + 1) : first;
+    const uint32_t first = display_.lineAddress(source), second = isTall ? display_.lineAddress(source + 1) : first;
     for (int i = 0; i + 4 <= count; i += 4) {
         const int cell = (start + i) / 4;
-        vga_.selectAddress(first);
-        vga_.readColors(cell, pixels);
+        display_.selectAddress(first);
+        display_.readColors(cell, pixels);
         for (int j = 0; j < 4; ++j) sums[j] = separate(pixels[j * 2]) + separate(pixels[j * 2 + 1]);
         if (isTall) {
-            vga_.selectAddress(second);
-            vga_.readColors(cell, pixels);
+            display_.selectAddress(second);
+            display_.readColors(cell, pixels);
             for (int j = 0; j < 4; ++j) sums[j] += separate(pixels[j * 2]) + separate(pixels[j * 2 + 1]);
         }
         for (int j = 0; j < 4; ++j) {

@@ -25,7 +25,7 @@ static Screen *createScript(ReturnCallback rcb, HighScoreCallback hscb, uint32_t
 const ScreenInfo screenRegistry[] = {
     {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}, false, 0x4c66d8},
     {DOOMSCREEN, "Doom", "From SD card", 10, createCardList<doomGames>, 0, {}, false, 0xc83a1c},
-    {X86SCREEN, "386 Emulator", "Disks from SD card", 13, createCardList<x86Disks>, 0, {}, false, 0x416ba6},
+    {X86SCREEN, "PC Emulator", "Disks from SD card", 13, createCardList<x86Disks>, 0, {}, false, 0x416ba6},
     {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}, false, 0x5a9c34},
     {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}, false, 0xc0304c},
     {VIDEOSCREEN, "Videos", "From SD card", 12, createCardList<videoFiles>, 0, {}, false, 0x8a4cd0},

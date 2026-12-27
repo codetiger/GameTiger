@@ -1,25 +1,36 @@
 #!/bin/sh
-# Builds and runs the tests of the PC emulator on this computer. Needs a C++ compiler.
-# Usage: run.sh [tests.bin]    (from singlestep.py)
+# Builds and runs the tests of the PC emulator on this computer. Needs a compiler for C and C++.
+# Usage: run.sh [folder for pc_test, to start images with it]
 set -e
-[ -z "$1" ] || STEPS=$(cd "$(dirname "$1")" && pwd)/$(basename "$1")
+[ -z "$1" ] || { mkdir -p "$1"; KEEP=$(cd "$1" && pwd); }
 cd "$(dirname "$0")/.."
 BUILD=$(mktemp -d)
 trap 'rm -rf "$BUILD"' EXIT
-FLAGS="-std=c++17 -O1 -g -Wall -Wextra -fsanitize=address,undefined -fno-sanitize-recover=all -Isrc -I../../firmware/third_party -I../../firmware/src -I../../firmware/assets"
+CHECKS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all"
+FOLDERS="-I. -Isrc -I../../firmware/third_party -I../../firmware/src -I../../firmware/assets"
+FLAGS="-std=c++17 -Wall -Wextra $FOLDERS"
+# As in CMakeLists.txt
+PARTS="-DI386_ENABLE_FPU -DI386_ENABLE_MMX -DI386_ENABLE_SSE -DI386_ENABLE_SSE2"
+# It counts on numbers that wrap around
+WRAP="-w -fwrapv -fno-sanitize=shift"
 PIDS=""
-for name in ram cpu boot; do
-    ${CXX:-c++} $FLAGS tests/${name}_test.cpp -o "$BUILD/$name" &
-    PIDS="$PIDS $!"
+later() { "$@" & PIDS="$PIDS $!"; }
+all() { for pid in $PIDS; do wait $pid; done; PIDS=""; }
+later ${CXX:-c++} $FLAGS $CHECKS tests/ram_test.cpp -o "$BUILD/ram"
+later ${CXX:-c++} $FLAGS $CHECKS tests/input_test.cpp src/input.cpp -o "$BUILD/input"
+later ${CXX:-c++} $FLAGS $CHECKS -Wno-missing-field-initializers -Itests/host tests/ui_test.cpp -o "$BUILD/ui"
+later ${CXX:-c++} $FLAGS $CHECKS -c tests/pc_test.cpp -o "$BUILD/pc_test.o"
+for file in tiny386/*.c src/bios.S; do
+    later ${CC:-cc} $CHECKS $WRAP $PARTS -I. -c "$file" -o "$BUILD/$(basename "$file").o"
 done
-${CXX:-c++} $FLAGS tests/input_test.cpp src/input.cpp -o "$BUILD/input" &
-PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS -Wno-missing-field-initializers -Itests/host tests/ui_test.cpp -o "$BUILD/ui" &
-PIDS="$PIDS $!"
-for pid in $PIDS; do wait $pid; done
-"$BUILD/ram"
-"$BUILD/input"
-"$BUILD/ui"
-"$BUILD/boot"
-"$BUILD/cpu" $STEPS
+all
+${CXX:-c++} $CHECKS "$BUILD"/*.o -o "$BUILD/pc"
+if [ -n "$KEEP" ]; then
+    for file in tiny386/*.c src/bios.S; do later ${CC:-cc} -O2 $WRAP $PARTS -I. -c "$file" -o "$BUILD/$(basename "$file").o"; done
+    later ${CXX:-c++} $FLAGS -O2 -c tests/pc_test.cpp -o "$BUILD/pc_test.o"
+    all
+    ${CXX:-c++} "$BUILD"/*.o -o "$KEEP/pc_test"
+fi
+for name in ram input ui pc; do later "$BUILD/$name"; done
+all
 echo "All tests of the PC passed"

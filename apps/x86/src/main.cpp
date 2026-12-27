@@ -5,29 +5,42 @@
 #include "hardware/watchdog.h"
 #include "pico/stdlib.h"
 #include "input.h"
-#include "machine.h"
+#include "display.h"
 #include "picture.h"
 #include "platform.h"
 #include "ram.h"
 #include "spareflash.h"
 #include "storage.h"
+extern "C" {
+#include "tiny386/guestmem.h"
+#include "tiny386/host.h"
+#include "tiny386/pc.h"
+}
+
+namespace x86 { RamPager ram; }
 
 namespace {
 x86::Platform platform;
 x86::Storage storage;
-x86::RamPager ram;
 x86::ProgramFlash spareFlash;
-x86::Machine machine(ram, storage);
-x86::Picture picture(machine.vga());
+x86::Display display;
+x86::Picture picture(display);
+PC *pc;
 
-constexpr const char *kTitle = "386 Emulator";
+constexpr const char *kTitle = "PC Emulator";
 constexpr int kInstructions = 1000; // At once, which takes a few milliseconds
-constexpr uint32_t kSyncDelayMs = 1000;
+constexpr uint32_t kSyncDelayMs = 1000, kLongestWait = 20000;
 
 class KeyboardSink : public x86::GuestInputSink {
 public:
-    void key(uint8_t scan, bool pressed) override { machine.key(pressed ? scan : scan | 0x80); }
-    void mouse(int8_t x, int8_t y, uint8_t buttons) override { machine.mouse(x, y, buttons); picture.moved(x, y); }
+    void key(uint8_t scan, bool pressed) override {
+        // The arrows and the keys around them are not those of the number block. This is how
+        // tiny386 calls them, starting with Home.
+        static constexpr uint8_t extended[] = {102, 103, 104, 0, 105, 0, 106, 0, 107, 108, 109, 110, 111};
+        const uint8_t code = scan >= 0x47 && scan <= 0x53 ? extended[scan - 0x47] : 0;
+        ps2_put_keycode(pc->kbd, pressed, code ? code : scan);
+    }
+    void mouse(int8_t x, int8_t y, uint8_t buttons) override { ps2_mouse_event(pc->mouse, x, y, 0, buttons); picture.moved(x, y); }
 };
 
 uint32_t now() { return to_ms_since_boot(get_absolute_time()); }
@@ -57,15 +70,15 @@ public:
     void redraw() { std::memset(shown_, 0, sizeof(shown_)); }
     // Returns whether it has drawn something
     bool update(bool keyboard) {
-        const int lines = keyboard ? kKeyboardLines : x86::Vga::kRows;
+        const int rows = display.rows(), space = keyboard ? kKeyboardLines : kLines, lines = rows < space ? rows : space;
         if (++line_ >= lines) line_ = 0;
-        const x86::Vga::Cursor cursor = machine.vga().cursor();
-        // With the keyboard, only the part around the cursor is visible
-        const int first = keyboard && cursor.row >= lines ? cursor.row - lines + 1 : 0;
+        const x86::Display::Cursor cursor = display.cursor();
+        // If not all of it fits, the part around the cursor is visible
+        const int first = cursor.row >= lines ? cursor.row - lines + 1 : 0;
         const int left = !keyboard || cursor.column < 38 ? 0 : cursor.column < 58 ? 20 : 40; // In steps, as moving draws everything again
-        const int count = keyboard ? x86::Vga::kColumns / 2 : x86::Vga::kColumns;
+        const int count = keyboard ? x86::Display::kColumns / 2 : x86::Display::kColumns;
         const int row = first + line_;
-        machine.vga().readRow(row, cells_);
+        display.readRow(row, cells_);
         if (cursor.visible && cursor.row == row) cells_[cursor.column] = (cells_[cursor.column] & 0xff) | 0x7000;
         uint32_t hash = 2166136261u + count;
         for (int i = 0; i < count; ++i) hash = (hash ^ cells_[left + i]) * 16777619u;
@@ -75,12 +88,15 @@ public:
         platform.showText(line_, cells_ + left, keyboard);
         return true;
     }
+    static constexpr int kLines = 25;
 private:
     static constexpr int kKeyboardLines = x86::Platform::kKeyboardTop / x86::Platform::kLargeTextHeight;
     int line_ = 0;
-    uint32_t shown_[x86::Vga::kRows]{};
-    uint16_t cells_[x86::Vga::kColumns];
+    uint32_t shown_[kLines]{};
+    uint16_t cells_[x86::Display::kColumns];
 } screen;
+
+constexpr int kTextLines = 25;
 
 // Draws the pictures of programs with graphics, a few lines at a time
 class PictureView {
@@ -89,7 +105,7 @@ public:
     // Returns whether it has drawn something
     bool update(bool keyboard, bool isZoomed, uint32_t ms) {
         const int lines = keyboard ? x86::Platform::kKeyboardTop : x86::Platform::kHeight;
-        if (hasMessage_ && (keyboard || static_cast<int32_t>(ms - messageUntil_) >= 0)) { hasMessage_ = false; machine.vga().redraw(); }
+        if (hasMessage_ && (keyboard || static_cast<int32_t>(ms - messageUntil_) >= 0)) { hasMessage_ = false; display.redraw(); }
         if (line_ >= lines) {
             if (ms - lastFrame_ < kFrameMs) return false;
             lastFrame_ = ms;
@@ -123,13 +139,15 @@ void runGuest() {
     uint32_t selectSince = 0, lastInput = 0, lastChange = 0, lastTime = time_us_32(), lastWrites = 0;
     bool wasText = true, hadMouse = false;
     int shownState = -1;
-    while (!machine.problem()) {
+    while (x86::ram.healthy() && pc->shutdown_state != 8) {
         const uint32_t time = time_us_32();
-        machine.run(kInstructions, time - lastTime);
+        // Its time follows the instructions, and the real time while it has nothing to do
+        if (pc_idle(pc)) pc_wait(pc, time - lastTime < kLongestWait ? time - lastTime : kLongestWait);
         lastTime = time;
+        pc_step(pc, kInstructions);
 
         const uint32_t ms = now();
-        if (ms - lastInput >= 10 && !machine.keyboardFull()) {
+        if (ms - lastInput >= 10) {
             lastInput = ms;
             const uint8_t current = platform.buttons();
             input.update(current, ms, sink);
@@ -138,8 +156,9 @@ void runGuest() {
                 if (ms - selectSince >= 1500) return;
             } else selectSince = 0;
         }
+        ps2_mouse_poll(pc->mouse);
         const bool keyboard = input.mode() == x86::InputMode::Keyboard;
-        const bool isText = machine.vga().isText(), usesMouse = machine.usesMouse();
+        const bool isText = display.isText(), usesMouse = ps2_mouse_enabled(pc->mouse);
         if (usesMouse != hadMouse) input.setMouse(hadMouse = usesMouse, sink);
         if (isText != wasText) {
             // Programs with pictures mostly need the mouse
@@ -153,7 +172,7 @@ void runGuest() {
         const int state = static_cast<int>(input.mode()) << 17 | input.hasMouse() << 16 | (keyboard ? input.look() : 0);
         if (state != shownState) {
             const bool isOther = shownState < 0 || (state ^ shownState) >> 17;
-            if (isOther) { screen.redraw(); machine.vga().redraw(); }
+            if (isOther) { screen.redraw(); display.redraw(); }
             shownState = state;
             const char *next = isMouse ? "Arrow keys" : "Keyboard"; // What Select changes to
             if (keyboard) platform.showKeyboard(input);
@@ -168,12 +187,18 @@ void runGuest() {
             if (storage.changes() != lastWrites) { lastWrites = storage.changes(); lastChange = ms; }
             else if (ms - lastChange >= kSyncDelayMs && !storage.sync()) fail("Cannot write to the SD card");
         }
-        if (machine.idle()) {
-            if (isText) for (int i = 0; i < x86::Vga::kRows; ++i) drew |= screen.update(keyboard);
+        if (pc_idle(pc)) {
+            if (isText) for (int i = 0; i < kTextLines; ++i) drew |= screen.update(keyboard);
             if (!drew) sleep_ms(1);
         }
     }
 }
+}
+
+extern "C" {
+uint32_t host_disk_sectors() { return storage.sectors(); }
+bool host_disk_read(uint32_t sector, uint8_t *data, uint32_t count) { return storage.read(sector, data, count); }
+bool host_disk_write(uint32_t sector, const uint8_t *data, uint32_t count) { return storage.write(sector, data, count); }
 }
 
 int main() {
@@ -185,16 +210,23 @@ int main() {
     platform.init();
     if (!storage.mount()) fail("Cannot read the SD card");
     if (!storage.openDisk(diskId)) fail("Cannot open this disk");
-    platform.showPage(kTitle, storage.diskName(), "Starting", {});
-    ram.setSpare(&spareFlash);
-    if (!ram.open(storage.stamp(), true)) fail("Cannot write to the SD card");
-    if (ram.resumed()) machine.restore(ram.state());
-    else if (!machine.boot()) fail(machine.problem() ? machine.problem() : "SD card error");
+    platform.showPage(kTitle, storage.diskName(), x86::RamPager::hasFile() ? "Starting" : "Preparing the memory, only this time", {});
+    x86::ram.setSpare(&spareFlash);
+    // The saved state is only valid for the same version of this program
+    const uint32_t id = storage.stamp() ^ x86::programChecksum();
+    uint32_t stateSize = 0;
+    void *state = pc_state(&stateSize);
+    if (!x86::ram.open(id, state, stateSize)) fail("The card needs 520 MB of space");
+    guest_init();
+    pc = x86::ram.resumed() ? pc_get() : pc_new(storage.isCd() ? PC_CD : storage.isFloppy() ? PC_FLOPPY : PC_HARD_DISK);
+    display.attach(pc->vga);
     uint8_t answer = x86::Start;
     while (answer == x86::Start) {
         runGuest();
-        if (machine.problem()) fail(machine.problem());
+        if (!x86::ram.healthy()) fail("SD card error");
+        const bool isOff = pc->shutdown_state == 8;
         if (storage.isChanged() && !storage.sync()) fail("Cannot write to the SD card");
+        if (isOff) { answer = x86::B; break; }
         platform.showPage(kTitle, "Go on from here next time?", "Otherwise the PC starts again", {{"A", "Yes"}, {"B", "No"}, {"Start", "Back to the PC"}});
         answer = waitFor(x86::A | x86::B | x86::Start);
     }
@@ -203,10 +235,8 @@ int main() {
     bool okay;
     if (answer & x86::A) {
         platform.showPage(kTitle, "Saving", "Do not switch the console off", {});
-        for (int i = 0; i < 1000 && machine.transferring() && !machine.problem(); ++i) machine.run(kInstructions, 2000);
-        machine.save(ram.state());
-        okay = ram.close(x86::Machine::stateSize(), storage.stamp());
-    } else okay = ram.close();
+        okay = x86::ram.close(state, stateSize, storage.stamp() ^ x86::programChecksum());
+    } else okay = x86::ram.close();
     if (!okay) fail("Cannot write to the SD card");
     platform.returnToFirmware();
 }

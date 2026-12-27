@@ -20,7 +20,7 @@
 * Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
 * Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
 * [Doom](apps/doom/README.md), as a separate program from the card
-* A [PC emulator](apps/x86/README.md) with a 386, for old systems such as MS-DOS, with a keyboard on the screen
+* A [PC emulator](apps/x86/README.md) with an i686 processor and 512 MB of memory, for systems from MS-DOS to Alpine Linux, with a keyboard on the screen
 * Videos in color and full screen with sound, straight from the card
 * The card appears as a drive on your computer over USB
 * A simulator to write and try Python games without the console
@@ -68,7 +68,7 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
 | `apps` | Separate programs: `doom.tiger` for [Doom](apps/doom/README.md), and `x86.tiger` for the [PC emulator](apps/x86/README.md) |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
-| `x86/disks` | Disks of old PCs: `.img`, such as MS-DOS, BasicLinux or ELKS, for the [PC emulator](apps/x86/README.md) |
+| `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
 
 The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 

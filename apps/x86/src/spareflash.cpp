@@ -13,6 +13,8 @@ constexpr uint32_t kEnd = 0x6d0000; // The last block of the slot belongs to the
 uint32_t start() { return (reinterpret_cast<uintptr_t>(&__flash_binary_end) - XIP_BASE + kBlockSize - 1) & ~(kBlockSize - 1); }
 }
 
+uint32_t programChecksum() { return *reinterpret_cast<const uint32_t *>(XIP_BASE + 0x200000 + 16); } // See pack.py
+
 uint32_t ProgramFlash::blocks() const {
     const uint32_t count = (kEnd - start()) / kBlockSize;
     return count < 64 ? count : 64;

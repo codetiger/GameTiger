@@ -17,6 +17,10 @@ inline FRESULT f_open(FIL *file, const TCHAR *, BYTE mode) {
     cardPosition = 0;
     return FR_OK;
 }
+inline FRESULT f_stat(const TCHAR *, FILINFO *info) {
+    info->fsize = cardFile.size();
+    return cardFileExists ? FR_OK : FR_NO_FILE;
+}
 inline FRESULT f_close(FIL *) { return FR_OK; }
 inline FRESULT f_sync(FIL *) { return FR_OK; }
 inline FRESULT f_lseek(FIL *file, FSIZE_t position) {

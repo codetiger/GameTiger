@@ -873,7 +873,7 @@ static void testDisks() {
     disk[511] = 0xaa;
     {
         RomListScreen empty(x86Disks, onReturn, NULL, 0, 1);
-        CHECK(shows(empty, "Copy .img files to x86/disks"));
+        CHECK(shows(empty, "Copy .img or .iso files to x86/disks"));
     }
     writeFile("/x86/disks/Alpine Linux (virt 3.25.1).img", disk);
     writeFile("/x86/disks/ELKS.IMG", disk);
@@ -882,9 +882,12 @@ static void testDisks() {
     writeFile("/x86/disks/Odd.img", std::vector<uint8_t>(disk.begin(), disk.end() - 1));
     writeFile("/x86/disks/Nothing.img", {});
     writeFile("/x86/disks/Data.img", std::vector<uint8_t>(4096));
+    std::vector<uint8_t> cd(40960);
+    memcpy(&cd[0x8001], "CD001", 5);
+    writeFile("/x86/disks/Ubuntu.iso", cd);
 
     RomListScreen screen(x86Disks, onReturn, NULL, 0, 1);
-    CHECK(screen.state == RomListScreen::LIST && screen.count == 5);
+    CHECK(screen.state == RomListScreen::LIST && screen.count == 6);
     show(screen, "disks");
     const char *problems[][2] = {{"Odd", "This is not an image of a disk"}, {"Nothing", "This is not an image of a disk"},
         {"Data", "A PC cannot start from this disk"}, {"ELKS", "Copy x86.tiger to the folder apps"}};
@@ -910,7 +913,7 @@ static void testDisks() {
     show(screen, "disk-copy");
     press(screen, KEY_B);
     CHECK(screen.state == RomListScreen::LIST && exits == 0);
-    const char *disks[][2] = {{"ELKS", "/x86/disks/ELKS.IMG"}, {"Alpine Linux", "/x86/disks/Alpine Linux (virt 3.25.1).img"}};
+    const char *disks[][2] = {{"ELKS", "/x86/disks/ELKS.IMG"}, {"Ubuntu", "/x86/disks/Ubuntu.iso"}, {"Alpine Linux", "/x86/disks/Alpine Linux (virt 3.25.1).img"}};
     for (auto &names : disks) {
         select(screen, names[0]);
         press(screen, KEY_A);

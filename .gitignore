@@ -75,3 +75,6 @@ tools/emulator/out/
 
 # Local planning and reference documents
 /reference/
+
+# The BIOS of the PC
+!/apps/x86/bios/*.bin
