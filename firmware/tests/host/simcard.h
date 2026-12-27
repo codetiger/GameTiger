@@ -20,6 +20,11 @@ struct SimulatedCard {
     int removeAfter = -1; // Bytes
     bool neverStarts = false;
     long writesToPowerCut = -1; // Sectors, -1 for never
+    bool hasHighSpeed = false; // Set after insert
+    int fastest = SD_BUS_HIGH; // Everything is damaged at a higher speed
+
+    int speed = -1; // As SdBusSpeed, -1 at the start
+    bool isHighSpeed = false;
 
     bool selected = false, idle = true, appCommand = false, checksums = false;
     int startCommands = 0, clocks = 0, multiReads = 0, multiWrites = 0;
@@ -52,6 +57,8 @@ struct SimulatedCard {
         uint32_t sum = crc(bytes, size, 16, 0x1021);
         this->output.push_back(sum >> 8);
         this->output.push_back(sum);
+        if(size == 512 && this->speed > this->fastest)
+            this->output[first + 7] ^= 1;
         if(size == 512 && this->corruptReads > 0) {
             this->corruptReads--;
             this->output[first + 100] ^= 0x10;
@@ -66,6 +73,7 @@ struct SimulatedCard {
 
     void sendCsd() {
         uint8_t csd[16] = {};
+        csd[4] = this->hasHighSpeed ? 0x5b : 0x1b;
         uint32_t sectors = this->data.size() / 512;
         if(this->type == CARD_LARGE) {
             uint32_t size = sectors / 1024 - 1;
@@ -105,6 +113,7 @@ struct SimulatedCard {
         } else if(number == 0) {
             CHECK(this->clocks >= 74);
             this->idle = true;
+            this->isHighSpeed = false;
             this->output.push_back(1);
         } else if(number == 8 && this->type != CARD_OLD)
             this->output.insert(this->output.end(), {state, 0, 0, this->packet[3], this->packet[4]});
@@ -129,6 +138,13 @@ struct SimulatedCard {
         else if(number == 9) {
             this->output.push_back(0);
             this->sendCsd();
+        } else if(number == 6 && this->hasHighSpeed) {
+            uint8_t status[64] = {};
+            CHECK(argument == 0x80fffff1);
+            status[16] = 1;
+            this->isHighSpeed = true;
+            this->output.push_back(0);
+            this->sendBlock(status, sizeof(status));
         } else if(number == 13)
             this->output.insert(this->output.end(), {0, 0});
         else if((number == 17 || number == 18 || number == 24 || number == 25) && this->findSector(argument)) {
@@ -170,6 +186,8 @@ struct SimulatedCard {
             this->corruptWrites--;
             this->packet[200] ^= 1;
         }
+        if(this->speed > this->fastest)
+            this->packet[300] ^= 1;
         bool correct = crc(&this->packet[1], 512, 16, 0x1021) == (uint32_t)(this->packet[513] << 8 | this->packet[514]);
         if(correct) {
             CHECK(this->sector < this->data.size() / 512);
@@ -219,8 +237,11 @@ struct SimulatedCard {
 static SimulatedCard card;
 static uint64_t bytesSent;
 
-void sdBusInit() {}
-void sdBusSetFast() {}
+void sdBusInit() { card.speed = -1; }
+void sdBusSetSpeed(SdBusSpeed speed) {
+    CHECK(speed != SD_BUS_HIGH || card.isHighSpeed);
+    card.speed = speed;
+}
 uint32_t sdBusTimeMS() { return bytesSent / 50; } // As at 400 kHz
 
 void sdBusSelect(bool selected) {

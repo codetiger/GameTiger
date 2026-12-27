@@ -8,7 +8,12 @@
 
 // Sets up the pins, at the low speed that cards need at the start
 void sdBusInit();
-void sdBusSetFast();
+enum SdBusSpeed : uint8_t {
+    SD_BUS_SAFE, // After errors
+    SD_BUS_NORMAL, // The most that all cards allow
+    SD_BUS_HIGH // Only after the card was switched to its high speed mode
+};
+void sdBusSetSpeed(SdBusSpeed speed);
 void sdBusSelect(bool selected);
 // Sends and receives at the same time. Sends 0xff if out is NULL, and drops what
 // it receives if in is NULL.

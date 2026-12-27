@@ -48,6 +48,39 @@ static void testCard(CardType type) {
     CHECK(sdRead(50, read.data(), 5) && read == data);
 }
 
+static void testSpeed() {
+    std::vector<uint8_t> data = makeData(5 * 512, 3), read(5 * 512);
+    const auto start = [](bool hasHighSpeed, int fastest) {
+        card.insert(CARD_LARGE, 4096);
+        card.hasHighSpeed = hasHighSpeed;
+        card.fastest = fastest;
+        CHECK(sdInit());
+    };
+    const auto isWorking = [&] { return sdWrite(50, data.data(), 5) && sdRead(50, read.data(), 5) && read == data; };
+    start(false, SD_BUS_HIGH);
+    CHECK(card.speed == SD_BUS_NORMAL && isWorking() && card.speed == SD_BUS_NORMAL);
+    start(true, SD_BUS_HIGH);
+    CHECK(card.speed == SD_BUS_HIGH && isWorking() && card.speed == SD_BUS_HIGH);
+    // Slower if the wires are not good enough, whatever notices it first
+    start(true, SD_BUS_SAFE);
+    CHECK(isWorking() && card.speed == SD_BUS_SAFE);
+    start(true, SD_BUS_SAFE);
+    CHECK(sdRead(50, read.data(), 5) && card.speed == SD_BUS_SAFE && isWorking());
+    start(true, SD_BUS_SAFE);
+    sdStartReadAhead();
+    CHECK(sdReadAhead(48, read.data(), 2) && sdReadAhead(50, read.data(), 5) && card.speed == SD_BUS_SAFE);
+    sdStopReadAhead();
+    start(true, SD_BUS_HIGH);
+    sdStartReadAhead();
+    CHECK(sdReadAhead(48, read.data(), 2) && sdReadAhead(50, read.data(), 5) && card.speed == SD_BUS_HIGH);
+    card.corruptReads = 1;
+    for (int i = 0; i < 10; ++i) CHECK(sdReadAhead(55 + i * 5, read.data(), 5) && memcmp(read.data(), &card.data[(55 + i * 5) * 512], 5 * 512) == 0);
+    CHECK(card.speed == SD_BUS_SAFE);
+    sdStopReadAhead();
+    // Fast again after the next start
+    CHECK(sdInit() && card.speed == SD_BUS_HIGH && isWorking());
+}
+
 static void testReadAhead(CardType type) {
     const uint32_t size = cardSizes[type];
     card.insert(type, size);
@@ -173,6 +206,7 @@ int main(int argc, char *argv[]) {
         testReadAhead(type);
         testFiles(type);
     }
+    testSpeed();
     testFaults();
     fprintf(stderr, "SD card passed\n");
     return 0;

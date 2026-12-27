@@ -10,6 +10,7 @@
 #define ATTEMPTS 3
 
 #define CMD_RESET 0
+#define CMD_SWITCH 6
 #define CMD_CHECK_VOLTAGE 8
 #define CMD_READ_CSD 9
 #define CMD_STOP 12
@@ -24,6 +25,9 @@
 #define CMD_USE_CHECKSUMS 59
 #define APP_CMD_START 41
 
+// Of the first group of functions, and no change of the others
+#define SWITCH_TO_HIGH_SPEED 0x80fffff1
+
 // Bits of a response
 #define RESPONSE_IDLE 0x01
 #define RESPONSE_UNKNOWN_COMMAND 0x04
@@ -35,6 +39,7 @@
 
 static bool blockAddresses; // Cards of up to 2 GB count bytes instead
 static uint32_t sectorCount;
+static SdBusSpeed speed;
 
 // Reading ahead: the card sends one sector after the other until it is told to stop
 static bool canReadAhead, isStreaming;
@@ -116,6 +121,31 @@ static uint32_t parseSectorCount(const uint8_t *csd) {
     return (size + 1) << (multiplier + 2 + blockBits - 9);
 }
 
+static void setSpeed(SdBusSpeed newSpeed) {
+    speed = newSpeed;
+    sdBusSetSpeed(newSpeed);
+}
+
+// The wires may be too long or too noisy for the highest speed. Until the card is started
+// again, use one that always worked.
+static void slowDown() {
+    if(speed == SD_BUS_SAFE)
+        return;
+    setSpeed(SD_BUS_SAFE);
+    printf("[SDCard] Slower after an error\n");
+}
+
+// The card stays in this mode until it is started again. It also works with a slower clock.
+static bool switchToHighSpeed(const uint8_t *csd) {
+    uint8_t status[64];
+    // Older cards do not have this class of commands
+    if(!(csd[4] & 0x40))
+        return false;
+    bool ok = sendCommand(CMD_SWITCH, SWITCH_TO_HIGH_SPEED) == 0 && receiveData(status, sizeof(status));
+    release(); // It changes within 8 clock cycles
+    return ok && (status[16] & 0x0f) == 1;
+}
+
 static bool start() {
     sdBusInit();
     sdBusSelect(false);
@@ -164,7 +194,9 @@ static bool start() {
     if(sendCommand(CMD_READ_CSD, 0) != 0 || !receiveData(csd, sizeof(csd)))
         return false;
     sectorCount = parseSectorCount(csd);
-    sdBusSetFast();
+    setSpeed(SD_BUS_NORMAL);
+    if(switchToHighSpeed(csd))
+        setSpeed(SD_BUS_HIGH);
     return true;
 }
 
@@ -190,7 +222,7 @@ bool sdInit() {
     bool ok = start();
     release();
     if(ok)
-        printf("[SDCard] Found a card with %lu sectors\n", (unsigned long)sectorCount);
+        printf("[SDCard] Found a card with %lu sectors, speed %d\n", (unsigned long)sectorCount, speed);
     return ok;
 }
 
@@ -252,8 +284,11 @@ bool sdRead(uint32_t sector, uint8_t *data, uint32_t count) {
         sector += done;
         data += done * SD_SECTOR_SIZE;
         count -= done;
-        if(count > 0 && ++failures == ATTEMPTS)
-            return false;
+        if(count > 0) {
+            if(++failures == ATTEMPTS)
+                return false;
+            slowDown();
+        }
     }
     return true;
 }
@@ -267,8 +302,11 @@ bool sdWrite(uint32_t sector, const uint8_t *data, uint32_t count) {
         sector += done;
         data += done * SD_SECTOR_SIZE;
         count -= done;
-        if(count > 0 && ++failures == ATTEMPTS)
-            return false;
+        if(count > 0) {
+            if(++failures == ATTEMPTS)
+                return false;
+            slowDown();
+        }
     }
     return true;
 }
@@ -325,6 +363,12 @@ bool sdReadAhead(uint32_t sector, uint8_t *data, uint32_t count) {
             data += SD_SECTOR_SIZE;
             count--;
         }
-    // After an error, sdRead tries again
-    return count == 0 || sdRead(sector, data, count);
+    if(count == 0)
+        return true;
+    // Not in order, or after an error
+    if(isStreaming) {
+        closeStream();
+        slowDown();
+    }
+    return sdRead(sector, data, count);
 }

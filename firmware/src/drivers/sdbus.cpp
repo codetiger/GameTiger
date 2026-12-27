@@ -10,9 +10,10 @@
 #include "pico/time.h"
 #include "sdbus.pio.h"
 
-#define SLOW_HZ 400000
-// Cards allow 25 MHz. Stay below, as the wires have no series resistors.
-#define FAST_HZ 17000000
+#define START_HZ 400000
+// In the order of SdBusSpeed. With a system clock of 266 MHz, these are 16.6, 22.2 and 33.3 MHz.
+// Cards allow 25 MHz, and 50 MHz in their high speed mode.
+static const uint32_t speeds[] = {17000000, 25000000, 34000000};
 #define CYCLES_PER_BIT 4
 
 static const PIO pio = pio0;
@@ -65,11 +66,11 @@ void sdBusInit() {
         receiveChannel = dma_claim_unused_channel(true);
         copyChannel = dma_claim_unused_channel(true);
     }
-    setSpeed(SLOW_HZ);
+    setSpeed(START_HZ);
 }
 
-void sdBusSetFast() {
-    setSpeed(FAST_HZ);
+void sdBusSetSpeed(SdBusSpeed speed) {
+    setSpeed(speeds[speed]);
 }
 
 void sdBusSelect(bool selected) {

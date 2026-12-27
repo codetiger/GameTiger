@@ -169,7 +169,7 @@ Saves of Game Boy and NES games are on the microSD card, see below. The flash ha
 
 `openStorage()` in `firmware/src/engine/storage.h` looks for a card. After that, files are read and written with [FatFs](https://elm-chan.org/fsw/ff/). The card must be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. The settings screen shows whether the card works.
 
-The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them with a PIO block. The tests replace `sdbus.cpp` with a simulated card.
+The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them with a PIO block. Cards with a high speed mode run at 33 MHz, others at 22 MHz. After an error, the driver goes down to 16.6 MHz until the card is started again. On the V3 board, 33 MHz reads almost 4 MB per second in order. The tests replace `sdbus.cpp` with a simulated card.
 
 ### USB storage
 
