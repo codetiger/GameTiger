@@ -442,13 +442,33 @@ static void load_bios_and_reset(PC *pc)
 	cpui386_reset(pc->cpu);
 }
 
+/* Whether the disk starts Windows 95, 98 or ME. Their boot sectors say so. */
+static bool has_windows_9x(void)
+{
+	uint8_t sector[512];
+	if (!host_disk_read(0, sector, 1))
+		return false;
+	for (int i = 0; i < 4; i++) {
+		const uint8_t *part = sector + 446 + i * 16;
+		if (part[0] != 0x80)
+			continue;
+		uint32_t start = part[8] | part[9] << 8 | part[10] << 16 | (uint32_t) part[11] << 24;
+		return start < host_disk_sectors() && host_disk_read(start, sector, 1) && memcmp(sector + 3, "MSWIN4.", 7) == 0;
+	}
+	return false;
+}
+
 PC *pc_new(enum pc_drive drive)
 {
 	PC *pc = &the_pc;
 	CPU_CB *cb = NULL;
 	memset(arena, 0, sizeof(arena));
 	pc->used = (sizeof(*pc) + 7) & ~7u;
-	pc->cpu = cpui386_new(6, GUEST_RAM_SIZE, &cb);
+	/* It has problems with 512 MB of memory, and only takes the fast way to the disk if the
+	   CMOS knows it. Windows NT and later must not find it there. */
+	bool is_9x = drive == PC_HARD_DISK && has_windows_9x();
+	uint32_t ram_size = is_9x ? 64 * 1024 * 1024 : GUEST_RAM_SIZE;
+	pc->cpu = cpui386_new(6, ram_size, &cb);
 	cpui386_enable_fpu(pc->cpu);
 	time_ns = 0;
 	time_cycle = cpui386_get_cycle(pc->cpu);
@@ -457,7 +477,7 @@ PC *pc_new(enum pc_drive drive)
 	cb->pic = pc->pic;
 	cb->pic_read_irq = read_irq;
 	pc->pit = i8254_init(0, pc->pic, set_irq);
-	pc->cmos = cmos_init(GUEST_RAM_SIZE, 8, pc->pic, set_irq);
+	pc->cmos = cmos_init(ram_size, 8, pc->pic, set_irq);
 	pc->ide = ide_allocate(14, pc->pic, set_irq);
 	pc->ide2 = ide_allocate(15, pc->pic, set_irq);
 	pc->emulink = emulink_init();
@@ -465,6 +485,8 @@ PC *pc_new(enum pc_drive drive)
 		emulink_attach_floppy(pc->emulink);
 	else
 		ide_attach(pc->ide, drive == PC_CD);
+	if (is_9x)
+		ide_fill_cmos(pc->ide, pc->cmos, cmos_set);
 
 	int piix3_devfn;
 	pc->i440fx = i440fx_init(&pc->pcibus, &piix3_devfn);

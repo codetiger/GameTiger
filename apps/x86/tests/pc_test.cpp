@@ -282,6 +282,34 @@ static void testMouse() {
     CHECK(ram.close());
 }
 
+static uint8_t cmos(int index) {
+    cmos_ioport_write(pc->cmos, 0x70, index);
+    return cmos_ioport_read(pc->cmos, 0x71);
+}
+// Windows 95 needs less memory, and to find the disk in the CMOS, but later kinds must not find it
+static void testWindows() {
+    startCode({0xf4, 0xeb, 0xfd});
+    CHECK(cmos(0x12) == 0 && (cmos(0x35) << 8 | cmos(0x34)) == (512 - 16) * 16);
+    CHECK(ram.close());
+    std::memcpy(&disk[63 * 512 + 3], "MSWIN4.1", 8);
+    start(PC_HARD_DISK);
+    CHECK(cmos(0x12) == 0xf0 && cmos(0x19) == 47 && cmos(0x23) == 63 && (cmos(0x35) << 8 | cmos(0x34)) == (64 - 16) * 16);
+    CHECK(ram.close());
+}
+// Some images have a few bytes after the last sector
+static void testFloppySize() {
+    for (const int more : {0, 2}) {
+        disk.assign((2880 + more) * 512, 0);
+        const uint8_t code[] = {0xb8, 0x46, 0x0e, 0xcd, 0x10, 0xf4, 0xeb, 0xfd}; // F
+        std::memcpy(disk.data(), code, sizeof(code));
+        disk[510] = 0x55;
+        disk[511] = 0xaa;
+        start(PC_FLOPPY);
+        CHECK(waitFor("Booting from Floppy...\nF", 60));
+        CHECK(ram.close());
+    }
+}
+
 static void savePicture(const char *path) {
     static uint16_t pixels[Picture::kHeight][Picture::kWidth];
     Picture picture(display);
@@ -304,10 +332,12 @@ int main(int argc, char **argv) {
     if (argc < 3) {
         testBios();
         testCd();
-        testFloppy();
+        testFloppySize();
         testPictures();
         testVesa();
         testMouse();
+        testWindows();
+        testFloppy();
         std::puts("PC passed");
         return 0;
     }

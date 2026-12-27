@@ -228,7 +228,9 @@ EMULINK *emulink_init()
 int emulink_attach_floppy(EMULINK *e)
 {
 	for (int j = 0; fmt[j].sectors; j++) {
-		if (host_disk_sectors() == (uint32_t) fmt[j].sectors * fmt[j].tracks * fmt[j].heads) {
+		/* some programs add a description of the image after its last sector */
+		uint32_t sectors = (uint32_t) fmt[j].sectors * fmt[j].tracks * fmt[j].heads;
+		if (host_disk_sectors() >= sectors && host_disk_sectors() - sectors < 8) {
 			e->fdfmti[0] = j;
 			e->fdd[0] = true;
 			return 0;
