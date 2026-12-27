@@ -844,6 +844,8 @@ static void testApps() {
             // The time of files does not change in this test, so another one looks the same
             if(!isCopied && doom.state != RomListScreen::COPYING) {
                 eraseRomBlock(HEADER_BLOCK);
+                delete doom.game;
+                doom.game = NULL;
                 doom.openList();
             }
             CHECK((waitForCopy(doom) == 0) == isCopied && doom.state == RomListScreen::PLAYING);

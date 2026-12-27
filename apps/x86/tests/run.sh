@@ -31,6 +31,8 @@ if [ -n "$KEEP" ]; then
     all
     ${CXX:-c++} "$BUILD"/*.o -o "$KEEP/pc_test"
 fi
+# Linux checks the use of old stack frames by default, which takes many minutes for the processor
+export ASAN_OPTIONS=detect_stack_use_after_return=0
 for name in ram input ui pc; do later "$BUILD/$name"; done
 all
 echo "All tests of the PC passed"

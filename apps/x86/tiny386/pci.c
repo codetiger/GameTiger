@@ -73,7 +73,7 @@ struct PCIDevice {
 //    IRQSignal irq[4];
     uint8_t config[256];
     uint8_t next_cap_offset; /* offset of the next capability */
-    char *name; /* for debug only */
+    const char *name; /* for debug only */
     PCIIORegion io_regions[PCI_NUM_REGIONS];
 };
 
@@ -148,7 +148,7 @@ PCIDevice *pci_register_device(PCIBus *b, const char *name, int devfn,
     d = pcmalloc(sizeof(PCIDevice));
     memset(d, 0, sizeof(PCIDevice));
     d->bus = b;
-    d->name = strdup(name);
+    d->name = name; /* always a constant */
     d->devfn = devfn;
 
     put_le16(d->config + 0x00, vendor_id);
