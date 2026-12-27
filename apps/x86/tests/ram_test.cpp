@@ -76,21 +76,22 @@ int main() {
     CHECK(ram.healthy() && ram.spared > 400 && flash.erased > 6);
     CHECK(ram.close());
 
-    // Pages all over the memory, so that parts of the table come and go too
+    // Pages all over the memory, so that parts of the table come and go too. The log starts from
+    // the beginning again several times, and is saved with any number of pages waiting.
     CHECK(ram.open(1));
     constexpr uint32_t kSpread = 30000;
     static uint8_t values[kSpread];
     const auto spread = [](uint32_t i) { return i * 7919 % (x86::RamPager::kSize / x86::RamPager::kPageSize) * x86::RamPager::kPageSize; };
-    ram.tableReads = ram.tableStores = 0;
+    ram.tableReads = ram.tableStores = ram.logged = ram.moved = 0;
     for (int i = 0; i < 400000; ++i) {
         random = random * 1103515245 + 12345;
         // Some are used much more often, so they get into the spare flash
         const uint32_t page = (random >> 8) % (random >> 30 ? 300 : kSpread), address = spread(page);
         CHECK(ram.read8(address + 5) == values[page]);
         if ((random >> 4 & 7) == 0) { ram.write8(address + 5, ++values[page]); ram.write8(address + 900, page); }
-        if (i == 200000) CHECK(close(1) && open(1) && ram.resumed());
+        if (i % 20011 == 0) CHECK(close(1) && open(1) && ram.resumed());
     }
-    CHECK(ram.tableReads > 1000 && ram.tableStores > 1000);
+    CHECK(ram.tableReads > 1000 && ram.tableStores > 1000 && ram.logged > 5 * x86::RamPager::kLogPages && ram.moved > 1000);
     CHECK(close(1) && open(1) && ram.resumed());
     for (uint32_t i = 0; i < kSpread; ++i) CHECK(ram.read8(spread(i) + 5) == values[i]);
     cardFails = true;

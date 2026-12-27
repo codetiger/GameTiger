@@ -216,7 +216,7 @@ int main() {
     const uint32_t id = storage.stamp() ^ x86::programChecksum();
     uint32_t stateSize = 0;
     void *state = pc_state(&stateSize);
-    if (!x86::ram.open(id, state, stateSize)) fail("The card needs 520 MB of space");
+    if (!x86::ram.open(id, state, stateSize)) fail("The card needs 530 MB of space");
     guest_init();
     pc = x86::ram.resumed() ? pc_get() : pc_new(storage.isCd() ? PC_CD : storage.isFloppy() ? PC_FLOPPY : PC_HARD_DISK);
     display.attach(pc->vga);

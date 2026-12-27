@@ -35,6 +35,11 @@ public:
 // Even two bytes for each page would not fit into the console. These places are in the same
 // file, in a table. A cache has short lines of it, as systems use pages all over their memory:
 // with longer ones, most accesses of the card would be for the table.
+//
+// Cards are slow at writing single pages in any order, but not at writing in order. So changed
+// pages go to a log, a few at once. It is used in a circle: before a part of it is written again,
+// the pages there that are still current move to their own places. These are few, as most pages
+// change again before that.
 class RamPager {
 public:
     static constexpr uint32_t kSize = X86_RAM_SIZE;
@@ -45,6 +50,8 @@ public:
     // The table: its sectors are what the card reads and writes
     static constexpr uint32_t kSectorSize = 512, kSectorPlaces = kSectorSize / 2, kTableSectors = (kPages + kSectorPlaces - 1) / kSectorPlaces;
     static constexpr uint32_t kStateSize = 15 * 1024; // Space for the state of the PC
+    // The last page of each segment of the log says which pages the others are
+    static constexpr uint32_t kLogPages = 8192, kLogSegment = 64, kLogGroup = 4;
 
     // Optional, before open
     void setSpare(SpareFlash *spare) { spare_ = spare; }
@@ -88,7 +95,7 @@ public:
     void (*replaced)(void *context) = nullptr;
     void *context = nullptr;
 
-    uint32_t loads = 0, reads = 0, stores = 0, spared = 0, plain = 0, tableReads = 0, tableStores = 0; // For measuring
+    uint32_t loads = 0, reads = 0, stores = 0, spared = 0, plain = 0, tableReads = 0, tableStores = 0, logged = 0, moved = 0; // For measuring
 private:
     static constexpr uint8_t kUsed = 1, kDirty = 2, kMissing = 0xff;
     static constexpr uint32_t kBuckets = 256, kNoPage = 0xffffffff;
@@ -105,9 +112,18 @@ private:
     DWORD clusters_[64]; // Where the parts of the file are
 #endif
     // The place of a page: 0 if it is empty, or in the spare flash with its number there, or in
-    // the file with how often it was read since its last change. A page with a single color or
-    // value has that instead.
+    // its own place in the file with how often it was read since its last change. A page with a
+    // single color or value has that instead. The highest three bits are 4 in the spare flash,
+    // and from 5 to 7 in the log, which says how often it was read there.
     static constexpr uint16_t kInSpare = 0x8000, kPlain = 0x4000, kInFile = 0x2000, kPlanes = 0x100;
+    static constexpr uint16_t kInLog = 0xa000, kReadInLog = 0x2000, kPosition = 0x1fff;
+    static constexpr uint16_t kOnlyInSpare = 0x1000; // Its own place in the file has an old version
+    static_assert(kLogPages <= kPosition + 1 && kLogPages % kLogSegment == 0 && kLogSegment % kLogGroup == 0);
+    static_assert(64 * SpareFlash::kBlockPages <= kOnlyInSpare);
+    static bool isInSpare(uint16_t place) { return place >> 13 == 4; }
+    static bool isInLog(uint16_t place) { return place >= kInLog; }
+    static bool isInSpare(uint16_t place, uint32_t number) { return isInSpare(place) && (place & (kOnlyInSpare - 1)) == number; }
+    static bool isInLog(uint16_t place, uint32_t position) { return isInLog(place) && (place & kPosition) == position; }
     // Each line of the table can be in one of the ways of its set
     alignas(4) uint16_t places_[kLines][kLinePlaces];
     uint16_t lineNumbers_[kLines];
@@ -118,6 +134,11 @@ private:
     // The last page of each block in the spare flash says which pages the others are
     uint32_t spareNext_ = 0, owners_[SpareFlash::kBlockPages];
     uint64_t spareFull_ = 0; // One bit for each block
+    // The next position in the log, and whether the rest of it was used before. The pages since
+    // the last multiple of kLogGroup are not in the file yet.
+    uint32_t logNext_ = 0, logOwners_[kLogSegment];
+    bool logIsFull_ = false;
+    alignas(4) uint8_t logData_[kLogGroup][kPageSize];
     alignas(4) uint8_t data_[kCachePages][kPageSize];
 
     static uint32_t bucket(uint32_t page) { return (page ^ page >> 8) & (kBuckets - 1); }
@@ -145,7 +166,14 @@ private:
     // The mark for a place, or 0
     static uint16_t plainMark(const uint8_t *data);
     static void fillPlain(uint8_t *data, uint16_t mark);
-    void keepInSpare(uint32_t page, const uint8_t *data);
+    void keepInSpare(uint32_t page, const uint8_t *data, bool isInFile);
+    bool leaveSpare(uint32_t block);
+    static uint64_t logPosition(uint32_t position);
+    bool addToLog(uint32_t page, const uint8_t *data);
+    bool startSegment();
+    bool readLog(uint32_t position, uint8_t *data);
+    bool saveLog();
+    bool loadLog();
     void forget() { if (replaced) replaced(context); }
     bool writeHeader(uint32_t magic, const void *state, uint32_t size, uint32_t diskId);
 };

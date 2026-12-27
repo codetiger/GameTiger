@@ -8,7 +8,7 @@ project(gametiger_x86 LANGUAGES C CXX ASM)
 pico_sdk_init()
 
 # Of 1 KB each, for the memory of the PC. As many as fit.
-set(CACHE_PAGES 107)
+set(CACHE_PAGES 102)
 set(CPU_PARTS PICO_ON_DEVICE I386_ENABLE_FPU I386_ENABLE_MMX I386_ENABLE_SSE I386_ENABLE_SSE2)
 
 add_executable(gametiger_x86
@@ -22,7 +22,7 @@ add_executable(gametiger_x86
 target_include_directories(gametiger_x86 PRIVATE . src ../../firmware/src ../../firmware/assets ../../firmware/third_party)
 target_link_libraries(gametiger_x86 pico_stdlib hardware_spi hardware_pio hardware_dma hardware_watchdog hardware_vreg hardware_flash)
 target_compile_options(gametiger_x86 PRIVATE -Wall -Wextra -ffunction-sections -fdata-sections)
-target_compile_definitions(gametiger_x86 PRIVATE RP2040=1 PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1 FF_USE_FASTSEEK=1 PICO_STACK_SIZE=0x1000 X86_CACHE_PAGES=${CACHE_PAGES} ${CPU_PARTS})
+target_compile_definitions(gametiger_x86 PRIVATE RP2040=1 PICO_CLOCK_ADJUST_PERI_CLOCK_WITH_SYS_CLOCK=1 FF_USE_FASTSEEK=1 FF_USE_EXPAND=1 PICO_STACK_SIZE=0x1000 X86_CACHE_PAGES=${CACHE_PAGES} ${CPU_PARTS})
 pico_generate_pio_header(gametiger_x86 ${CMAKE_CURRENT_LIST_DIR}/../../firmware/src/drivers/sdbus.pio)
 pico_add_linker_script_override_path(gametiger_x86 ${CMAKE_CURRENT_LIST_DIR}/linker GLOB_FILES)
 pico_enable_stdio_usb(gametiger_x86 0)

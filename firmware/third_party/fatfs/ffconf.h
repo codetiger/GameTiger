@@ -42,7 +42,9 @@
 /* This option switches fast seek feature. (0:Disable or 1:Enable) */
 
 
+#ifndef FF_USE_EXPAND /* GameTiger: apps/x86 needs it */
 #define FF_USE_EXPAND	0
+#endif
 /* This option switches f_expand(). (0:Disable or 1:Enable) */
 
 

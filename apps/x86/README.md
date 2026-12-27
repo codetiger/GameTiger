@@ -5,7 +5,7 @@ This runs PC systems from MS-DOS to current kinds of Linux with 32 bits. It is a
 The processor and the chips come from [tiny386](https://github.com/hchunhui/tiny386), with the changes listed in [its folder](tiny386/README.md), and the BIOS is [SeaBIOS](bios/README.md). The emulated machine has:
 
 - An i686 processor with a coprocessor, PAE, MMX, SSE and SSE2
-- 512 MB of memory, in a file on the card, which needs 520 MB of free space. The first start creates it, which can take a while. About 107 KB of it are in the memory of the console at a time, so programs that use much of it are slow. Memory that is not used costs nothing. Pages that are often read but not changed are also copied to the flash behind this program, which is much faster than the card.
+- 512 MB of memory, in a file on the card, which needs 530 MB of free space. The first start creates it, which can take a while. About 102 KB of it are in the memory of the console at a time, so programs that use much of it are slow. Memory that is not used costs nothing. Pages that are often read but not changed are also copied to the flash behind this program, which is much faster than the card.
 - A VGA card with 2 MB, and VESA modes up to 800 x 600 with 16 bits
 - A PS/2 mouse and keyboard, one IDE disk or CD drive or a floppy drive, the timer, both interrupt controllers, PCI, and a clock that starts on January 1, 2026 each time, as the console has none. There is no sound, serial port or network.
 
@@ -77,7 +77,7 @@ tests/run.sh /tmp/pc
 | `guestmem.cpp` | Connects tiny386 to the memory, and remembers the last pages it used |
 | `display.cpp` | Finds the text or the colors in the memory of the graphics card |
 | `picture.cpp` | Fits graphics to the display, and finds the pointer: it is where the program draws after the mouse was moved |
-| `ram.cpp` | The memory, with a cache of pages with 1 KB (`CACHE_PAGES` in `CMakeLists.txt`). Pages with a single value or color are not written to the card. Where each page is stands in a table in the same file, as it is too large for the console. A cache of 16 KB has the parts of the table in use, in short lines, as systems use pages all over their memory. |
+| `ram.cpp` | The memory, with a cache of pages with 1 KB (`CACHE_PAGES` in `CMakeLists.txt`). Pages with a single value or color are not written to the card. Where each page is stands in a table in the same file, as it is too large for the console. A cache of 16 KB has the parts of the table in use, in short lines, as systems use pages all over their memory. Changed pages first go to a log of 8 MB, four at a time, as cards are about 10 times faster at that than at writing single pages. |
 | `spareflash.cpp` | The rest of the flash of this program, for `ram.cpp` |
 | `storage.cpp` | The image of the disk |
 | `input.cpp`, `platform.cpp` | The keyboard, the buttons and the display |
@@ -86,16 +86,16 @@ tests/run.sh /tmp/pc
 
 ## Images
 
-The console runs about half a million instructions per second, and with a fast card, reading a page of memory takes about 0.8 ms and writing one 5 ms. The times for larger systems are calculated from that, as they were only started on a computer with the same cache.
+The console runs about half a million instructions per second, and with a fast card, reading a page of memory takes about 0.7 ms, writing one 7 ms, and writing four in order 2.5 ms. The times for larger systems are calculated from that, as they were only started on a computer with the same cache.
 
 | System | Instructions | Pages read from the card | Starts in about |
 |---|---|---|---|
 | MS-DOS 4.0 | 8 million | 850 | 15 seconds |
 | [ELKS](https://github.com/ghaerr/elks/releases) 0.9.2, `hd32mbr-minix.img` | 36 million | 1,400 | 1 minute |
-| [Alpine Linux](https://alpinelinux.org) 3.25, *virt* for x86 | 10.5 billion | 12 million, and 7 million written | 1 day |
+| [Alpine Linux](https://alpinelinux.org) 3.25, *virt* for x86 | 10.5 billion | 12 million, and 8 million written | 12 hours |
 
 - *Go on from here next time* is worth it for the large ones, as they go on in a moment. It also works while they start.
-- Large systems write a lot into their memory: Alpine about 7 GB while it starts, which wears the card out. Use one without anything important on it.
+- Large systems write a lot into their memory: Alpine about 9 GB while it starts, which wears the card out. Use one without anything important on it.
 - [BasicLinux 3.50](https://distro.ibiblio.org/baslinux/) works as well. Use the disk image for QEMU (`BL3-5qemu.img`).
 - MS-DOS 4.0 was built from [Microsoft's source](https://github.com/microsoft/MS-DOS). For the mouse, DOS needs a driver such as [CuteMouse](https://cutemouse.sourceforge.net). `SMARTDRV` makes little sense, as the memory is on the card too.
 - [OpenGEM](https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.3/) is a desktop with windows for DOS, and comes with FreeDOS. Its folder `GEMAPPS` has to be in the main folder of the disk, as it does not find its settings and colors otherwise.
