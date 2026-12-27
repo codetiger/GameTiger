@@ -1,11 +1,11 @@
 # PC emulator
 
-This runs PC systems from MS-DOS to current kinds of Linux with 32 bits. It is an experiment: small systems can be used, and large ones start, but take hours or days, as almost all of their memory is on the SD card. It is a separate `.tiger` program in the same slot as Doom: it sets up the display and the buttons on its own, uses the SD driver of the firmware, and returns to it through the watchdog note.
+This runs PC systems from MS-DOS and Windows 95 to current kinds of Linux with 32 bits. It is an experiment: small systems can be used, and large ones start, but take hours or days, as almost all of their memory is on the SD card. It is a separate `.tiger` program in the same slot as Doom: it sets up the display and the buttons on its own, uses the SD driver of the firmware, and returns to it through the watchdog note.
 
 The processor and the chips come from [tiny386](https://github.com/hchunhui/tiny386), with the changes listed in [its folder](tiny386/README.md), and the BIOS is [SeaBIOS](bios/README.md). The emulated machine has:
 
 - An i686 processor with a coprocessor, PAE, MMX, SSE and SSE2
-- 512 MB of memory, in a file on the card, which needs 530 MB of free space. The first start creates it, which can take a while. About 102 KB of it are in the memory of the console at a time, so programs that use much of it are slow. Memory that is not used costs nothing. Pages that are often read but not changed are also copied to the flash behind this program, which is much faster than the card.
+- 512 MB of memory, or 64 MB for Windows 95, 98 and ME, in a file on the card, which needs 530 MB of free space. The first start creates it, which can take a while. About 102 KB of it are in the memory of the console at a time, so programs that use much of it are slow. Memory that is not used costs nothing. Pages that are often read but not changed are also copied to the flash behind this program, which is much faster than the card.
 - A VGA card with 2 MB, and VESA modes up to 800 x 600 with 16 bits
 - A PS/2 mouse and keyboard, one IDE disk or CD drive or a floppy drive, the timer, both interrupt controllers, PCI, and a clock that starts on January 1, 2026 each time, as the console has none. There is no sound, serial port or network.
 
@@ -50,6 +50,20 @@ With the keyboard, 40 of the 80 columns and the lines around the cursor are visi
 
 When leaving, *Start* goes back to the PC, and *Go on from here next time* keeps the memory in `/x86/tmp/ram.bin`. The next start of the same image then goes on at the same place, unless the image or this program was changed in between.
 
+## Windows 95
+
+![Windows 95 starts, shows the properties of My Computer and shuts down](../../docs/images/windows-95.gif)
+
+Recorded with the emulator on a computer, without the waiting times. Windows is not included, so you need your own copy and license.
+
+1. Install it on a computer, for example in QEMU, into an image for a hard disk with less than 500 MB. A slow processor (`-cpu pentium -icount shift=3`) avoids errors at the start.
+2. Shut Windows down, and copy the image to `/x86/disks` on the card.
+3. The first start here finds the hardware of this PC, and takes a few times as long as later ones. It can also be done on a computer.
+
+The PC recognizes Windows 95, 98 and ME by the start of their disk. They get 64 MB of memory, and find the disk in the settings of the BIOS. Only Windows 95 was tried.
+
+To stop, use *Shut Down* in Windows and wait for "It's now safe to turn off your computer", or leave with *Go on from here next time*.
+
 ## Building
 
 ```sh
@@ -92,6 +106,7 @@ The console runs about half a million instructions per second, and with a fast c
 |---|---|---|---|
 | MS-DOS 4.0 | 8 million | 850 | 15 seconds |
 | [ELKS](https://github.com/ghaerr/elks/releases) 0.9.2, `hd32mbr-minix.img` | 36 million | 1,400 | 1 minute |
+| Windows 95 (OSR 2.5) | 160 million | 140,000, and 37,000 written | 10 minutes |
 | [Alpine Linux](https://alpinelinux.org) 3.25, *virt* for x86 | 10.5 billion | 12 million, and 8 million written | 12 hours |
 
 - *Go on from here next time* is worth it for the large ones, as they go on in a moment. It also works while they start.
@@ -99,5 +114,4 @@ The console runs about half a million instructions per second, and with a fast c
 - [BasicLinux 3.50](https://distro.ibiblio.org/baslinux/) works as well. Use the disk image for QEMU (`BL3-5qemu.img`).
 - MS-DOS 4.0 was built from [Microsoft's source](https://github.com/microsoft/MS-DOS). For the mouse, DOS needs a driver such as [CuteMouse](https://cutemouse.sourceforge.net). `SMARTDRV` makes little sense, as the memory is on the card too.
 - [OpenGEM](https://www.ibiblio.org/pub/micro/pc-stuff/freedos/files/distributions/1.3/) is a desktop with windows for DOS, and comes with FreeDOS. Its folder `GEMAPPS` has to be in the main folder of the disk, as it does not find its settings and colors otherwise.
-- Windows 95 starts up to its desktop, which needs 160 million instructions, or about 10 minutes. The PC notices it and has only 64 MB of memory then. Install it on a computer, for example in QEMU, into an image for a hard disk with less than 500 MB. Its slow processor (`-cpu pentium -icount shift=3`) avoids errors at the start. Setup finds the hardware of this PC at the first start, which takes a few times as long.
 - The CD of Ubuntu 10.04 (*desktop*, i386) starts up to its first window after 53 billion instructions with tiny386 on a computer, which would take many days here.

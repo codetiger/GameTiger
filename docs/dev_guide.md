@@ -159,6 +159,8 @@ The menus come from the firmware in the folder `build`, which runs on an [emulat
 
 The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` unpacks them with the decoder of the firmware.
 
+`windows-95.gif` is not made by this script, as it needs an installed Windows. It shows the [PC emulator](../apps/x86/README.md#windows-95) on a computer, drawn as on the display of the console. The waiting times are cut, and the name and product ID of the owner are covered.
+
 ## Saved data
 
 Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.

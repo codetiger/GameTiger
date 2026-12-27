@@ -20,7 +20,7 @@
 * Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
 * Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
 * [Doom](apps/doom/README.md), as a separate program from the card
-* A [PC emulator](apps/x86/README.md) with an i686 processor and 512 MB of memory, for systems from MS-DOS to Alpine Linux, with a keyboard on the screen
+* A [PC emulator](apps/x86/README.md) with an i686 processor and 512 MB of memory, for systems such as MS-DOS, Windows 95 and Alpine Linux, with a keyboard and a mouse on the screen
 * Videos in color and full screen with sound, straight from the card
 * The card appears as a drive on your computer over USB
 * A simulator to write and try Python games without the console
@@ -50,6 +50,15 @@ All of them are written in Python, and you can change them.
 
 These are not included, except for the shareware version of Doom in `doom.tiger`. *Big Buck Bunny* is © 2008 [Blender Foundation](https://peach.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). *Bad Apple!!* is a shadow animation by Anira to the song by Alstroemeria Records, from the world of *Touhou Project* by ZUN.
 
+## PC emulator
+The [PC emulator](apps/x86/README.md) starts systems from images on the microSD card. This is Windows 95, from its start to the properties of *My Computer* and the shutdown:
+
+<p align="center">
+    <img src="docs/images/windows-95.gif" alt="Windows 95 in the PC emulator" width="320">
+</p>
+
+The recording was made with the same emulator on a computer, and is much faster than the console, where the start takes about 10 minutes by calculation. Small systems such as MS-DOS are ready in seconds. Windows is not included: you need your own copy and license.
+
 ## Getting started
 
 ### Install the firmware
@@ -68,7 +77,7 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
 | `apps` | Separate programs: `doom.tiger` for [Doom](apps/doom/README.md), and `x86.tiger` for the [PC emulator](apps/x86/README.md) |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
-| `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
+| `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
 
 The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 
