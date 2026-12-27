@@ -10284,7 +10284,7 @@
 		)
 		(uuid "2313cc0a-3f2e-52ec-b329-6d19ff3f2345")
 	)
-	(text "GPIO5, 7, 8 and 9 are spare.\nDisplay: SPI0. microSD: SPI1. Sound and expansion: PIO."
+	(text "GPIO8 and 47 are spare.\nDisplay: SPI0. microSD: 4 data lines by PIO (CLK 26, CMD 27, D0 to D3 28 to 31), or SPI1. Sound and expansion: PIO."
 		(exclude_from_sim no)
 		(at 20.32 180.34 0)
 		(effects
@@ -11121,7 +11121,7 @@
 		(uuid "31e19a1c-0957-5f11-bbf5-d474c4203ec2")
 	)
 	(no_connect
-		(at 142.24 73.66)
+		(at 91.44 154.94)
 		(uuid "3815b2dc-5f9e-5c1f-85bd-bbb7d8b884b3")
 	)
 	(no_connect
@@ -11139,14 +11139,6 @@
 	(no_connect
 		(at 713.74 109.22)
 		(uuid "842dfbba-6c14-5c35-9965-5dde30e5c391")
-	)
-	(no_connect
-		(at 91.44 137.16)
-		(uuid "a980c0c2-70b7-5636-8710-ef399a8e9e8e")
-	)
-	(no_connect
-		(at 91.44 139.7)
-		(uuid "ca1a637b-e6a5-56da-96a7-ef2999a348ad")
 	)
 	(no_connect
 		(at 673.1 96.52)
@@ -12858,7 +12850,7 @@
 	)
 	(wire
 		(pts
-			(xy 91.44 154.94) (xy 86.36 154.94)
+			(xy 142.24 73.66) (xy 147.32 73.66)
 		)
 		(stroke
 			(width 0)
@@ -15847,19 +15839,19 @@
 			)
 		)
 	)
-	(global_label "PSRAM_CS"
+	(global_label "LCD_DC"
 		(shape passive)
-		(at 86.36 154.94 180)
+		(at 147.32 73.66 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
 		(uuid "06555494-254c-50cd-977e-ff5609e455af")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 86.36 154.94 0)
+			(at 147.32 73.66 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -16143,7 +16135,7 @@
 			)
 		)
 	)
-	(global_label "SD_D1"
+	(global_label "SD_D0"
 		(shape passive)
 		(at 548.64 223.52 270)
 		(fields_autoplaced yes)
@@ -16211,7 +16203,7 @@
 			)
 		)
 	)
-	(global_label "SD_MOSI"
+	(global_label "SD_D3"
 		(shape passive)
 		(at 523.24 223.52 270)
 		(fields_autoplaced yes)
@@ -16279,7 +16271,7 @@
 			)
 		)
 	)
-	(global_label "SD_D2"
+	(global_label "SD_D1"
 		(shape passive)
 		(at 561.34 223.52 270)
 		(fields_autoplaced yes)
@@ -16325,7 +16317,7 @@
 			)
 		)
 	)
-	(global_label "LCD_DC"
+	(global_label "PSRAM_CS"
 		(shape passive)
 		(at 147.32 55.88 0)
 		(fields_autoplaced yes)
@@ -16463,7 +16455,7 @@
 			)
 		)
 	)
-	(global_label "SD_MOSI"
+	(global_label "SD_CMD"
 		(shape passive)
 		(at 147.32 124.46 0)
 		(fields_autoplaced yes)
@@ -16621,7 +16613,7 @@
 			)
 		)
 	)
-	(global_label "EXP_INT"
+	(global_label "SD_D3"
 		(shape passive)
 		(at 147.32 134.62 0)
 		(fields_autoplaced yes)
@@ -17636,7 +17628,7 @@
 			)
 		)
 	)
-	(global_label "SD_MISO"
+	(global_label "I2C_SDA"
 		(shape passive)
 		(at 147.32 116.84 0)
 		(fields_autoplaced yes)
@@ -17884,7 +17876,7 @@
 			)
 		)
 	)
-	(global_label "SD_MISO"
+	(global_label "SD_CMD"
 		(shape passive)
 		(at 535.94 223.52 270)
 		(fields_autoplaced yes)
@@ -18224,7 +18216,7 @@
 			)
 		)
 	)
-	(global_label "SD_MOSI"
+	(global_label "SD_CMD"
 		(shape passive)
 		(at 469.9 233.68 0)
 		(fields_autoplaced yes)
@@ -18676,7 +18668,7 @@
 			)
 		)
 	)
-	(global_label "SD_CS"
+	(global_label "SD_D2"
 		(shape passive)
 		(at 510.54 223.52 270)
 		(fields_autoplaced yes)
@@ -19194,7 +19186,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SCL"
+	(global_label "SD_D1"
 		(shape passive)
 		(at 147.32 129.54 0)
 		(fields_autoplaced yes)
@@ -19217,7 +19209,7 @@
 			)
 		)
 	)
-	(global_label "SD_CS"
+	(global_label "SD_D3"
 		(shape passive)
 		(at 469.9 246.38 0)
 		(fields_autoplaced yes)
@@ -19263,7 +19255,7 @@
 			)
 		)
 	)
-	(global_label "SD_MISO"
+	(global_label "SD_D0"
 		(shape passive)
 		(at 469.9 238.76 0)
 		(fields_autoplaced yes)
@@ -19309,7 +19301,7 @@
 			)
 		)
 	)
-	(global_label "I2C_SDA"
+	(global_label "SD_D0"
 		(shape passive)
 		(at 147.32 127 0)
 		(fields_autoplaced yes)
@@ -19413,6 +19405,72 @@
 		(uuid "d1fc32f0-9e10-5be0-92b5-c8659b009f9a")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 86.36 101.6 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 137.16) (xy 86.36 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "76600b34-a7eb-4d41-b087-0520f634f867")
+	)
+	(global_label "EXP_INT"
+		(shape passive)
+		(at 86.36 137.16 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "4cc500d2-2a26-409f-9cd6-72ed72f13de5")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 86.36 137.16 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 139.7) (xy 86.36 139.7)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "27893554-e7a8-4e63-ac6c-1ef2cf7d6517")
+	)
+	(global_label "KEY_START"
+		(shape passive)
+		(at 86.36 139.7 180)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "e755aeee-c0de-4ba2-840a-672baeda73de")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 86.36 139.7 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -19852,7 +19910,7 @@
 			)
 		)
 	)
-	(global_label "SD_CS"
+	(global_label "I2C_SCL"
 		(shape passive)
 		(at 147.32 119.38 0)
 		(fields_autoplaced yes)
@@ -19898,7 +19956,7 @@
 			)
 		)
 	)
-	(global_label "KEY_START"
+	(global_label "SD_D2"
 		(shape passive)
 		(at 147.32 132.08 0)
 		(fields_autoplaced yes)
