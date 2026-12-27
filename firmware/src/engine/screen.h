@@ -23,6 +23,7 @@ enum ScreenEnum {
     TICTACTOESCREEN,
     NINJAFROGSCREEN,
     VIDEOSCREEN,
+    X86SCREEN,
 };
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);

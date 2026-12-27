@@ -11,9 +11,10 @@
 
 // The program sets up the chip on its own. A restart brings all of it back to the
 // state that the start code expects.
-void startProgram(int volume) {
+void startProgram(int volume, uint32_t fileId) {
     watchdog_hw->scratch[0] = APP_NOTE_START;
     watchdog_hw->scratch[1] = volume;
+    watchdog_hw->scratch[2] = fileId;
     watchdog_reboot(0, 0, 0);
     while(true)
         tight_loop_contents();

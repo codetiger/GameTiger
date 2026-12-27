@@ -72,7 +72,7 @@ The user opens *Settings → USB storage* on the console, or puts the card into 
 |---|---|
 | `python` | `.py` scripts, and `.game` files packed by `tools/pictures.py` |
 | `roms` | `.gb`, `.gbc`, `.nes` |
-| `apps` | `.tiger` programs such as `doom.tiger` |
+| `apps` | `doom.tiger` and `x86.tiger`, which the firmware finds by these names |
 | `videos` | `.gtv` videos, converted by `tools/video.py` |
 | `saves` | Written by the console. Do not change. |
 

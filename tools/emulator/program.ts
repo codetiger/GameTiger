@@ -60,10 +60,12 @@ let cmd = 0, args: number[] = [], win = [0, 319, 0, 239], px = 0, py = 0, frames
 const spi = mcu.spi[0]; let spiBusyTo = 0;
 const spiAlarm = clock.createAlarm(() => spi.completeTransmit(0));
 const shown = new Uint16Array(screen); // The last picture that is complete
+let highByte = -1; // Programs can also send the pixels as single bytes
 const pixel = (v: number) => { screen[py * 320 + px] = v; if (++px > win[1]) { px = win[0]; if (++py > win[3]) { py = win[2]; shown.set(screen); } } };
 spi.onTransmit = (v: number) => {
   const dc = mcu.gpio[0].value === GPIOPinState.High, wide = (spi.dataBits ?? 8) === 16;
-  if (!dc) { cmd = v & 0xff; args = []; if (cmd === 0x2c) { px = win[0]; py = win[2]; frames++; frameTimes.push(clock.nanos); } }
+  if (!dc) { cmd = v & 0xff; args = []; highByte = -1; if (cmd === 0x2c) { px = win[0]; py = win[2]; frames++; frameTimes.push(clock.nanos); } }
+  else if (cmd === 0x2c && !wide) { if (highByte < 0) highByte = v; else { pixel(highByte << 8 | v); highByte = -1; } }
   else if (cmd === 0x2c) pixel(v);
   else { args.push(v); if (args.length === 4 && (cmd === 0x2a || cmd === 0x2b)) { const o = cmd === 0x2a ? 0 : 2; win[o] = args[0] << 8 | args[1]; win[o + 1] = args[2] << 8 | args[3]; } }
   if (!started) spi.completeTransmit(0); else spiAlarm.schedule(16 * 1e9 / 66.5e6);
@@ -96,7 +98,10 @@ for (const ch of mcu.dma.channels) {
   };
 }
 let reset = false; const wd: any = mcu.peripherals[0x40058]; wd.onWatchdogTrigger = () => { reset = true; };
-wd.scratchData[0] = 0x47545354; wd.scratchData[1] = parseInt(process.env.VOLUME || '256');
+wd.scratchData[0] = 0x47545354; wd.scratchData[1] = parseInt(process.env.VOLUME || '256'); wd.scratchData[2] = parseInt(process.env.DISK || '0');
+// CARD=file is an image of a card, which is not changed. CARD_OUT=file stores it with the changes. DISK is the note about the chosen file, see applink.h.
+const card = process.env.CARD ? fs.readFileSync(process.env.CARD) : null;
+const [sdInit, sdCount, sdRead, sdWrite] = ['_Z6sdInitv', '_Z16sdGetSectorCountv', '_Z6sdReadmPhm', '_Z7sdWritemPKhm'].map(name => card && name in sym ? sym[name] & ~1 : -1);
 core0.reset(); core0.VTOR = process.env.FIRMWARE ? 0x10000100 : 0x10000000 + BASE + 0x100;
 core0.SP = mcu.readUint32(core0.VTOR); core0.PC = mcu.readUint32(core0.VTOR + 4) & ~1; core0.registers[14] = 0;
 const text = (a: number) => { let s = ''; for (let c; (c = mcu.readUint8(a++)) && s.length < 200;) s += String.fromCharCode(c); return s; };
@@ -108,6 +113,7 @@ const oldR: any = {}; for (const f of ['readUint8', 'readUint16', 'readUint32'])
     else if (a >= 0x13000000 && a < 0x14000000) extra += missCost; return old(a); }; }
 const nanos = 1e9 / 266e6, wall = Date.now();
 const program = sym.picoflash_sector_program & ~1, panics = [sym.panic & ~1, sym.isr_hardfault & ~1, (sym.panic_unsupported ?? 1) & ~1];
+const romErase = sym.flash_range_erase ? sym.flash_range_erase & ~1 : -1, romProgram = sym.flash_range_program ? sym.flash_range_program & ~1 : -1;
 let flashWrites = 0, rendered = 0, lastRendered = 0; const endFrame = sym.pd_end_frame & ~1; const prof = [new Map<string, number>(), new Map<string, number>()]; const wantProf = !!process.env.PROF; let slices = 0;
 const lag = [0, 0]; const SLICE = 100; let idle = [0, 0], total = 0;
 function run(i: number) {
@@ -116,11 +122,26 @@ function run(i: number) {
     if (core.waiting) { core.eventRegistered = true; core.waiting = false; idle[i] += left; left = 0; if (core.interruptsUpdated) continue; core.waiting = false; core.PC = core.PC; }
     const pc = core.PC;
     if (pc === endFrame) rendered++;
+    if (pc === sdInit || pc === sdCount || pc === sdRead || pc === sdWrite) {
+      const [sector, at, count] = core.registers;
+      if (pc === sdRead) for (let k = 0; k < count * 512; k++) mcu.writeUint8(at + k, card![sector * 512 + k]);
+      if (pc === sdWrite) for (let k = 0; k < count * 512; k++) card![sector * 512 + k] = mcu.readUint8(at + k);
+      core.registers[0] = pc === sdCount ? card!.length / 512 : 1; core.PC = core.LR & ~1;
+      // As in firmware.ts. Writing takes longer to start.
+      if (pc === sdRead || pc === sdWrite) left -= ((pc === sdRead ? 3e5 : 1e6) + count * 520 * 8 / 16.6e6 * 1e9) / nanos;
+      continue;
+    }
     if (pc === program) {
       const o = core.registers[0], a = core.registers[1];
       if (o < 0x1c0000 || o >= 0x200000) { console.log('BAD FLASH WRITE', o.toString(16)); stopped = true; }
       for (let k = 0; k < 4096; k++) mcu.flash[o + k] = mcu.readUint8(a + k);
       flashWrites++; core.PC = core.LR & ~1; flashBusyTo = clock.nanos + 50e6; left = 0; break;
+    }
+    if (pc === romErase || pc === romProgram) { // Of apps/x86, which uses the rest of its slot. About as slow as the chip of the console.
+      const [o, x, n] = core.registers, isErase = pc === romErase;
+      if (o < 0x200000 || o + (isErase ? x : n) > 0x6d0000) { console.log('BAD FLASH WRITE', o.toString(16)); stopped = true; }
+      if (isErase) mcu.flash.fill(0xff, o, o + x); else for (let k = 0; k < n; k++) mcu.flash[o + k] &= mcu.readUint8(x + k);
+      left -= (isErase ? x / 65536 * 150e6 : n / 256 * 0.5e6) / nanos; flashWrites++; core.PC = core.LR & ~1; continue;
     }
     if (panics.includes(pc)) { console.log(`core ${i} stopped in ${nameOf(pc)} from ${nameOf(core.LR & ~1)}`, pc === panics[0] ? text(core.registers[0]) : `stack ${[...Array(8).keys()].map(k => mcu.readUint32(core.SP + k * 4).toString(16)).join(' ')}`); stopped = true; break; }
     if (i === 1 && flashBusyTo > clock.nanos && pc >= 0x10000000 && pc < 0x15000000) { console.log('CORE 1 RUNS FROM THE FLASH DURING A WRITE', nameOf(pc), nameOf(core.LR & ~1)); stopped = true; break; }
@@ -144,6 +165,7 @@ while (steps.length && !stopped && !reset && Date.now() - wall < parseFloat(limi
   }
 }
 use(0); shot('last'); console.log('stack 0 used', 0x20042000 - minSP, 'of 2048');
+if (card && process.env.CARD_OUT) fs.writeFileSync(process.env.CARD_OUT, card);
 if (process.env.SAVES) fs.writeFileSync(process.env.SAVES, mcu.flash.subarray(0x1c0000, 0x200000));
 if (wantSound) fs.writeFileSync(`${out}/sound.raw`, Buffer.from(new Uint16Array(sound).buffer));
 if (wantProf) for (const i of [0, 1]) { const all = [...prof[i].values()].reduce((a, b) => a + b, 0); console.log(`core ${i}:`, [...prof[i]].sort((a, b) => b[1] - a[1]).slice(0, 14).map(([n, c]) => `${n} ${(c * 100 / all).toFixed(1)}`).join(', ')); }

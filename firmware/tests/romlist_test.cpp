@@ -781,69 +781,157 @@ static std::vector<uint8_t> makeApp(uint32_t size) {
 static void testApps() {
     formatCard();
     exits = 0;
-    {
-        RomListScreen empty(doomGames, onReturn, NULL, 0, 1);
-        CHECK(shows(empty, "Copy doom.tiger to the folder apps"));
-    }
     CHECK(f_mkdir("/apps") == FR_OK);
     const std::vector<uint8_t> good = makeApp(300001);
     AppHeader header;
-    auto write = [&](const char *path, std::vector<uint8_t> file) {
-        memcpy(file.data(), &header, sizeof(header));
-        writeFile(path, file);
-    };
     memcpy(&header, good.data(), sizeof(header));
+    auto change = [&]() {
+        std::vector<uint8_t> file = good;
+        memcpy(file.data(), &header, sizeof(header));
+        memcpy(&header, good.data(), sizeof(header));
+        return file;
+    };
+    // Other programs are not started in place of Doom
+    writeFile("/apps/x86.tiger", good);
+    writeFile("/apps/My doom.tiger", good);
+    writeFile("/apps/._doom.tiger", good);
+    RomListScreen screen(doomGames, onReturn, NULL, 0, 1);
+    CHECK(shows(screen, "Copy doom.tiger to the folder apps"));
+    show(screen, "doom-missing");
+
+    std::vector<std::pair<std::vector<uint8_t>, const char*>> problems = {
+        {std::vector<uint8_t>(good.begin(), good.end() - 1), "The file is incomplete"},
+        {std::vector<uint8_t>(good.begin(), good.begin() + 10), "This is not a program for GameTiger"},
+        {std::vector<uint8_t>(1000, 'a'), "This is not a program for GameTiger"}};
+    header.version++;
+    problems.push_back({change(), "This program needs another firmware"});
+    header.address += 0x1000;
+    problems.push_back({change(), "This program needs another firmware"});
+    header.size = 0;
+    problems.push_back({change(), "This is not a program for GameTiger"});
+    header.size = 0xffffffff;
+    problems.push_back({change(), "This game is too large"});
+    for (auto &problem : problems) {
+        writeFile("/apps/doom.tiger", problem.first);
+        press(screen, KEY_A); // Tries again
+        CHECK(shows(screen, problem.second) && exits == 0);
+    }
+    press(screen, KEY_B);
+    CHECK(exits == 1);
+
+    // Copies the file and shows the keys, without a list
     writeFile("/apps/doom.tiger", good);
+    exits = 0;
+    {
+        RomListScreen cancelled(doomGames, onReturn, NULL, 0, 1);
+        CHECK(cancelled.state == RomListScreen::COPYING);
+        cancelled.update(17);
+        show(cancelled, "doom-copy");
+        press(cancelled, KEY_B);
+        CHECK(exits == 1);
+    }
+    setVolume(5);
     std::vector<uint8_t> damaged = good;
     damaged[299999] ^= 1;
-    writeFile("/apps/Damaged.tiger", damaged);
-    writeFile("/apps/Short.tiger", std::vector<uint8_t>(good.begin(), good.end() - 1));
-    writeFile("/apps/Tiny.tiger", std::vector<uint8_t>(good.begin(), good.begin() + 10));
-    writeFile("/apps/Text.tiger", std::vector<uint8_t>(1000, 'a'));
-    header.version++;
-    write("/apps/Later.tiger", good);
-    header.version--;
-    header.address += 0x1000;
-    write("/apps/Elsewhere.tiger", good);
-    header.address -= 0x1000;
-    header.size = 0;
-    write("/apps/Empty.tiger", good);
-    header.size = 0xffffffff;
-    write("/apps/Large.tiger", good);
-    header.size = good.size();
     memset(header.keys, 'M', sizeof(header.keys)); // Without an end
-    write("/apps/Long.tiger", good);
+    const std::pair<const char*, std::vector<uint8_t>> files[] = {{"good", good}, {"long", change()}, {"damaged", damaged}};
+    for (auto &file : files) {
+        const bool isGood = strcmp(file.first, "damaged") != 0;
+        writeFile("/apps/doom.tiger", file.second);
+        for (bool isCopied : {false, true}) {
+            exits = 0;
+            RomListScreen doom(doomGames, onReturn, NULL, 0, 1);
+            // The time of files does not change in this test, so another one looks the same
+            if(!isCopied && doom.state != RomListScreen::COPYING) {
+                eraseRomBlock(HEADER_BLOCK);
+                doom.openList();
+            }
+            CHECK((waitForCopy(doom) == 0) == isCopied && doom.state == RomListScreen::PLAYING);
+            show(doom, (std::string("doom-") + file.first).c_str());
+            programStarts = 0;
+            press(doom, KEY_UP);
+            CHECK(programStarts == 0);
+            press(doom, KEY_A);
+            CHECK(programStarts == isGood && (!isGood || (programVolume == 64 && programFile == 0)));
+            // Back to the menu
+            press(doom, KEY_B);
+            doom.update(17);
+            doom.draw(&display);
+            CHECK(exits == 1);
+        }
+    }
+    setVolume(MAX_VOLUME);
+}
 
-    RomListScreen screen(doomGames, onReturn, NULL, 0, 1);
-    CHECK(screen.count == 10);
-    const char *problems[][2] = {{"Short", "The file is incomplete"}, {"Tiny", "This is not a program for GameTiger"}, {"Text", "This is not a program for GameTiger"},
-        {"Empty", "This is not a program for GameTiger"}, {"Large", "This game is too large"}, {"Later", "This program needs another firmware"},
-        {"Elsewhere", "This program needs another firmware"}};
+// The emulator of a PC is a program that receives the chosen image of a disk
+static void testDisks() {
+    formatCard();
+    exits = 0;
+    CHECK(f_mkdir("/x86") == FR_OK && f_mkdir("/x86/disks") == FR_OK);
+    std::vector<uint8_t> disk(4096);
+    disk[510] = 0x55;
+    disk[511] = 0xaa;
+    {
+        RomListScreen empty(x86Disks, onReturn, NULL, 0, 1);
+        CHECK(shows(empty, "Copy .img files to x86/disks"));
+    }
+    writeFile("/x86/disks/Alpine Linux (virt 3.25.1).img", disk);
+    writeFile("/x86/disks/ELKS.IMG", disk);
+    writeFile("/x86/disks/._ELKS.IMG", disk);
+    writeFile("/x86/disks/Notes.txt", disk);
+    writeFile("/x86/disks/Odd.img", std::vector<uint8_t>(disk.begin(), disk.end() - 1));
+    writeFile("/x86/disks/Nothing.img", {});
+    writeFile("/x86/disks/Data.img", std::vector<uint8_t>(4096));
+
+    RomListScreen screen(x86Disks, onReturn, NULL, 0, 1);
+    CHECK(screen.state == RomListScreen::LIST && screen.count == 5);
+    show(screen, "disks");
+    const char *problems[][2] = {{"Odd", "This is not an image of a disk"}, {"Nothing", "This is not an image of a disk"},
+        {"Data", "A PC cannot start from this disk"}, {"ELKS", "Copy x86.tiger to the folder apps"}};
     for (auto &problem : problems) {
         select(screen, problem[0]);
         press(screen, KEY_A);
         CHECK(shows(screen, problem[1]));
-        press(screen, KEY_SELECT);
+        press(screen, KEY_B);
+        CHECK(screen.state == RomListScreen::LIST && exits == 0);
     }
-    setVolume(5);
-    for (const char *title : {"doom", "Damaged", "Long", "doom"}) {
-        const bool isGood = strcmp(title, "Damaged") != 0;
-        select(screen, title);
+
+    CHECK(f_mkdir("/apps") == FR_OK);
+    writeFile("/apps/doom.tiger", makeApp(300002)); // Not this one
+    writeFile("/apps/x86.tiger", std::vector<uint8_t>(1000, 'a'));
+    press(screen, KEY_A);
+    CHECK(shows(screen, "Copy x86.tiger to the folder apps"));
+    press(screen, KEY_A);
+    writeFile("/apps/x86.tiger", makeApp(300001));
+    // The copy can be cancelled. Later disks need none, as the program is the same.
+    select(screen, "ELKS");
+    press(screen, KEY_A);
+    CHECK(screen.state == RomListScreen::COPYING);
+    show(screen, "disk-copy");
+    press(screen, KEY_B);
+    CHECK(screen.state == RomListScreen::LIST && exits == 0);
+    const char *disks[][2] = {{"ELKS", "/x86/disks/ELKS.IMG"}, {"Alpine Linux", "/x86/disks/Alpine Linux (virt 3.25.1).img"}};
+    for (auto &names : disks) {
+        select(screen, names[0]);
         press(screen, KEY_A);
-        waitForCopy(screen);
-        CHECK(screen.state == RomListScreen::PLAYING);
-        show(screen, (std::string("app-") + title).c_str());
+        CHECK((waitForCopy(screen) > 0) == (&names == disks) && screen.state == RomListScreen::PLAYING);
         programStarts = 0;
-        press(screen, KEY_UP);
+        for (int i = 0; i < 5; i++)
+            screen.update(17);
         CHECK(programStarts == 0);
         press(screen, KEY_A);
-        CHECK(programStarts == isGood && (!isGood || programVolume == 64));
+        CHECK(programStarts == 1 && programFile == crc32((const uint8_t*)names[1], strlen(names[1])));
         press(screen, KEY_B);
         screen.update(17);
-        CHECK(screen.state == RomListScreen::LIST);
+        CHECK(screen.state == RomListScreen::LIST && exits == 0);
     }
-    setVolume(MAX_VOLUME);
-    CHECK(exits == 0);
+    // After the emulator, the list opens again with the same disk
+    {
+        RomListScreen again(x86Disks, onReturn, NULL, 0, 1);
+        CHECK(again.state == RomListScreen::LIST && strcmp(again.entries[again.selected].title, "Alpine Linux") == 0);
+    }
+    press(screen, KEY_B);
+    CHECK(exits == 1);
 }
 
 // Each block mode, against colors that were calculated by hand
@@ -1095,6 +1183,7 @@ int main(int argc, char **argv) {
     testCardSaves();
     testNes();
     testApps();
+    testDisks();
     testVideos();
     fprintf(stderr, "Game list passed\n");
     return 0;

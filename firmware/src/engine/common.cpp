@@ -24,8 +24,8 @@ size_t getFreeMemory() {
     return free > 0 ? free : 0;
 }
 
-// std::vector calls this. The version of the C++ library throws an exception,
-// which this firmware does not use, and that code takes several KB of RAM.
-namespace std {
-[[noreturn]] void __throw_length_error(const char *text) { panic("%s", text); }
+// std::vector calls this. Wrap the library symbol instead of defining it: newer
+// libstdc++ versions provide a strong definition in another pulled-in object.
+extern "C" [[noreturn]] void __wrap__ZSt20__throw_length_errorPKc(const char *text) {
+    panic("%s", text);
 }

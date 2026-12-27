@@ -29,6 +29,8 @@ typedef struct {
 
 // The firmware and the program start each other with a restart of the chip. A note in
 // the scratch register 0 of the watchdog says why, and register 1 has a value for it.
+// Register 2 says which file from the card the program should open: the CRC-32 of its
+// path, such as "/x86/disks/Linux.img", or 0 if the player did not choose one.
 // They do not survive a power cycle, which therefore always leads to the menu.
 #define APP_NOTE_START 0x47545354u // Start the program in the slot. The value is the volume, 0 to 256.
 #define APP_NOTE_RETURNED 0x47545245u // It has ended

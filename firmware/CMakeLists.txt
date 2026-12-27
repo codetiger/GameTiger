@@ -130,6 +130,7 @@ target_compile_definitions(${PROJECT_NAME} PRIVATE
 )
 # usbstorage.cpp adds the SD card to the USB interfaces of the SDK
 target_link_options(${PROJECT_NAME} PRIVATE
+    LINKER:--wrap=_ZSt20__throw_length_errorPKc
     LINKER:--wrap=tud_descriptor_device_cb
     LINKER:--wrap=tud_descriptor_configuration_cb
 )

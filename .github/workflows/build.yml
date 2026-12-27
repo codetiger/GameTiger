@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libsdl2-dev
       - name: Run tests
-        run: firmware/tests/run.sh
+        run: firmware/tests/run.sh && apps/x86/tests/run.sh
       - name: Test the simulator
         run: tools/simulator.sh python/catch.py --picture "$RUNNER_TEMP/catch.bmp" 2
       - name: Fetch Pico SDK

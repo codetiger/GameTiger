@@ -79,7 +79,9 @@ D=../../apps/doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_
 python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
 ```
 
-The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended.
+The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended. The emulated chip cannot calculate checksums with its DMA, so the firmware shows separate programs as damaged there.
+
+`program.ts` also takes `CARD=file`, and `DISK=0x...` with the CRC-32 of the path of a file that the program should open. `CARD_OUT=file` stores the card with its changes.
 
 `CARD=file` gives the firmware an image of a microSD card. Without it there is none, and the speeds are estimates. One second of Doom takes about 12 seconds.
 
@@ -204,12 +206,13 @@ The converter keeps to `--rate`, 800 KB per second by default. It also follows h
 
 ### Separate programs
 
-A program that needs the whole console runs without the firmware. [Doom](../apps/doom/README.md) is the first one. Copy `.tiger` files to the folder `apps` on the card, and choose *Doom* in the menu.
+A program that needs the whole console runs without the firmware. [Doom](../apps/doom/README.md) is the first one. Copy `doom.tiger` to the folder `apps` on the card, and choose *Doom* in the menu. It starts without a list, as the `fileName` of its `RomFormat` in `firmware/src/screens/doomgames.cpp` says which file it is. Another program needs an entry there and in `registry.cpp`.
 
 - The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `firmware/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
+- A program can open files from the card. The [PC emulator](../apps/x86/README.md) has its own entry in the menu, which lists the images of disks in `x86/disks`. Another register then has the CRC-32 of the path of the chosen one. In `CardGameKind`, `program` says where the program itself is.
 - To end, the program restarts the chip in the same way, and the menu opens. Switching the console off and on always leads to the menu.
-- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. They must not write anywhere else.
+- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
 
 `apps/doom/pack.py` makes such a file from the binary of a program.
 

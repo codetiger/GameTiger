@@ -4,6 +4,7 @@
 #include <string.h>
 #include <strings.h>
 #include <algorithm>
+#include <memory>
 
 #include "drivers/keyboard.h"
 #include "engine/assets.h"
@@ -64,7 +65,7 @@ void RomListScreen::openList() {
     if(problem == NULL && !finishCardSave())
         problem = "Cannot write to the SD card";
     const int builtIn = this->kind.hasBuiltIn ? screenCount - homeScreenCount : 0;
-    const int maxCount = std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))) - builtIn;
+    const int maxCount = this->isSingle() ? 1 : std::min(MAX_GAMES, (int)(getFreeMemory() / 2 / sizeof(RomEntry))) - builtIn;
     int found = problem == NULL ? std::min(listRoms(*this->kind.format, NULL, 0), maxCount) : 0;
     if(builtIn + found == 0) {
         this->showMessage(problem != NULL ? problem : this->kind.noGames, true);
@@ -99,6 +100,8 @@ void RomListScreen::openList() {
     std::make_heap(this->entries, this->entries + this->count, isBefore);
     std::sort_heap(this->entries, this->entries + this->count, isBefore);
     this->select(this->selected);
+    if(this->isSingle())
+        this->start();
 }
 
 void RomListScreen::closeList() {
@@ -110,7 +113,7 @@ void RomListScreen::closeList() {
 void RomListScreen::showMessage(const char *text, bool cardProblem) {
     this->state = MESSAGE;
     this->message = text;
-    this->cardProblem = cardProblem;
+    this->cardProblem = cardProblem || this->isSingle(); // Without a list, there is only this file to try again
 }
 
 void RomListScreen::select(int index) {
@@ -206,10 +209,33 @@ void RomListScreen::startCopy() {
         this->playFile(entry);
         return;
     }
-    snprintf(this->title, sizeof(this->title), "%s", entry.title);
+    snprintf(this->title, sizeof(this->title), "%s", this->isSingle() ? this->kind.name : entry.title);
+    if(this->kind.program != NULL) {
+        this->copyProgram(entry);
+        return;
+    }
     this->state = COPYING;
     this->copy = new RomCopy(*this->kind.format);
     this->handleCopy(this->copy->open(entry));
+}
+
+// Copies the program that opens the file, unless the flash still has it
+void RomListScreen::copyProgram(const RomEntry &entry) {
+    std::unique_ptr<FIL> file(new FIL);
+    const RomCopy::Status status = RomCopy::openFile(*this->kind.format, entry, *file, &this->fileId);
+    if(status != RomCopy::READY) {
+        this->showProblem(status);
+        return;
+    }
+    f_close(file.get());
+    std::unique_ptr<RomEntry> program(new RomEntry);
+    if(listRoms(*this->kind.program, program.get(), 1) == 0) {
+        this->showMessage(this->kind.noProgram, false);
+        return;
+    }
+    this->state = COPYING;
+    this->copy = new RomCopy(*this->kind.program);
+    this->handleCopy(this->copy->open(*program));
 }
 
 void RomListScreen::handleCopy(RomCopy::Status status) {
@@ -219,7 +245,9 @@ void RomListScreen::handleCopy(RomCopy::Status status) {
         this->play(this->copy->getSavePath());
     delete this->copy;
     this->copy = NULL;
-    if(status != RomCopy::READY)
+    if(this->kind.program != NULL && (status == RomCopy::NOT_A_GAME || status == RomCopy::NOT_SUPPORTED))
+        this->showMessage(this->kind.noProgram, false); // The file is fine, but not the program
+    else if(status != RomCopy::READY)
         this->showProblem(status);
 }
 
@@ -237,7 +265,10 @@ void RomListScreen::showProblem(RomCopy::Status status) {
 void RomListScreen::play(const char *savePath) {
     this->closeList();
     gameLeft = false;
-    this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->level, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
+    if(this->kind.program != NULL)
+        this->game = this->kind.createProgram(onGameLeft, this->highScoreCallBack, this->level, RomCopy::getRom(), RomCopy::getRomSize(), this->fileId);
+    else
+        this->game = this->kind.create(onGameLeft, this->highScoreCallBack, this->level, RomCopy::getRom(), RomCopy::getRomSize(), savePath);
     this->state = PLAYING;
 }
 
@@ -264,7 +295,10 @@ void RomListScreen::update(uint16_t deltaTimeMS) {
         this->handleCopy(this->copy->step());
     else if(this->state == PLAYING) {
         this->game->update(deltaTimeMS);
-        if(gameLeft) {
+        if(gameLeft && this->isSingle()) {
+            gameLeft = false;
+            this->returnCallBack(this->screenId, this->option);
+        } else if(gameLeft) {
             bool saved = this->game->finishSave();
             delete this->game;
             this->game = NULL;
@@ -330,7 +364,7 @@ void RomListScreen::drawList(Display *display) {
     if(this->levelCount > 0)
         drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}, {"Left / Right", "Level"}});
     else
-        drawKeyHints(display, {{"A", "Play"}, {"B", "Back"}});
+        drawKeyHints(display, {{"A", this->kind.program != NULL ? "Open" : "Play"}, {"B", "Back"}});
 }
 
 void RomListScreen::draw(Display *display) {
@@ -352,7 +386,7 @@ void RomListScreen::draw(Display *display) {
         drawPanel(display, Rect2(20, 72, DISPLAY_WIDTH - 40, 100), 10, false);
         const int width = std::min(getTextWidth(normalFont, this->title), DISPLAY_WIDTH - 70);
         drawFittedText(display, normalFont, this->title, middle - width / 2, 84, THEME_TEXT, width);
-        drawText(display, smallFont, "Copying to the console", middle, 112, THEME_DIM, Align::CENTER);
+        drawText(display, smallFont, this->kind.program != NULL ? "Copying the emulator to the console" : "Copying to the console", middle, 112, THEME_DIM, Align::CENTER);
         fillRoundRect(display, Rect2(50, 140, 220, 12), 6, THEME_BACKGROUND);
         fillRoundRect(display, Rect2(50, 140, 12 + 208 * this->copy->getPercent() / 100, 12), 6, THEME_HIGHLIGHT);
         drawKeyHints(display, {{"B", "Cancel"}});
@@ -380,7 +414,7 @@ void RomListScreen::keyPressed(uint8_t key) {
             playSound(SOUND_SELECT);
             this->start();
         }
-    } else if(this->state == COPYING && back) {
+    } else if(this->state == COPYING && back && !this->isSingle()) {
         delete this->copy;
         this->copy = NULL;
         this->state = LIST;

@@ -36,7 +36,9 @@
 /* This option switches f_mkfs(). (0:Disable or 1:Enable) */
 
 
+#ifndef FF_USE_FASTSEEK /* GameTiger: apps/x86 needs it */
 #define FF_USE_FASTSEEK	0
+#endif
 /* This option switches fast seek feature. (0:Disable or 1:Enable) */
 
 

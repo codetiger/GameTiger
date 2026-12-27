@@ -86,8 +86,13 @@ int main(int argc, char *argv[]) {
 
     Battery &battery = Battery::instance();
     KeyBoard *keyboard = new KeyBoard();
-    if(isBack)
-        screen = new MenuScreen(backHandler, highScoreHandler, findScreen(DOOMSCREEN));
+    if(isBack) {
+        // The emulator goes back to its disks, like the ones for games
+        if(getSettings().lastGame == X86SCREEN)
+            screen = screenRegistry[findScreen(X86SCREEN)].create(backHandler, highScoreHandler, 0, 1);
+        else
+            screen = new MenuScreen(backHandler, highScoreHandler, findScreen(DOOMSCREEN));
+    }
     else
         screen = new SplashScreen(*backHandler, *highScoreHandler, 0, 1);
 

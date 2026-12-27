@@ -148,7 +148,9 @@ void drawDialog(Display *display, Rect2 rect, int radius) {
 }
 
 void drawMessage(Display *display, std::string_view text) {
-    drawPanel(display, Rect2(20, 88, DISPLAY_WIDTH - 40, 68), 10, false);
+    // Wider for a long text
+    const int margin = std::max(std::min((DISPLAY_WIDTH - getTextWidth(normalFont, text)) / 2 - 10, 20), 0);
+    drawPanel(display, Rect2(margin, 88, DISPLAY_WIDTH - 2 * margin, 68), 10, false);
     drawText(display, normalFont, text, DISPLAY_WIDTH / 2, 110, THEME_TEXT, Align::CENTER);
 }
 
