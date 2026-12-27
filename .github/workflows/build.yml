@@ -36,10 +36,14 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: Check memory budget
         run: firmware/tests/memory.sh build/GameTiger.elf
+      - name: Build the PC emulator
+        run: PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" sh apps/x86/build.sh "$RUNNER_TEMP/x86" && cp "$RUNNER_TEMP/x86/x86.tiger" build/
       - uses: actions/upload-artifact@v4
         with:
           name: GameTiger
-          path: build/GameTiger.uf2
+          path: |
+            build/GameTiger.uf2
+            build/x86.tiger
           if-no-files-found: error
 
   release:
@@ -52,10 +56,10 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: GameTiger
-      - name: Attach firmware to release
+      - name: Attach firmware and PC emulator to release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
-          gh release upload "$GITHUB_REF_NAME" GameTiger.uf2 --clobber
+          gh release upload "$GITHUB_REF_NAME" GameTiger.uf2 x86.tiger --clobber

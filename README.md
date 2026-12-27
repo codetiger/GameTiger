@@ -82,7 +82,7 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 |---|---|
 | `python` | Python games: `.py`, or `.game` with pictures |
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
-| `apps` | Separate programs: `doom.tiger` for [Doom](apps/doom/README.md), and `x86.tiger` for the [PC emulator](apps/x86/README.md) |
+| `apps` | Separate programs: `doom.tiger` for [Doom](apps/doom/README.md), and `x86.tiger` for the [PC emulator](apps/x86/README.md), from the [latest release](https://github.com/codetiger/GameTiger/releases/latest) |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
 | `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
 

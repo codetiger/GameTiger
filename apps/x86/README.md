@@ -13,7 +13,7 @@ The time of the PC follows the instructions, as if it had 10 million per second.
 
 ## Using it
 
-Copy `x86.tiger` to the folder `apps` on the SD card. The console finds it there on its own.
+Copy `x86.tiger` from the [latest release](https://github.com/codetiger/GameTiger/releases/latest) to the folder `apps` on the SD card. The console finds it there on its own.
 Place raw `.img` files of bootable hard disks, or `.iso` files of CDs, in `/x86/disks` on the SD card.
 The entry *PC Emulator* of the main firmware lists them, in the same list as
 the games of the other emulators. B goes back to the menu. Opening an image
