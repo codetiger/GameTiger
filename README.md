@@ -51,7 +51,14 @@ All of them are written in Python, and you can change them.
 These are not included, except for the shareware version of Doom in `doom.tiger`. *Big Buck Bunny* is © 2008 [Blender Foundation](https://peach.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). *Bad Apple!!* is a shadow animation by Anira to the song by Alstroemeria Records, from the world of *Touhou Project* by ZUN.
 
 ## PC emulator
-The [PC emulator](apps/x86/README.md) starts systems from images on the microSD card. This is Windows 95, from its start to the properties of *My Computer* and the shutdown:
+The [PC emulator](apps/x86/README.md) starts systems from images on the microSD card. This is Windows 95 on the console, while it starts and with Paint:
+
+<p align="center">
+    <img src="docs/images/console-windows-95.jpg" alt="GameTiger Console with the start screen of Windows 95" width="48%">
+    <img src="docs/images/console-windows-95-paint.jpg" alt="GameTiger Console with Paint in Windows 95" width="48%">
+</p>
+
+And this is a recording, from the start to the properties of *My Computer* and the shutdown:
 
 <p align="center">
     <img src="docs/images/windows-95.gif" alt="Windows 95 in the PC emulator" width="320">

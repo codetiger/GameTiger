@@ -100,7 +100,7 @@ tests/run.sh /tmp/pc
 
 ## Images
 
-The console runs about half a million instructions per second, and with a fast card, reading a page of memory takes about 0.7 ms, writing one 7 ms, and writing four in order 2.5 ms. The times for larger systems are calculated from that, as they were only started on a computer with the same cache.
+The console runs about half a million instructions per second, and with a fast card, reading a page of memory takes about 0.7 ms, writing one 7 ms, and writing four in order 2.5 ms. The times for larger systems are calculated from that, and were counted on a computer with the same cache. Windows 95 also runs on the console.
 
 | System | Instructions | Pages read from the card | Starts in about |
 |---|---|---|---|
