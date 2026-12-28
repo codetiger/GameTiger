@@ -30378,7 +30378,7 @@
 				)
 			)
 		)
-		(property "Footprint" "Inductor_SMD:L_Murata_DFE201610P"
+		(property "Footprint" "GameTigerV4:L_Murata_DFE201612E"
 			(at 447.04 114.3 0)
 			(hide yes)
 			(show_name no)
