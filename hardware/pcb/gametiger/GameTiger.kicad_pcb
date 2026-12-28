@@ -11784,7 +11784,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C262209"
+		(property "LCSC" "C262240"
 			(at 23.576561 155.148561 0)
 			(layer "B.Fab")
 			(hide yes)
