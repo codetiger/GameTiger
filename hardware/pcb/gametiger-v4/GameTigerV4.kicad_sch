@@ -7,7 +7,7 @@
 	(title_block
 		(title "GameTiger Console V4")
 		(date "2026-12-28")
-		(rev "V4 draft 10")
+		(rev "V4 draft 11")
 		(comment 1 "RP2350B, 16 MB flash, 8 MB PSRAM")
 	)
 	(lib_symbols
@@ -25230,7 +25230,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100nF"
+		(property "Value" "4.7uF"
 			(at 179.578 222.08 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -25274,7 +25274,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C1525"
+		(property "LCSC" "C23733"
 			(at 177.8 220.98 0)
 			(hide yes)
 			(show_name no)
