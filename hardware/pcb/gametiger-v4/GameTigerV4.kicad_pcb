@@ -11087,7 +11087,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Part" "JUSHUO AFC07-S15ECA-00, top contact, same as TE 1-1734839-5"
+		(property "Part" "JUSHUO AFC07-S15ECC-00, top contact, same as TE 1-1734839-5"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)
@@ -11099,7 +11099,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C262588"
+		(property "LCSC" "C262240"
 			(at 0 0 0)
 			(layer "B.SilkS")
 			(hide yes)

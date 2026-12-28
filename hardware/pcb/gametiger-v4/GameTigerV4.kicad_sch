@@ -28806,7 +28806,7 @@
 				)
 			)
 		)
-		(property "Part" "JUSHUO AFC07-S15ECA-00, top contact, same as TE 1-1734839-5"
+		(property "Part" "JUSHUO AFC07-S15ECC-00, top contact, same as TE 1-1734839-5"
 			(at 233.68 340.36 0)
 			(hide yes)
 			(show_name no)
@@ -28817,7 +28817,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C262588"
+		(property "LCSC" "C262240"
 			(at 233.68 340.36 0)
 			(hide yes)
 			(show_name no)
