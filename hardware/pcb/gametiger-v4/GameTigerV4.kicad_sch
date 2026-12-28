@@ -10508,7 +10508,7 @@
 		)
 		(uuid "162154e9-3ae0-5014-91b3-de06e6c97d42")
 	)
-	(text "Supplied by the charger, which cuts it off completely in ship mode (V3-4).\nSteps up and down, so 3.3 V stays steady until the battery is empty.\n3.3 V = 0.5 V x (1 + 560K / 100K).\nREG_MODE high: steady switching, quieter for the sound. Low: saves power.\nLayout as in the datasheet: capacitors and L2 directly at the chip,\nsupply areas instead of thin traces (V3-12)."
+	(text "Supplied by the charger, which cuts it off completely in ship mode (V3-4).\nSteps up and down, so 3.3 V stays steady until the battery is empty.\n3.3 V = 0.5 V x (1 + 56K / 10K).\nREG_MODE high: steady switching, quieter for the sound. Low: saves power.\nLayout as in the datasheet: capacitors and L2 directly at the chip,\nsupply areas instead of thin traces (V3-12)."
 		(exclude_from_sim no)
 		(at 411.48 160.02 0)
 		(effects
@@ -29427,7 +29427,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "560K"
+		(property "Value" "56K"
 			(at 464.058 130.64 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29471,7 +29471,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C132339"
+		(property "LCSC" "C25796"
 			(at 462.28 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -29519,7 +29519,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "100K"
+		(property "Value" "10K"
 			(at 464.058 135.72 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -29563,7 +29563,7 @@
 				)
 			)
 		)
-		(property "LCSC" "C25741"
+		(property "LCSC" "C25744"
 			(at 462.28 134.62 0)
 			(hide yes)
 			(show_name no)

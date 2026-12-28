@@ -10701,7 +10701,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "100K"
+		(property "Value" "10K"
 			(at 0 -1.17 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -10751,7 +10751,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C25741"
+		(property "LCSC" "C25744"
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
@@ -28807,7 +28807,7 @@
 				(justify mirror)
 			)
 		)
-		(property "Value" "560K"
+		(property "Value" "56K"
 			(at 0 -1.17 0)
 			(layer "B.Fab")
 			(hide yes)
@@ -28857,7 +28857,7 @@
 				(justify mirror)
 			)
 		)
-		(property "LCSC" "C132339"
+		(property "LCSC" "C25796"
 			(at 0 0 180)
 			(layer "B.Fab")
 			(hide yes)
