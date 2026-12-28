@@ -28638,7 +28638,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_FFC-FPC:TE_1-1734839-5_1x15-1MP_P0.5mm_Horizontal"
+		(property "Footprint" "GameTigerV4:JUSHUO_AFC07-S15ECA-00_1x15-1MP_P0.5mm_Horizontal"
 			(at 233.68 340.36 0)
 			(hide yes)
 			(show_name no)
@@ -28671,7 +28671,18 @@
 				)
 			)
 		)
-		(property "LCSC" "C262562"
+		(property "Part" "JUSHUO AFC07-S15ECA-00, top contact, same as TE 1-1734839-5"
+			(at 233.68 340.36 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C262588"
 			(at 233.68 340.36 0)
 			(hide yes)
 			(show_name no)
