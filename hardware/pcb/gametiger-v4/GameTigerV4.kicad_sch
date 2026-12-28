@@ -10526,7 +10526,7 @@
 		)
 		(uuid "cb9eeece-f58f-5fbf-8a5b-c4f331905a08")
 	)
-	(text "Pull-ups, and capacitors directly at the\nslot (V3-8). DETECT needs the pull-up\nin the RP2350."
+	(text "Pull-ups, and capacitors directly at the\nslot (V3-8). DETECT needs the pull-up\nin the RP2350. C52 and C53 are next to the\nplaces where the data lines change layers."
 		(exclude_from_sim no)
 		(at 510.54 276.86 0)
 		(effects
@@ -10575,6 +10575,30 @@
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "026990a9-3c8a-5f1d-a9eb-cf432e949388")
+	)
+	(junction
+		(at 528.32 259.08)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "6f92810b-8c24-5258-9352-d26ba091002d")
+	)
+	(junction
+		(at 528.32 264.16)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "d6487bca-afce-52ba-b3be-4cd1f44eb7c9")
+	)
+	(junction
+		(at 541.02 259.08)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "8c10db0f-7346-57f9-94dc-a202c10fd804")
+	)
+	(junction
+		(at 541.02 264.16)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "7d4ba605-8da5-5949-8013-b4b099118969")
 	)
 	(junction
 		(at 137.16 386.08)
@@ -20242,6 +20266,46 @@
 			(type default)
 		)
 		(uuid "27fff7d0-da3b-4c39-bfe5-1b60690bbbb2")
+	)
+	(wire
+		(pts
+			(xy 528.32 259.08) (xy 541.02 259.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8048f2bf-aeb8-5e5c-bc46-87c781e3b30b")
+	)
+	(wire
+		(pts
+			(xy 528.32 264.16) (xy 541.02 264.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "97456c8f-05a9-5844-95d3-7c2c287678df")
+	)
+	(wire
+		(pts
+			(xy 541.02 259.08) (xy 553.72 259.08)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "8ead4134-e2ca-569c-8166-cddc54a85979")
+	)
+	(wire
+		(pts
+			(xy 541.02 264.16) (xy 553.72 264.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "371f750f-87fc-50bb-8efd-5f951670cb40")
 	)
 	(global_label "BATTERY_SENSE"
 		(shape passive)
@@ -30527,7 +30591,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "0.35A"
+		(property "Value" "0.2A"
 			(at 357.6 359.14 0)
 			(show_name no)
 			(do_not_autoplace no)
@@ -30574,7 +30638,7 @@
 				(justify left)
 			)
 		)
-		(property "Part" "Littelfuse 1206L035YR"
+		(property "Part" "Littelfuse 1206L020YR"
 			(at 355.6 358.14 0)
 			(hide yes)
 			(show_name no)
@@ -30586,7 +30650,7 @@
 				(justify left)
 			)
 		)
-		(property "LCSC" "C99562"
+		(property "LCSC" "C207035"
 			(at 355.6 358.14 0)
 			(hide yes)
 			(show_name no)
@@ -39666,6 +39730,190 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "C30")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 541.02 261.62 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "f863cc5c-1ed1-5926-bea5-699440e862cf")
+		(property "Reference" "C52"
+			(at 542.798 260.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 542.798 262.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 541.02 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 541.02 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 541.02 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 541.02 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "ccb6748a-9f5e-51f6-80fa-32b102e7c308")
+		)
+		(pin "2"
+			(uuid "1fbebe6d-c429-5784-a033-923a927e3f1b")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "C52")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:C_Small")
+		(at 553.72 261.62 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "7947867a-2715-5a79-a1e7-a18a9ea64d24")
+		(property "Reference" "C53"
+			(at 555.498 260.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 555.498 262.72 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 553.72 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 553.72 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 553.72 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 553.72 261.62 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "c442b66e-d76b-50fe-bdde-11604884a490")
+		)
+		(pin "2"
+			(uuid "d2612995-b971-5220-ab15-ecbb259ea143")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "C53")
 					(unit 1)
 				)
 			)
