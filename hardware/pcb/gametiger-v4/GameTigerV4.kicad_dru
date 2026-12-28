@@ -3,3 +3,10 @@
 (rule "Supply tracks not thinner than a chip pin"
 	(constraint track_width (min 0.2mm))
 	(condition "A.Type == 'Track' && A.NetClass == 'Power'"))
+
+
+# An extra, direct way from the flash supply pins of the chip to C17, between the
+# USB and flash lines. The ring under the chip carries the main current.
+(rule "Capacitor of the flash supply pins"
+	(constraint track_width (min 0.15mm))
+	(condition "A.Type == 'Track' && A.NetClass == 'Power' && A.Start_X > 134.6mm && A.Start_X < 136.3mm && A.Start_Y > 71.5mm && A.Start_Y < 75.1mm"))
