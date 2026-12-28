@@ -282,4 +282,15 @@
 		(uuid "38172a00-f934-473d-987f-fa40c15326cf")
 	)
 	(embedded_fonts no)
+	(model "${KIPRJMOD}/3dmodels/MicroSD_SHOUHAN_SH-TF-01A.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
 )
