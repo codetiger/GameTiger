@@ -13885,6 +13885,16 @@
 	)
 	(wire
 		(pts
+			(xy 388.62 165.1) (xy 388.62 162.56)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "45a54f45-ca95-47b6-a1ff-abc01ae6e34c")
+	)
+	(wire
+		(pts
 			(xy 673.1 101.6) (xy 668.02 101.6)
 		)
 		(stroke
@@ -14272,6 +14282,16 @@
 			(type default)
 		)
 		(uuid "9bfb2848-e8e5-5c75-913c-379015a3b7b8")
+	)
+	(wire
+		(pts
+			(xy 388.62 170.18) (xy 388.62 172.72)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ae2e99ae-6e61-4685-8486-133d5587b5de")
 	)
 	(wire
 		(pts
@@ -17818,6 +17838,29 @@
 		(uuid "7fa21ab5-d67e-5687-8b11-905202ab2e05")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 375.92 172.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+	)
+	(global_label "USB_PRESENT_N"
+		(shape passive)
+		(at 388.62 172.72 270)
+		(fields_autoplaced yes)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right)
+		)
+		(uuid "2e52fe19-ea8c-48f6-b8db-baa8bb0cef74")
+		(property "Intersheetrefs" "${INTERSHEET_REFS}"
+			(at 388.62 172.72 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -22957,6 +23000,98 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "R22")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 388.62 167.64 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "1837582b-2b8e-498d-babf-0b6b4ee953b3")
+		(property "Reference" "R35"
+			(at 390.398 166.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100K"
+			(at 390.398 168.74 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0402_1005Metric"
+			(at 388.62 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 388.62 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Resistor, small symbol"
+			(at 388.62 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" "C25741"
+			(at 388.62 167.64 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "37ac338b-78a2-4e0e-9eee-4222e34ca764")
+		)
+		(pin "2"
+			(uuid "c2ddfbf3-eb0d-4ded-aaad-805d4802d234")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "R35")
 					(unit 1)
 				)
 			)
@@ -39865,6 +40000,83 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "#PWR083")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:+3.3V")
+		(at 388.62 162.56 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "44f70a5f-1fe6-4c56-a5ec-bba533609098")
+		(property "Reference" "#PWR604"
+			(at 388.62 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "+3.3V"
+			(at 388.62 159.004 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 388.62 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 388.62 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"+3.3V\""
+			(at 388.62 162.56 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6cdc7784-26e6-4827-98a0-bc79370dd74c")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "#PWR604")
 					(unit 1)
 				)
 			)
