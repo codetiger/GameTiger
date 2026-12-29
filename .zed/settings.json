@@ -1,0 +1,7 @@
+// Zed settings for this project
+{
+  // KiCad keeps its local history in hardware/pcb/*/.history, a git repository of its own.
+  // Without this, Zed shows that repository and its files as if they were tracked.
+  // "..." keeps Zed's default exclusions such as **/.git.
+  "file_scan_exclusions": ["...", "**/.history"]
+}

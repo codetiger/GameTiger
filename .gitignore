@@ -58,9 +58,7 @@ fp-info-cache
 *.ses
 *.000
 hardware/pcb/gametiger/production/
-hardware/pcb/gametiger-v4/*.pdf
-hardware/pcb/gametiger-v4/*.step
-hardware/pcb/gametiger-v4/*.glb
+# The V4 board has its own .gitignore in hardware/pcb/gametiger-v4
 
 # Saves of the simulator
 python/*.sav
