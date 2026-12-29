@@ -317,7 +317,7 @@
 	(embedded_fonts no)
 	(model "${KIPRJMOD}/3dmodels/FPC_JUSHUO_AFC07-S15ECC-00.step"
 		(offset
-			(xyz 0 -1.3 0)
+			(xyz 0 -1.15 0)
 		)
 		(scale
 			(xyz 1 1 1)

@@ -10696,7 +10696,7 @@
 		)
 		(uuid "094cceae-fe13-5c69-9f2b-29f2e47c0200")
 	)
-	(text "J6: debug connector of Raspberry Pi,\nfor the Debug Probe. Flashing and the\nlog need only USB."
+	(text "J6: three solder pads for the wires of the\nRaspberry Pi Debug Probe. Flashing and the\nlog need only USB."
 		(exclude_from_sim no)
 		(at 172.72 283.2 0)
 		(effects
@@ -11765,26 +11765,6 @@
 	(no_connect
 		(at 142.24 106.68)
 		(uuid "fb08dbd1-2465-4389-8e86-7b9536f59930")
-	)
-	(wire
-		(pts
-			(xy 370.84 45.72) (xy 370.84 48.26)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "d6f51f1b-98cc-4db5-a3e4-f4740f22e4b9")
-	)
-	(wire
-		(pts
-			(xy 370.84 53.34) (xy 370.84 55.88)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "ef84e84a-9c85-458a-9b7d-d8af1eddc3f3")
 	)
 	(wire
 		(pts
@@ -15818,6 +15798,16 @@
 	)
 	(wire
 		(pts
+			(xy 370.84 45.72) (xy 370.84 48.26)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "d6f51f1b-98cc-4db5-a3e4-f4740f22e4b9")
+	)
+	(wire
+		(pts
 			(xy 137.16 312.42) (xy 132.08 312.42)
 		)
 		(stroke
@@ -16295,6 +16285,16 @@
 			(type default)
 		)
 		(uuid "ee4c3f1d-4eab-51e9-aceb-0a1981d100f6")
+	)
+	(wire
+		(pts
+			(xy 370.84 53.34) (xy 370.84 55.88)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ef84e84a-9c85-458a-9b7d-d8af1eddc3f3")
 	)
 	(wire
 		(pts
@@ -26376,255 +26376,6 @@
 		)
 	)
 	(symbol
-		(lib_id "Device:C_Small")
-		(at 370.84 50.8 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "cc99d4cb-69c3-43b2-894b-027dc02fa819")
-		(property "Reference" "C52"
-			(at 372.84 49.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100nF"
-			(at 372.84 51.8 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
-			(at 370.84 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Datasheet" ""
-			(at 370.84 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Description" "Unpolarized capacitor, small symbol"
-			(at 370.84 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "LCSC" "C1525"
-			(at 370.84 50.8 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "43f2e836-cc29-4dbc-832d-f9018b584aea")
-		)
-		(pin "2"
-			(uuid "e9f92722-0a77-420a-85d6-9e3218af7a9e")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "C52")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:VBUS")
-		(at 370.84 45.72 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "dc8ca620-ff97-4ea6-a64e-13cfbf51df48")
-		(property "Reference" "#PWR606"
-			(at 370.84 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "VBUS"
-			(at 370.84 42.164 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 370.84 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 370.84 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"VBUS\""
-			(at 370.84 45.72 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "6070b0d5-759d-473e-a33a-17c76c79e8b0")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "#PWR606")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 370.84 55.88 0)
-		(unit 1)
-		(body_style 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(in_pos_files yes)
-		(dnp no)
-		(uuid "57e6e58e-711b-405b-a67f-08bd7cf15ba3")
-		(property "Reference" "#PWR607"
-			(at 370.84 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 370.84 59.69 0)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Footprint" ""
-			(at 370.84 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 370.84 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
-			(at 370.84 55.88 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "14d8a255-d8e2-4f6b-87f2-d504454877d2")
-		)
-		(instances
-			(project "GameTigerV4"
-				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
-					(reference "#PWR607")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "Connector:TestPoint")
 		(at 541.02 350.52 0)
 		(unit 1)
@@ -30321,6 +30072,83 @@
 		)
 	)
 	(symbol
+		(lib_id "power:GND")
+		(at 370.84 55.88 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "57e6e58e-711b-405b-a67f-08bd7cf15ba3")
+		(property "Reference" "#PWR607"
+			(at 370.84 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 370.84 59.69 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 370.84 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 370.84 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"GND\" , ground"
+			(at 370.84 55.88 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "14d8a255-d8e2-4f6b-87f2-d504454877d2")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "#PWR607")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3.3V")
 		(at 210.82 330.2 0)
 		(unit 1)
@@ -31350,9 +31178,9 @@
 		(unit 1)
 		(body_style 1)
 		(exclude_from_sim no)
-		(in_bom yes)
+		(in_bom no)
 		(on_board yes)
-		(in_pos_files yes)
+		(in_pos_files no)
 		(dnp no)
 		(uuid "63d0831c-e7cd-499b-aad8-4203405b6b24")
 		(property "Reference" "J6"
@@ -31377,7 +31205,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "Connector_JST:JST_SH_SM03B-SRSS-TB_1x03-1MP_P1.00mm_Horizontal"
+		(property "Footprint" "GameTigerV4:SWD_Pads_1x03_P3.50mm"
 			(at 45.72 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -31401,7 +31229,7 @@
 				(justify left)
 			)
 		)
-		(property "Description" "Generic connector, single row, 01x03, script generated (kicad-library-utils/schlib/autogen/connector/)"
+		(property "Description" "Solder pads for the Raspberry Pi Debug Probe: SWCLK, GND, SWDIO"
 			(at 45.72 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -31413,7 +31241,7 @@
 				(justify left)
 			)
 		)
-		(property "Part" "JST SM03B-SRSS-TB(LF)(SN)"
+		(property "Part" "Three solder pads, no part fitted"
 			(at 45.72 129.54 0)
 			(hide yes)
 			(show_name no)
@@ -31423,17 +31251,6 @@
 					(size 1.27 1.27)
 				)
 				(justify left)
-			)
-		)
-		(property "LCSC" "C160403"
-			(at 45.72 129.54 0)
-			(hide yes)
-			(show_name no)
-			(do_not_autoplace no)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
 			)
 		)
 		(pin "1"
@@ -41360,6 +41177,101 @@
 		)
 	)
 	(symbol
+		(lib_id "Device:C_Small")
+		(at 370.84 50.8 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "cc99d4cb-69c3-43b2-894b-027dc02fa819")
+		(property "Reference" "C52"
+			(at 372.84 49.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 372.84 51.8 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0402_1005Metric"
+			(at 370.84 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Datasheet" ""
+			(at 370.84 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Description" "Unpolarized capacitor, small symbol"
+			(at 370.84 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "LCSC" "C1525"
+			(at 370.84 50.8 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "43f2e836-cc29-4dbc-832d-f9018b584aea")
+		)
+		(pin "2"
+			(uuid "e9f92722-0a77-420a-85d6-9e3218af7a9e")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "C52")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:VBUS")
 		(at 340.36 43.18 0)
 		(unit 1)
@@ -43072,6 +42984,83 @@
 			(project "GameTigerV4"
 				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
 					(reference "TP2")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "power:VBUS")
+		(at 370.84 45.72 0)
+		(unit 1)
+		(body_style 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(in_pos_files yes)
+		(dnp no)
+		(uuid "dc8ca620-ff97-4ea6-a64e-13cfbf51df48")
+		(property "Reference" "#PWR606"
+			(at 370.84 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "VBUS"
+			(at 370.84 42.164 0)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" ""
+			(at 370.84 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Datasheet" ""
+			(at 370.84 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "Power symbol creates a global label with name \"VBUS\""
+			(at 370.84 45.72 0)
+			(hide yes)
+			(show_name no)
+			(do_not_autoplace no)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6070b0d5-759d-473e-a33a-17c76c79e8b0")
+		)
+		(instances
+			(project "GameTigerV4"
+				(path "/ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
+					(reference "#PWR606")
 					(unit 1)
 				)
 			)

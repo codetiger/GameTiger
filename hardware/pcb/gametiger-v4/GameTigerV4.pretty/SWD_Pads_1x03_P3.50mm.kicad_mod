@@ -1,0 +1,165 @@
+(footprint "SWD_Pads_1x03_P3.50mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "Three 1.5 mm solder pads, 3.5 mm apart, for the wires of a Raspberry Pi Debug Probe: SWCLK, GND, SWDIO. No part is fitted")
+	(tags "swd debug solder pad test point")
+	(property "Reference" "REF**"
+		(at 0 -1.75 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "7af51eb6-3721-458a-b3d4-6289f7aca756")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Debug"
+		(at 0 3.5 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "464b47e7-836a-40a2-9aac-5f73316080ba")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "3c051948-6fc6-4241-91d5-c0f443a905e0")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2ccfb2d7-8e96-442d-ad59-7be8303b8d49")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr smd exclude_from_pos_files exclude_from_bom)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_circle
+		(center -3.5 0)
+		(end -3.5 -0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "218c573f-c473-49f6-9b67-a8ad06080f64")
+	)
+	(fp_circle
+		(center 0 0)
+		(end 0 -0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "3d99ac29-ff12-423c-aad3-fa35d52cce07")
+	)
+	(fp_circle
+		(center 3.5 0)
+		(end 3.5 -0.95)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "5c22e6d0-826a-4289-8ac0-62d9ba720226")
+	)
+	(fp_rect
+		(start -4.75 -1.25)
+		(end 4.75 1.25)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "2b70296c-0906-4bcc-979d-968462fd84a2")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 -1.75 0)
+		(layer "F.Fab")
+		(uuid "dafef909-7db9-4bf6-bd87-d6e0471b11da")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "CLK"
+		(at -3.5 2.05 0)
+		(layer "F.SilkS")
+		(uuid "9b8cace6-7a58-4ff8-894c-f5027c8d6a13")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "GND"
+		(at 0 2.05 0)
+		(layer "F.SilkS")
+		(uuid "da54cab9-18d0-45db-93de-85579efea8c9")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(fp_text user "DIO"
+		(at 3.5 2.05 0)
+		(layer "F.SilkS")
+		(uuid "a47c56c5-e5b9-47db-9bc5-28b7ad12c789")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(pad "1" smd circle
+		(at -3.5 0)
+		(size 1.5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "8e8872cf-f08d-4920-9cfb-0280096a1deb")
+	)
+	(pad "2" smd circle
+		(at 0 0)
+		(size 1.5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "50c52fca-b4ca-43ad-b955-e022ae7a1de4")
+	)
+	(pad "3" smd circle
+		(at 3.5 0)
+		(size 1.5 1.5)
+		(layers "F.Cu" "F.Mask")
+		(uuid "c26496f6-25d0-4296-8322-15ccd26d48c1")
+	)
+	(embedded_fonts no)
+)

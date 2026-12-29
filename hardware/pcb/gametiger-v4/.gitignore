@@ -12,3 +12,6 @@ fp-info-cache
 /*.pdf
 /*.step
 /*.glb
+
+# Fabrication files, made again from the board
+/fab/
