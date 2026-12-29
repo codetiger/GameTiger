@@ -1,9 +1,9 @@
-(footprint "JUSHUO_AFC07-S15ECA-00_1x15-1MP_P0.5mm_Horizontal"
+(footprint "JUSHUO_AFC07-S15ECC-00_1x15-1MP_P0.5mm_Horizontal"
 	(version 20260206)
 	(generator "kicad-footprint-generator")
 	(layer "F.Cu")
-	(descr "JUSHUO AFC07-S15E FPC connector, 15 top-side contacts, 0.5mm pitch, SMT, side pads extended as in the drawing of the maker, https://www.lcsc.com/product-detail/C262588.html")
-	(tags "jushuo afc07 te fpc 1734839")
+	(descr "JUSHUO AFC07-S15ECC-00 FPC connector (LCSC C262240), 15 upper contacts, 0.5mm pitch, 2.0mm high, ZIF, SMT, pads as in the drawing of the maker (AFC07-S**E**-**), side pads extended. AFC07-S15ECA-00 is the same part on tape and reel. https://www.lcsc.com/product-detail/C262240.html")
+	(tags "jushuo afc07 ecc C262240 te fpc 1734839")
 	(property "Reference" "REF**"
 		(at 0 -3.11 0)
 		(layer "F.SilkS")
@@ -14,7 +14,7 @@
 			)
 		)
 	)
-	(property "Value" "JUSHUO_AFC07-S15ECA-00_1x15-1MP_P0.5mm_Horizontal"
+	(property "Value" "JUSHUO_AFC07-S15ECC-00_1x15-1MP_P0.5mm_Horizontal"
 		(at 0 4.95 0)
 		(layer "F.Fab")
 		(effects
@@ -230,78 +230,78 @@
 		)
 	)
 	(pad "1" smd rect
-		(at -3.5 -1.35)
-		(size 0.3 1.1)
+		(at -3.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "2" smd rect
-		(at -3 -1.35)
-		(size 0.3 1.1)
+		(at -3 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "3" smd rect
-		(at -2.5 -1.35)
-		(size 0.3 1.1)
+		(at -2.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "4" smd rect
-		(at -2 -1.35)
-		(size 0.3 1.1)
+		(at -2 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "5" smd rect
-		(at -1.5 -1.35)
-		(size 0.3 1.1)
+		(at -1.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "6" smd rect
-		(at -1 -1.35)
-		(size 0.3 1.1)
+		(at -1 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "7" smd rect
-		(at -0.5 -1.35)
-		(size 0.3 1.1)
+		(at -0.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "8" smd rect
-		(at 0 -1.35)
-		(size 0.3 1.1)
+		(at 0 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "9" smd rect
-		(at 0.5 -1.35)
-		(size 0.3 1.1)
+		(at 0.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "10" smd rect
-		(at 1 -1.35)
-		(size 0.3 1.1)
+		(at 1 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "11" smd rect
-		(at 1.5 -1.35)
-		(size 0.3 1.1)
+		(at 1.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "12" smd rect
-		(at 2 -1.35)
-		(size 0.3 1.1)
+		(at 2 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "13" smd rect
-		(at 2.5 -1.35)
-		(size 0.3 1.1)
+		(at 2.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "14" smd rect
-		(at 3 -1.35)
-		(size 0.3 1.1)
+		(at 3 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "15" smd rect
-		(at 3.5 -1.35)
-		(size 0.3 1.1)
+		(at 3.5 -1.3)
+		(size 0.3 1.2)
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(pad "MP" smd rect
@@ -315,9 +315,9 @@
 		(layers "F.Cu" "F.Mask" "F.Paste")
 	)
 	(embedded_fonts no)
-	(model "${KIPRJMOD}/3dmodels/FFC_TE_1-1734839-5.step"
+	(model "${KIPRJMOD}/3dmodels/FPC_JUSHUO_AFC07-S15ECC-00.step"
 		(offset
-			(xyz 0 0 0)
+			(xyz 0 -1.3 0)
 		)
 		(scale
 			(xyz 1 1 1)

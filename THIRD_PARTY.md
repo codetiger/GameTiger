@@ -24,3 +24,4 @@ The following were also taken from elsewhere, and their license has not been rec
 - Matrix Rain Game Boy ROM in `firmware/tests/gbgames`, only used by the tests
 - A few seconds of the *Bad Apple!!* shadow animation by Anira, with characters of *Touhou Project* by ZUN, in `docs/images/bad-apple.gif`
 - Vendor symbols, footprints and 3D models in `hardware/pcb/parts`, and the symbol and footprint of the Molex 503398-1892 card holder, also in `hardware/pcb/gametiger-v4`
+- 3D model of the JUSHUO AFC07-S15ECC-00 LCD connector (LCSC C262240), downloaded from EasyEDA, in `hardware/pcb/gametiger-v4/3dmodels/FPC_JUSHUO_AFC07-S15ECC-00.step`
