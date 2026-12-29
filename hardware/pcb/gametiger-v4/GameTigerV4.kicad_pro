@@ -243,7 +243,7 @@
       "internal_id": "",
       "mfg": "",
       "mpn": "",
-      "sch_revision": ""
+      "sch_revision": "V4 draft 13"
     },
     "layer_pairs": [],
     "layer_presets": [],
@@ -764,13 +764,18 @@
       {
         "filename": "GameTigerV4.kicad_sch",
         "name": "GameTigerV4",
-        "uuid": "00000000-0000-0000-0000-000000000000"
+        "uuid": "ad43ead8-3a81-5455-bcad-ea7a2ffb9a06"
       }
     ],
     "used_designators": "",
     "variants": []
   },
-  "sheets": [],
+  "sheets": [
+    [
+      "ad43ead8-3a81-5455-bcad-ea7a2ffb9a06",
+      "GameTigerV4"
+    ]
+  ],
   "text_variables": {},
   "tuning_profiles": {
     "meta": {

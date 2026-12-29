@@ -10,3 +10,10 @@
 (rule "Capacitor of the flash supply pins"
 	(constraint track_width (min 0.15mm))
 	(condition "A.Type == 'Track' && A.NetClass == 'Power' && A.Start_X > 134.6mm && A.Start_X < 136.3mm && A.Start_Y > 71.5mm && A.Start_Y < 75.1mm"))
+
+
+# The parts of the core regulator sit as close as the RP2350 guide places them, so the
+# silkscreen lines of neighbours (L1, C7, C8 and R4, R3, C17) are 0.10 to 0.14 mm apart.
+(rule "Silkscreen of the packed regulator parts"
+	(constraint silk_clearance (min 0.09mm))
+	(condition "A.Layer == 'B.SilkS' && B.Layer == 'B.SilkS' && (A.memberOfFootprint('L1') || A.memberOfFootprint('C7') || A.memberOfFootprint('C8') || A.memberOfFootprint('R3') || A.memberOfFootprint('R4') || A.memberOfFootprint('C17')) && (B.memberOfFootprint('L1') || B.memberOfFootprint('C7') || B.memberOfFootprint('C8') || B.memberOfFootprint('R3') || B.memberOfFootprint('R4') || B.memberOfFootprint('C17'))"))
