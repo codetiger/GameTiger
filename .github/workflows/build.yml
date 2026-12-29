@@ -16,7 +16,7 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install toolchain
         run: |
           sudo apt-get update
@@ -38,7 +38,7 @@ jobs:
         run: firmware/tests/memory.sh build/GameTiger.elf
       - name: Build the PC emulator
         run: PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" sh apps/x86/build.sh "$RUNNER_TEMP/x86" && cp "$RUNNER_TEMP/x86/x86.tiger" build/
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: GameTiger
           path: |
@@ -53,7 +53,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: GameTiger
       - name: Attach firmware and PC emulator to release
