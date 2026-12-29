@@ -235,7 +235,7 @@ The converter keeps to `--rate`, 800 KB per second by default. It also follows h
 
 ### Separate programs
 
-A program that needs the whole console runs without the firmware. [Doom](../apps/doom/README.md) is the first one. Copy `doom.tiger` to the folder `apps` on the card, and choose *Doom* in the menu. It starts without a list, as the `fileName` of its `RomFormat` in `firmware/src/screens/doomgames.cpp` says which file it is. Another program needs an entry there and in `registry.cpp`.
+A program that needs the whole console runs without the firmware. [Doom](https://github.com/GameTiger-console/doom) is the first one. Copy `doom.tiger` to the folder `apps` on the card, and choose *Doom* in the menu. It starts without a list, as the `fileName` of its `RomFormat` in `firmware/src/screens/doomgames.cpp` says which file it is. Another program needs an entry there and in `registry.cpp`.
 
 - The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `firmware/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
@@ -244,6 +244,13 @@ A program that needs the whole console runs without the firmware. [Doom](../apps
 - The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
 
 `apps/doom/pack.py` makes such a file from the binary of a program.
+
+Doom has [a repository of its own](https://github.com/GameTiger-console/doom), under the GPL-2.0, which is the submodule `apps/doom`. Nothing else needs it, so a clone leaves it empty. To build `doom.tiger`, with the same `PICO_SDK_PATH` as the firmware:
+
+```bash
+git submodule update --init apps/doom
+apps/doom/build.sh   # Writes apps/doom/build/doom.tiger
+```
 
 ### Python games
 

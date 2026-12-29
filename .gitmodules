@@ -1,0 +1,4 @@
+[submodule "apps/doom"]
+	path = apps/doom
+	url = https://github.com/GameTiger-console/doom.git
+	branch = main

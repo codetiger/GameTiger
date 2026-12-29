@@ -15,7 +15,7 @@ firmware/tests/memory.sh build/GameTiger.elf   # heap and flash budget, also che
 
 - Always set `PICO_SDK_PATH` as above: the value from the user's shell can point to a folder that is gone. If `pico-sdk/` is missing: `git clone --depth 1 -b 2.3.1 https://github.com/raspberrypi/pico-sdk && git -C pico-sdk submodule update --init --depth 1 lib/tinyusb`.
 - The `PICOTOOL_FORCE_FETCH_FROM_GIT` option is needed because the installed `picotool` (2.0.0) is too old for this SDK. It is fine for flashing.
-- Doom: `apps/doom/build.sh` writes `apps/doom/build/doom.tiger`. It needs the same `PICO_SDK_PATH`, and `CMAKE_OPTIONS="-DPICOTOOL_FORCE_FETCH_FROM_GIT=1"`.
+- Doom: `apps/doom` is a submodule from the repository `GameTiger-console/doom`, so run `git submodule update --init apps/doom` first. `apps/doom/build.sh` writes `apps/doom/build/doom.tiger`. It needs the same `PICO_SDK_PATH`, and `CMAKE_OPTIONS="-DPICOTOOL_FORCE_FETCH_FROM_GIT=1"`.
 
 ## Tests
 
@@ -90,7 +90,7 @@ Do not edit these by hand:
 - `assets/models` and `assets/sprites/menu`: `tools/models.py`, then `tools/render_models.py` in Blender
 - `python/*.pic`: `tools/pictures.py`
 - `firmware/third_party/micropython`: `tools/micropython.sh`. Run it after adding any `MP_QSTR_` name in `firmware/src/python`.
-- `apps/doom/rp2040-doom.patch`: the `git diff` of `apps/doom/build/rp2040-doom`. `build.sh` resets that folder to the patch, so save changes first.
+- `apps/doom/rp2040-doom.patch`: the `git diff` of `apps/doom/build/rp2040-doom`. `build.sh` resets that folder to the patch, so save changes first. Commit changes of Doom in the submodule, push them to its repository, and then commit the new pointer of `apps/doom` here.
 
 ## Architecture
 

@@ -19,7 +19,7 @@
 * Six built-in games, which need no microSD card
 * Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
 * Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
-* [Doom](apps/doom/README.md), as a separate program from the card
+* [Doom](https://github.com/GameTiger-console/doom), as a separate program from the card
 * A [PC emulator](apps/x86/README.md) with an i686 processor and 512 MB of memory, for systems such as MS-DOS, Windows 95 and Alpine Linux, with a keyboard and a mouse on the screen
 * Videos in color and full screen with sound, straight from the card
 * The card appears as a drive on your computer over USB
@@ -42,7 +42,7 @@ All of them are written in Python, and you can change them.
 | ![Ninja Frog](/docs/images/ninja-frog.gif) | ![Tic Tac Toe](/docs/images/tic-tac-toe.gif) |
 
 ## Doom and videos
-[Doom](apps/doom/README.md) runs as a program of its own, here with its built-in demo. The [video player](#videos) shows any video after a conversion.
+[Doom](https://github.com/GameTiger-console/doom) runs as a program of its own, here with its built-in demo. The [video player](#videos) shows any video after a conversion.
 
 | Doom | Bad Apple!! | Big Buck Bunny |
 |---|---|---|
@@ -82,7 +82,7 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 |---|---|
 | `python` | Python games: `.py`, or `.game` with pictures |
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
-| `apps` | Separate programs: `doom.tiger` for [Doom](apps/doom/README.md), and `x86.tiger` for the [PC emulator](apps/x86/README.md), from the [latest release](https://github.com/codetiger/GameTiger/releases/latest) |
+| `apps` | Separate programs: `doom.tiger` for [Doom](https://github.com/GameTiger-console/doom), and `x86.tiger` for the [PC emulator](apps/x86/README.md), from the [latest release](https://github.com/codetiger/GameTiger/releases/latest) |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
 | `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
 
@@ -98,7 +98,7 @@ The console creates the folder `saves` on its own. To copy files without taking 
 | Start | Play the last game, on the home screen | Pause | Start |
 | Select | | Leave the game | Select. Hold it to leave the game |
 
-Doom has [its own keys](apps/doom/README.md#playing).
+Doom has [its own keys](https://github.com/GameTiger-console/doom#playing).
 
 ### Videos
 The console plays its own video format. `tools/video.py` converts any file that [ffmpeg](https://ffmpeg.org) can read, and also needs `numpy`:
@@ -165,7 +165,7 @@ The firmware is written in C++ with the Pico SDK, and runs the games with MicroP
 Videos of the earlier versions: [V2](https://youtu.be/e6qAUd7l6A4) and [V1](https://youtu.be/edIZAm9zVC8).
 
 ## License
-The project is open source under the [MIT license](LICENSE). Doom in `apps/doom` is under the GPL-2.0 instead. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The project is open source under the [MIT license](LICENSE). Doom in `apps/doom`, a submodule from [its own repository](https://github.com/GameTiger-console/doom), is under the GPL-2.0 instead. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
 
 ## References
 * [Hardware Design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)
