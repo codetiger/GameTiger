@@ -37,9 +37,6 @@ roms/
 # Local secrets
 wifipass.h
 
-# Blender backups
-*.blend[0-9]
-
 # Saves of the simulator
 python/*.sav
 python/*.dat

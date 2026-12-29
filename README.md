@@ -140,7 +140,7 @@ tools/simulator.sh python/catch.py
 
 * [Schematic](https://github.com/GameTiger-console/hardware/blob/v3/docs/GameTigerSchematic.pdf)
 * [Circuit board](https://github.com/GameTiger-console/hardware/tree/v3), made with KiCad, in the repository [hardware](https://github.com/GameTiger-console/hardware)
-* [Case](hardware/case), for 3D printing or cutting
+* [Case](https://github.com/GameTiger-console/case/tree/v3), for 3D printing or cutting, in the repository [case](https://github.com/GameTiger-console/case)
 
 The files above are for V3, which gets no more hardware changes. The next version, [V4](https://github.com/GameTiger-console/hardware) with an RP2350, is in development: its board has not been built or tested yet.
 
