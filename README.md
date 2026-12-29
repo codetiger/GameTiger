@@ -138,11 +138,11 @@ tools/simulator.sh python/catch.py
     <img src="docs/images/pcb-back.jpeg" alt="Back of the circuit board" width="40%">
 </p>
 
-* [Schematic](hardware/pcb/GameTigerSchematic.pdf)
-* [Circuit board](hardware/pcb/gametiger), made with KiCad
+* [Schematic](https://github.com/GameTiger-console/hardware/blob/v3/docs/GameTigerSchematic.pdf)
+* [Circuit board](https://github.com/GameTiger-console/hardware/tree/v3), made with KiCad, in the repository [hardware](https://github.com/GameTiger-console/hardware)
 * [Case](hardware/case), for 3D printing or cutting
 
-The files above are for V3, which gets no more hardware changes. The next version, [V4](hardware/pcb/gametiger-v4) with an RP2350, is in development: its board has not been built or tested yet.
+The files above are for V3, which gets no more hardware changes. The next version, [V4](https://github.com/GameTiger-console/hardware) with an RP2350, is in development: its board has not been built or tested yet.
 
 Video of the current version, V3:
 

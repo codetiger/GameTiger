@@ -40,26 +40,6 @@ wifipass.h
 # Blender backups
 *.blend[0-9]
 
-# KiCad backups, caches and exports
-*.bak
-*.bck
-*.kicad_pcb-bak
-*.kicad_sch-bak
-*.sch-bak
-*-backups/
-.history/
-*.kicad_prl
-_autosave-*
-*-save.pro
-*-save.kicad_pcb
-fp-info-cache
-*.net
-*.dsn
-*.ses
-*.000
-hardware/pcb/gametiger/production/
-# The V4 board has its own .gitignore in hardware/pcb/gametiger-v4
-
 # Saves of the simulator
 python/*.sav
 python/*.dat
