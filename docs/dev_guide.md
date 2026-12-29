@@ -87,11 +87,12 @@ The script is a list of `seconds:action`. `+A` and `-A` press and release a key:
 
 ### Running the firmware in QEMU
 
-`tools/qemu` runs the firmware at its real speed, with the display, sound, keys, microSD card, Doom and the PC emulator. It needs a version of [QEMU](https://github.com/2xs/qemu-rp2040-pico) with the machine `gametiger-v3`, in the folder `gametiger-qemu` next to this repository. To build it:
+`tools/qemu` runs the firmware at its real speed, with the display, sound, keys, microSD card, Doom and the PC emulator. It needs a [version of QEMU with the console](https://github.com/codetiger/gametiger-qemu/tree/gametiger), in the folder `gametiger-qemu` next to this repository. To build it, with Ninja, pkg-config, GLib and Pixman installed (`brew install ninja pkgconf glib pixman`):
 
 ```bash
-cd ../gametiger-qemu
-mkdir -p build && cd build
+cd ..
+git clone --depth 1 -b gametiger https://github.com/codetiger/gametiger-qemu
+mkdir gametiger-qemu/build && cd gametiger-qemu/build
 ../configure --target-list=arm-softmmu --disable-docs
 ninja qemu-system-arm
 ```
