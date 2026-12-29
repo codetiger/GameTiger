@@ -81,7 +81,7 @@ Use `cp -X` to avoid hidden `._` files, unmount and mount again before comparing
 
 ## Releasing
 
-Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.github/workflows/build.yml` test, build and publish a release with `GameTiger.uf2`. Push `main` first and wait until it passes. The release gets generated notes, so replace them with `gh release edit --notes-file`, in the style of the earlier ones. `doom.tiger` is not part of a release, and `x86.tiger` has its own releases: a tag such as `v1.0.0` in the repository of the PC emulator publishes one.
+Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.github/workflows/build.yml` test, build and publish a release with `GameTiger.uf2`. Push `main` first and wait until it passes. The release gets generated notes, so replace them with `gh release edit --notes-file`, in the style of the earlier ones. `doom.tiger` and `x86.tiger` have their own releases: a tag such as `v1.0.0` in the repository of Doom or of the PC emulator publishes one.
 
 ## Generated files
 

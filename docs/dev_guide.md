@@ -254,7 +254,7 @@ apps/x86/build.sh        # Writes apps/x86/build/x86.tiger
 apps/x86/tests/run.sh    # The tests of the PC emulator, on the computer
 ```
 
-The repository of the PC emulator tests it for each change, and a tag there publishes `x86.tiger` as a release. A change of the firmware that they use is only tested there, so build them after such changes.
+Their repositories test them for each change, and a tag there publishes `doom.tiger` or `x86.tiger` as a release. A change of the firmware that they use is only tested there, so build them after such changes.
 
 ### Python games
 
