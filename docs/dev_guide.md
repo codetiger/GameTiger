@@ -85,6 +85,32 @@ The script is a list of `seconds:action`. `+A` and `-A` press and release a key:
 
 `CARD=file` gives the firmware an image of a microSD card. Without it there is none, and the speeds are estimates. One second of Doom takes about 12 seconds.
 
+### Running the firmware in QEMU
+
+`tools/qemu` runs the firmware at its real speed, with the display, sound, keys, microSD card, Doom and the PC emulator. It needs a version of [QEMU](https://github.com/2xs/qemu-rp2040-pico) with the machine `gametiger-v3`, in the folder `gametiger-qemu` next to this repository. To build it:
+
+```bash
+cd ../gametiger-qemu
+mkdir -p build && cd build
+../configure --target-list=arm-softmmu --disable-docs
+ninja qemu-system-arm
+```
+
+The scripts need the packages in `tools/requirements.txt`.
+
+```bash
+python tools/qemu/card.py card.img game.gb python/catch.py apps/doom/build/doom.tiger   # Makes a card, or adds files to it
+python tools/qemu/console.py --card card.img --flash flash.bin                          # The console in a window
+python tools/qemu/console.py --card card.img --script "4:menu,4.2:A,6:list" --out out   # Pictures, without a window
+python tools/qemu/test.py                                                               # Compares the screens with tools/qemu/pictures
+```
+
+In the window, the keys are the arrows, X for A, Z for B, Return for Start and Backspace for Select. The file for `--flash` keeps the settings, scores and saves.
+
+`test.py` takes less than a minute. It opens the menu, a Python script, a Game Boy and a NES game, Doom and a disk of a PC, and checks the pictures, the frame rate, a sound and saved progress. The pictures are not part of the repository: run `test.py --update` once with a firmware that works, and again after a change of the screens. Look at the new ones, as later runs compare with them. With `--out folder`, it saves what the display showed when a test failed.
+
+QEMU does not copy how long the chip takes: slow code runs faster there than on the console. Use `tools/emulator` to measure time.
+
 ## Repository layout
 
 | Folder | Contents |
@@ -97,7 +123,7 @@ The script is a list of `seconds:action`. `+A` and `-A` press and release a key:
 | `firmware/tests` | Tests that run on a computer |
 | `python` | Games in Python, including the ones that are built in |
 | `apps` | Separate programs that the firmware starts, such as Doom |
-| `tools` | Scripts for sprites, fonts, pictures, videos and recordings, and the emulated chip |
+| `tools` | Scripts for sprites, fonts, pictures, videos and recordings, the emulated chip, and the console in QEMU |
 | `docs` | These guides, and the pictures of the README |
 | `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |

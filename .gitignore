@@ -73,6 +73,9 @@ tools/emulator/bootrom.ts
 tools/emulator/node_modules/
 tools/emulator/out/
 
+# Pictures that tools/qemu/test.py compares with, made with --update
+tools/qemu/pictures/
+
 # Local planning and reference documents
 /reference/
 

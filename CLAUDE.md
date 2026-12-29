@@ -125,6 +125,10 @@ Do not edit these by hand:
 
 `tools/emulator` runs the real binaries on rp2040js and finds problems that the tests cannot, such as code that is too slow. The commands are in `docs/dev_guide.md` under *Checking on an emulated chip*. Run `npm ci` once. `TIME=<mangled name>` measures how long a function takes, which has to stay well below 16.7 ms per frame. `CARD=file` gives `firmware.ts` an image of a card. Results for speed are estimates: `firmware.ts` does not count the time that the display or the flash cache takes, and only `program.ts` (for Doom) does. With `QUIET=1` no sound is played, so videos do not keep their pace.
 
+## The console in QEMU
+
+`python tools/qemu/test.py` uses the real firmware in `build` like a player, and compares its screens with `tools/qemu/pictures`, in less than a minute. Run it after changes of screens, storage, drivers or separate programs. The pictures are only on this computer, ignored by git. `--update` stores new ones: look at them. `console.py` shows a window or runs a script, and `card.py` makes images of cards. It needs `gametiger-qemu` next to this repository, see `docs/dev_guide.md`. Timing there is not that of the chip.
+
 ## Conventions
 
 - Commit messages are one short sentence, such as "Add NES games from the microSD card".
