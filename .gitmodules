@@ -2,3 +2,7 @@
 	path = apps/doom
 	url = https://github.com/GameTiger-console/doom.git
 	branch = main
+[submodule "apps/x86"]
+	path = apps/x86
+	url = https://github.com/GameTiger-console/x86.git
+	branch = main

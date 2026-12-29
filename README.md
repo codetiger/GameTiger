@@ -20,7 +20,7 @@
 * Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
 * Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
 * [Doom](https://github.com/GameTiger-console/doom), as a separate program from the card
-* A [PC emulator](apps/x86/README.md) with an i686 processor and 512 MB of memory, for systems such as MS-DOS, Windows 95 and Alpine Linux, with a keyboard and a mouse on the screen
+* A [PC emulator](https://github.com/GameTiger-console/x86) with an i686 processor and 512 MB of memory, for systems such as MS-DOS, Windows 95 and Alpine Linux, with a keyboard and a mouse on the screen
 * Videos in color and full screen with sound, straight from the card
 * The card appears as a drive on your computer over USB
 * A simulator to write and try Python games without the console
@@ -51,7 +51,7 @@ All of them are written in Python, and you can change them.
 These are not included, except for the shareware version of Doom in `doom.tiger`. *Big Buck Bunny* is © 2008 [Blender Foundation](https://peach.blender.org), [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). *Bad Apple!!* is a shadow animation by Anira to the song by Alstroemeria Records, from the world of *Touhou Project* by ZUN.
 
 ## PC emulator
-The [PC emulator](apps/x86/README.md) starts systems from images on the microSD card. This is Windows 95 on the console, while it starts and with Paint:
+The [PC emulator](https://github.com/GameTiger-console/x86) starts systems from images on the microSD card. This is Windows 95 on the console, while it starts and with Paint:
 
 <p align="center">
     <img src="docs/images/console-windows-95.jpg" alt="GameTiger Console with the start screen of Windows 95" width="48%">
@@ -82,9 +82,9 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 |---|---|
 | `python` | Python games: `.py`, or `.game` with pictures |
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
-| `apps` | Separate programs: `doom.tiger` for [Doom](https://github.com/GameTiger-console/doom), and `x86.tiger` for the [PC emulator](apps/x86/README.md), from the [latest release](https://github.com/codetiger/GameTiger/releases/latest) |
+| `apps` | Separate programs: `doom.tiger` for [Doom](https://github.com/GameTiger-console/doom), which you build yourself, and `x86.tiger` for the [PC emulator](https://github.com/GameTiger-console/x86), from its [latest release](https://github.com/GameTiger-console/x86/releases/latest) |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
-| `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](apps/x86/README.md) |
+| `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](https://github.com/GameTiger-console/x86) |
 
 The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 

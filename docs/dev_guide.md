@@ -186,7 +186,7 @@ The menus come from the firmware in the folder `build`, which runs on an [emulat
 
 The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` unpacks them with the decoder of the firmware.
 
-`windows-95.gif` is not made by this script, as it needs an installed Windows. It shows the [PC emulator](../apps/x86/README.md#windows-95) on a computer, drawn as on the display of the console. The waiting times are cut, and the name and product ID of the owner are covered.
+`windows-95.gif` is not made by this script, as it needs an installed Windows. It shows the [PC emulator](https://github.com/GameTiger-console/x86#windows-95) on a computer, drawn as on the display of the console. The waiting times are cut, and the name and product ID of the owner are covered.
 
 ## Saved data
 
@@ -239,18 +239,22 @@ A program that needs the whole console runs without the firmware. [Doom](https:/
 
 - The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `firmware/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
-- A program can open files from the card. The [PC emulator](../apps/x86/README.md) has its own entry in the menu, which lists the images of disks in `x86/disks`. Another register then has the CRC-32 of the path of the chosen one. In `CardGameKind`, `program` says where the program itself is.
+- A program can open files from the card. The [PC emulator](https://github.com/GameTiger-console/x86) has its own entry in the menu, which lists the images of disks in `x86/disks`. Another register then has the CRC-32 of the path of the chosen one. In `CardGameKind`, `program` says where the program itself is.
 - To end, the program restarts the chip in the same way, and the menu opens. Switching the console off and on always leads to the menu.
 - The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
 
-`apps/doom/pack.py` makes such a file from the binary of a program.
+`apps/doom/pack.py` and `apps/x86/pack.py` make such a file from the binary of a program.
 
-Doom has [a repository of its own](https://github.com/GameTiger-console/doom), under the GPL-2.0, which is the submodule `apps/doom`. Nothing else needs it, so a clone leaves it empty. To build `doom.tiger`, with the same `PICO_SDK_PATH` as the firmware:
+Both programs have a repository of their own, which is a submodule here: [Doom](https://github.com/GameTiger-console/doom), under the GPL-2.0, in `apps/doom`, and the [PC emulator](https://github.com/GameTiger-console/x86) in `apps/x86`. They use parts of the firmware, but nothing in the firmware needs them, so a clone leaves them empty. To build them, with the same `PICO_SDK_PATH` as the firmware:
 
 ```bash
-git submodule update --init apps/doom
-apps/doom/build.sh   # Writes apps/doom/build/doom.tiger
+git submodule update --init apps/doom apps/x86
+apps/doom/build.sh       # Writes apps/doom/build/doom.tiger
+apps/x86/build.sh        # Writes apps/x86/build/x86.tiger
+apps/x86/tests/run.sh    # The tests of the PC emulator, on the computer
 ```
+
+The repository of the PC emulator tests it for each change, and a tag there publishes `x86.tiger` as a release. A change of the firmware that they use is only tested there, so build them after such changes.
 
 ### Python games
 

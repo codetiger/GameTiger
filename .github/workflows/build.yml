@@ -22,7 +22,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y cmake gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libsdl2-dev
       - name: Run tests
-        run: firmware/tests/run.sh && apps/x86/tests/run.sh
+        run: firmware/tests/run.sh
       - name: Test the simulator
         run: tools/simulator.sh python/catch.py --picture "$RUNNER_TEMP/catch.bmp" 2
       - name: Fetch Pico SDK
@@ -36,14 +36,10 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: Check memory budget
         run: firmware/tests/memory.sh build/GameTiger.elf
-      - name: Build the PC emulator
-        run: PICO_SDK_PATH="$RUNNER_TEMP/pico-sdk" sh apps/x86/build.sh "$RUNNER_TEMP/x86" && cp "$RUNNER_TEMP/x86/x86.tiger" build/
       - uses: actions/upload-artifact@v7
         with:
           name: GameTiger
-          path: |
-            build/GameTiger.uf2
-            build/x86.tiger
+          path: build/GameTiger.uf2
           if-no-files-found: error
 
   release:
@@ -56,10 +52,10 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: GameTiger
-      - name: Attach firmware and PC emulator to release
+      - name: Attach firmware to release
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
-          gh release upload "$GITHUB_REF_NAME" GameTiger.uf2 x86.tiger --clobber
+          gh release upload "$GITHUB_REF_NAME" GameTiger.uf2 --clobber

@@ -16,6 +16,7 @@ firmware/tests/memory.sh build/GameTiger.elf   # heap and flash budget, also che
 - Always set `PICO_SDK_PATH` as above: the value from the user's shell can point to a folder that is gone. If `pico-sdk/` is missing: `git clone --depth 1 -b 2.3.1 https://github.com/raspberrypi/pico-sdk && git -C pico-sdk submodule update --init --depth 1 lib/tinyusb`.
 - The `PICOTOOL_FORCE_FETCH_FROM_GIT` option is needed because the installed `picotool` (2.0.0) is too old for this SDK. It is fine for flashing.
 - Doom: `apps/doom` is a submodule from the repository `GameTiger-console/doom`, so run `git submodule update --init apps/doom` first. `apps/doom/build.sh` writes `apps/doom/build/doom.tiger`. It needs the same `PICO_SDK_PATH`, and `CMAKE_OPTIONS="-DPICOTOOL_FORCE_FETCH_FROM_GIT=1"`.
+- PC emulator: `apps/x86` is a submodule from the repository `GameTiger-console/x86`, so run `git submodule update --init apps/x86` first. `apps/x86/build.sh` writes `apps/x86/build/x86.tiger`, and `apps/x86/tests/run.sh` runs its tests. It builds the SD driver, storage and FatFs of `firmware`, and the CI of this repository no longer tests it, so build and test it after changes there. Commit its changes in the submodule, push them to its repository, and then commit the new pointer of `apps/x86` here.
 
 ## Tests
 
@@ -80,7 +81,7 @@ Use `cp -X` to avoid hidden `._` files, unmount and mount again before comparing
 
 ## Releasing
 
-Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.github/workflows/build.yml` test, build and publish a release with `GameTiger.uf2` and `x86.tiger`. Push `main` first and wait until it passes. The release gets generated notes, so replace them with `gh release edit --notes-file`, in the style of the earlier ones. `doom.tiger` is not part of a release.
+Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.github/workflows/build.yml` test, build and publish a release with `GameTiger.uf2`. Push `main` first and wait until it passes. The release gets generated notes, so replace them with `gh release edit --notes-file`, in the style of the earlier ones. `doom.tiger` is not part of a release, and `x86.tiger` has its own releases: a tag such as `v1.0.0` in the repository of the PC emulator publishes one.
 
 ## Generated files
 
