@@ -108,6 +108,22 @@ class Run:
         if abs(rate - FRAME_RATE) > 1.5:
             raise Failure(f"{rate:.1f} instead of {FRAME_RATE} frames per second")
 
+    def checkMovement(self, keys, seconds=3):
+        """The frame rate of the firmware does not tell whether the display gets the pictures"""
+        shown, end = set(), time.monotonic() + seconds
+        isDown = False
+        while time.monotonic() < end:
+            for key in keys:
+                isDown = not isDown
+                self.console.setKey(key, isDown)
+                for _ in range(8):
+                    shown.add(self.console.getPicture().tobytes())
+                    time.sleep(.01)
+        for key in keys:
+            self.console.setKey(key, False)
+        if len(shown) < 20 * seconds:
+            raise Failure(f"The display only shows {len(shown) / seconds:.0f} different pictures per second")
+
 def makeNesGame():
     """Shows white, red and green tiles in the corner, on blue, and plays a tone"""
     code = bytearray()
@@ -169,6 +185,7 @@ def testMenu(args):
         run.console.press("R")
         run.expect("home-python")
         run.checkFrameRate()
+        run.checkMovement("R")
 
 def testPython(args):
     script = Path(__file__).resolve().parent / "check.py"
