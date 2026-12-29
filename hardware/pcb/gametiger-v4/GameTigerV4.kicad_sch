@@ -10861,7 +10861,7 @@
 		)
 		(uuid "4c6733ab-b7a6-59a1-9c67-d204e42a573a")
 	)
-	(text "Pull-ups are in U12, and for L and R in the RP2350.\nSW4 to SW11: gold contacts for the conductive rubber of the Nintendo DS Lite.\nSW14, SW15: metal domes taped over gold contacts, for Start and Select. The DS Lite rubber presses them.\nNo home button: hold Select to return to the menu.\nSW12, SW13 (L, R): flat side switches in the top corners.\nSW1 (power): the same flat side switch, on the left edge.\nSW2, SW3 (reset, boot): on the back, behind pinholes."
+	(text "Pull-ups are in U12, and for L and R in the RP2350.\nSW4 to SW11: gold contacts for the conductive rubber of the Nintendo DS Lite.\nSW14, SW15: Alps SKRWANE030 tactile switches, 0.35 mm high like a metal dome, for Start and Select.\nSoldered by hand: the pads reach 0.8 mm past the switch. The DS Lite rubber presses them.\nNo home button: hold Select to return to the menu.\nSW12, SW13 (L, R): flat side switches in the top corners.\nSW1 (power): the same flat side switch, on the left edge.\nSW2, SW3 (reset, boot): on the back, behind pinholes."
 		(exclude_from_sim no)
 		(at 20.32 384.81 0)
 		(effects
@@ -28788,7 +28788,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "GameTigerV4:DomeContact_6mm"
+		(property "Footprint" "GameTigerV4:SW_Alps_SKRW_HandSolder"
 			(at 142.24 342.9 0)
 			(hide yes)
 			(show_name no)
@@ -28799,7 +28799,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://tech.alpsalpine.com/e/products/detail/SKRWANE030/"
 			(at 142.24 342.9 0)
 			(hide yes)
 			(show_name no)
@@ -28821,7 +28821,7 @@
 				)
 			)
 		)
-		(property "Part" "Snaptron F06180, metal dome 6 mm, 0.33 mm high, held by adhesive tape"
+		(property "Part" "Alps SKRWANE030, tactile switch 3.7 x 3.7 x 0.35 mm, 1.27 N, soldered by hand"
 			(at 142.24 342.9 0)
 			(hide yes)
 			(show_name no)
@@ -42500,7 +42500,7 @@
 				(justify left)
 			)
 		)
-		(property "Footprint" "GameTigerV4:DomeContact_6mm"
+		(property "Footprint" "GameTigerV4:SW_Alps_SKRW_HandSolder"
 			(at 142.24 353.06 0)
 			(hide yes)
 			(show_name no)
@@ -42511,7 +42511,7 @@
 				)
 			)
 		)
-		(property "Datasheet" ""
+		(property "Datasheet" "https://tech.alpsalpine.com/e/products/detail/SKRWANE030/"
 			(at 142.24 353.06 0)
 			(hide yes)
 			(show_name no)
@@ -42533,7 +42533,7 @@
 				)
 			)
 		)
-		(property "Part" "Snaptron F06180, metal dome 6 mm, 0.33 mm high, held by adhesive tape"
+		(property "Part" "Alps SKRWANE030, tactile switch 3.7 x 3.7 x 0.35 mm, 1.27 N, soldered by hand"
 			(at 142.24 353.06 0)
 			(hide yes)
 			(show_name no)
