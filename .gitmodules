@@ -6,3 +6,7 @@
 	path = apps/x86
 	url = https://github.com/GameTiger-console/x86.git
 	branch = main
+[submodule "sdk"]
+	path = sdk
+	url = https://github.com/GameTiger-console/sdk.git
+	branch = main

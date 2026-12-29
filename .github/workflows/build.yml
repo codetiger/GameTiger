@@ -17,6 +17,9 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
+      # Only the SDK: the firmware does not need the programs in apps
+      - name: Fetch the GameTiger SDK
+        run: git submodule update --init sdk
       - name: Install toolchain
         run: |
           sudo apt-get update

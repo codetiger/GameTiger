@@ -2,9 +2,15 @@ cmake_minimum_required(VERSION 3.12)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_CXX_STANDARD 17)
 
+# What the firmware shares with the separate programs: the board, the card, the fonts
+set(SDK ${CMAKE_CURRENT_LIST_DIR}/../sdk)
+if(NOT EXISTS ${SDK}/src/engine/applink.h)
+    message(FATAL_ERROR "The submodule sdk is missing. Run: git submodule update --init sdk")
+endif()
+
 # The board must be set before the SDK is imported, otherwise it falls back to "pico"
 set(PICO_BOARD gametiger_rp2040)
-list(APPEND PICO_BOARD_HEADER_DIRS ${CMAKE_CURRENT_LIST_DIR}/boards)
+list(APPEND PICO_BOARD_HEADER_DIRS ${SDK}/boards)
 
 # The end of the flash is reserved for saved data, so the firmware must not grow
 # into it. The flash size must match the board header.
@@ -51,7 +57,7 @@ add_executable(${PROJECT_NAME}
     src/engine/romstore.cpp
     src/engine/savedata.cpp
     src/engine/sound.cpp
-    src/engine/storage.cpp
+    ${SDK}/src/engine/storage.cpp
     src/engine/text.cpp
     src/engine/theme.cpp
     src/engine/video.cpp
@@ -63,8 +69,8 @@ add_executable(${PROJECT_NAME}
     src/drivers/keyboard.cpp
     src/drivers/program.cpp
     src/drivers/saveflash.cpp
-    src/drivers/sdbus.cpp
-    src/drivers/sdcard.cpp
+    ${SDK}/src/drivers/sdbus.cpp
+    ${SDK}/src/drivers/sdcard.cpp
     src/drivers/usbstorage.cpp
     src/nes/apu.cpp
     src/nes/cartridge.cpp
@@ -91,7 +97,7 @@ set_source_files_properties(${OWN_SOURCES} PROPERTIES COMPILE_OPTIONS "-Wall;-We
 set_source_files_properties(src/nes/apu.cpp src/nes/cpu.cpp src/nes/nes.cpp src/nes/ppu.cpp PROPERTIES
     COMPILE_OPTIONS "-Wall;-Wextra;-Wno-unused-parameter;-O2")
 
-target_sources(${PROJECT_NAME} PRIVATE third_party/fatfs/ff.c third_party/fatfs/ffunicode.c)
+target_sources(${PROJECT_NAME} PRIVATE ${SDK}/third_party/fatfs/ff.c ${SDK}/third_party/fatfs/ffunicode.c)
 
 file(GLOB_RECURSE PYTHON_SOURCES ${CMAKE_CURRENT_LIST_DIR}/third_party/micropython/*.c)
 target_sources(${PROJECT_NAME} PRIVATE ${PYTHON_SOURCES})
@@ -101,10 +107,10 @@ set_property(SOURCE ${PYTHON_SOURCES} src/python/modgametiger.c src/python/pyrun
 
 pico_sdk_init()
 
-pico_generate_pio_header(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/src/drivers/sdbus.pio)
+pico_generate_pio_header(${PROJECT_NAME} ${SDK}/src/drivers/sdbus.pio)
 pico_generate_pio_header(${PROJECT_NAME} ${CMAKE_CURRENT_LIST_DIR}/src/drivers/displaypicture.pio)
 
-target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party)
+target_include_directories(${PROJECT_NAME} PRIVATE src assets third_party ${SDK}/src ${SDK}/assets ${SDK}/third_party)
 target_link_libraries(${PROJECT_NAME} 
     pico_stdlib 
     pico_rand

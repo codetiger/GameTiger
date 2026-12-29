@@ -16,9 +16,9 @@ brew install git cmake
 brew install --cask gcc-arm-embedded
 ```
 
-Clone the main repo
+Clone the main repo, with its submodules. The firmware needs only `sdk`, the [GameTiger SDK](https://github.com/GameTiger-console/sdk) with the board, the driver for the card and the fonts, which it shares with the separate programs. `--recurse-submodules` also brings Doom and the PC emulator, and `git submodule update --init sdk` in a clone brings only the SDK.
 ```bash
-git clone https://github.com/codetiger/GameTiger
+git clone --recurse-submodules https://github.com/codetiger/GameTiger
 ```
 
 Clone version 2.3.1 of *pico-sdk*, the version the firmware is tested with. The GameTiger board definition is part of this repo, so the standard SDK works.
@@ -117,16 +117,16 @@ QEMU does not copy how long the chip takes: slow code runs faster there than on 
 | Folder | Contents |
 |---|---|
 | `firmware/src` | Drivers, engine and screens |
-| `firmware/assets/generated` | Sprite and font headers, written by the scripts in `tools` |
+| `firmware/assets/generated` | Sprite headers, written by the scripts in `tools` |
 | `firmware/third_party` | External code |
 | `firmware/simulator` | Runs Python games in a window on a computer |
-| `firmware/boards` | Board definition for the Pico SDK |
 | `firmware/tests` | Tests that run on a computer |
 | `python` | Games in Python, including the ones that are built in |
-| `apps` | Separate programs that the firmware starts, such as Doom |
+| `sdk` | Submodule from the [GameTiger SDK](https://github.com/GameTiger-console/sdk): board definition for the Pico SDK, pins, the format of separate programs, the driver for the card with FatFs, and the fonts |
+| `apps` | Separate programs that the firmware starts, Doom and the PC emulator, as submodules |
 | `tools` | Scripts for sprites, fonts, pictures, videos and recordings, the emulated chip, and the console in QEMU |
 | `docs` | These guides, and the pictures of the README |
-| `assets` | Source images, fonts and [Tiled](https://www.mapeditor.org) maps |
+| `assets` | Source images and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
 
 ## Adding a game
@@ -166,7 +166,7 @@ An OBJ file can also be changed in Blender, but `models.py` overwrites it when i
 
 ### Fonts
 
-`tools/font.py` converts the font files in `assets/fonts` to `fonts.h`, with smooth edges in 16 steps. To try another font in the menus, run it with `--smooth file.ttf`. The functions for drawing text are in `firmware/src/engine/font.h`, and the colors and panels of the menus in `firmware/src/engine/theme.h`.
+`sdk/tools/font.py` converts the font files in `sdk/assets/fonts` to `sdk/assets/generated/fonts.h`, with smooth edges in 16 steps. To try another font in the menus, run it with `--smooth file.ttf`. The fonts are in the SDK, as the PC emulator uses them too, so commit a change there first, see its README. The functions for drawing text are in `firmware/src/engine/font.h`, and the colors and panels of the menus in `firmware/src/engine/theme.h`.
 
 The older font *alphanumfont.h* has no generator script and is maintained by hand.
 
@@ -196,7 +196,7 @@ Saves of Game Boy and NES games are on the microSD card, see below. The flash ha
 
 ## microSD card
 
-`openStorage()` in `firmware/src/engine/storage.h` looks for a card. After that, files are read and written with [FatFs](https://elm-chan.org/fsw/ff/). The card must be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. The settings screen shows whether the card works.
+`openStorage()` in `sdk/src/engine/storage.h` looks for a card. After that, files are read and written with [FatFs](https://elm-chan.org/fsw/ff/). The card must be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. The settings screen shows whether the card works.
 
 The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them with a PIO block. Cards with a high speed mode run at 33 MHz, others at 22 MHz. After an error, the driver goes down to 16.6 MHz until the card is started again. On the V3 board, 33 MHz reads almost 4 MB per second in order. The tests replace `sdbus.cpp` with a simulated card.
 
@@ -237,24 +237,24 @@ The converter keeps to `--rate`, 800 KB per second by default. It also follows h
 
 A program that needs the whole console runs without the firmware. [Doom](https://github.com/GameTiger-console/doom) is the first one. Copy `doom.tiger` to the folder `apps` on the card, and choose *Doom* in the menu. It starts without a list, as the `fileName` of its `RomFormat` in `firmware/src/screens/doomgames.cpp` says which file it is. Another program needs an entry there and in `registry.cpp`.
 
-- The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `firmware/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
+- The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `sdk/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
 - A program can open files from the card. The [PC emulator](https://github.com/GameTiger-console/x86) has its own entry in the menu, which lists the images of disks in `x86/disks`. Another register then has the CRC-32 of the path of the chosen one. In `CardGameKind`, `program` says where the program itself is.
 - To end, the program restarts the chip in the same way, and the menu opens. Switching the console off and on always leads to the menu.
 - The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
 
-`apps/doom/pack.py` and `apps/x86/pack.py` make such a file from the binary of a program.
+`sdk/tools/pack.py` makes such a file from the binary of a program, and `sdk/linker/pico_flash_region.ld` links a program to the slot.
 
-Both programs have a repository of their own, which is a submodule here: [Doom](https://github.com/GameTiger-console/doom), under the GPL-2.0, in `apps/doom`, and the [PC emulator](https://github.com/GameTiger-console/x86) in `apps/x86`. They use parts of the firmware, but nothing in the firmware needs them, so a clone leaves them empty. To build them, with the same `PICO_SDK_PATH` as the firmware:
+Both programs have a repository of their own, which is a submodule here: [Doom](https://github.com/GameTiger-console/doom), under the GPL-2.0, in `apps/doom`, and the [PC emulator](https://github.com/GameTiger-console/x86) in `apps/x86`. They do not need the firmware: each has the GameTiger SDK as a submodule of its own, at the version it was tested with. To build them, with the same `PICO_SDK_PATH` as the firmware:
 
 ```bash
-git submodule update --init apps/doom apps/x86
+git submodule update --init --recursive apps/doom apps/x86
 apps/doom/build.sh       # Writes apps/doom/build/doom.tiger
 apps/x86/build.sh        # Writes apps/x86/build/x86.tiger
 apps/x86/tests/run.sh    # The tests of the PC emulator, on the computer
 ```
 
-Their repositories test them for each change, and a tag there publishes `doom.tiger` or `x86.tiger` as a release. A change of the firmware that they use is only tested there, so build them after such changes.
+Their repositories test them for each change, and a tag there publishes `doom.tiger` or `x86.tiger` as a release. A change of the SDK reaches them only when their submodule `sdk` moves to it.
 
 ### Python games
 

@@ -15,7 +15,7 @@ struct Glyph {
 };
 
 // Fonts with smooth edges: each pixel has four bits for how much of it is covered.
-// tools/font.py creates them.
+// sdk/tools/font.py creates them.
 struct Font {
     uint8_t height; // Of a line
     const Glyph *glyphs;

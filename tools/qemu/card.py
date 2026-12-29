@@ -17,7 +17,7 @@ import unicodedata
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-FIRMWARE = HERE.parent.parent / "firmware"
+SDK = HERE.parent.parent / "sdk"
 BUILD = HERE / "build"
 FOLDERS = {
     ".py": "python", ".game": "python", ".gb": "roms", ".gbc": "roms", ".nes": "roms",
@@ -27,7 +27,7 @@ FOLDERS = {
 def getTool():
     """Builds card.cpp, if something has changed"""
     tool = BUILD / "card"
-    fatFs = FIRMWARE / "third_party" / "fatfs"
+    fatFs = SDK / "third_party" / "fatfs"
     sources = [HERE / "card.cpp", *fatFs.glob("*.[ch]")]
     if tool.exists() and all(source.stat().st_mtime < tool.stat().st_mtime for source in sources):
         return tool
@@ -37,7 +37,7 @@ def getTool():
         objects.append(BUILD / f"{name}.o")
         subprocess.run([os.environ.get("CC", "cc"), "-O2", "-DFF_USE_MKFS=1", "-c", fatFs / f"{name}.c", "-o", objects[-1]], check=True)
     subprocess.run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-Wall", "-D_FILE_OFFSET_BITS=64", "-DFF_USE_MKFS=1",
-        "-I", FIRMWARE / "third_party", HERE / "card.cpp", *objects, "-o", tool], check=True)
+        "-I", SDK / "third_party", HERE / "card.cpp", *objects, "-o", tool], check=True)
     return tool
 
 def isAttached(image):

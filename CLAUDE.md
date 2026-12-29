@@ -13,10 +13,11 @@ cmake --build build -j6
 firmware/tests/memory.sh build/GameTiger.elf   # heap and flash budget, also checked by CI
 ```
 
+- The firmware needs the submodule `sdk`, the GameTiger SDK, from the repository `GameTiger-console/sdk`: the board, pins, `applink.h`, the driver for the card (`sdbus`, `sdcard`, `storage`), FatFs, the fonts, `pack.py` and the linker script of the slot. If it is empty: `git submodule update --init sdk`. Doom and the PC emulator have it too, as their own submodule. Commit changes of it in the submodule, push them to its repository, and then commit the new pointer of `sdk` here. Its README says more.
 - Always set `PICO_SDK_PATH` as above: the value from the user's shell can point to a folder that is gone. If `pico-sdk/` is missing: `git clone --depth 1 -b 2.3.1 https://github.com/raspberrypi/pico-sdk && git -C pico-sdk submodule update --init --depth 1 lib/tinyusb`.
 - The `PICOTOOL_FORCE_FETCH_FROM_GIT` option is needed because the installed `picotool` (2.0.0) is too old for this SDK. It is fine for flashing.
-- Doom: `apps/doom` is a submodule from the repository `GameTiger-console/doom`, so run `git submodule update --init apps/doom` first. `apps/doom/build.sh` writes `apps/doom/build/doom.tiger`. It needs the same `PICO_SDK_PATH`, and `CMAKE_OPTIONS="-DPICOTOOL_FORCE_FETCH_FROM_GIT=1"`.
-- PC emulator: `apps/x86` is a submodule from the repository `GameTiger-console/x86`, so run `git submodule update --init apps/x86` first. `apps/x86/build.sh` writes `apps/x86/build/x86.tiger`, and `apps/x86/tests/run.sh` runs its tests. It builds the SD driver, storage and FatFs of `firmware`, and the CI of this repository no longer tests it, so build and test it after changes there. Commit its changes in the submodule, push them to its repository, and then commit the new pointer of `apps/x86` here.
+- Doom: `apps/doom` is a submodule from the repository `GameTiger-console/doom`, so run `git submodule update --init --recursive apps/doom` first. `apps/doom/build.sh` writes `apps/doom/build/doom.tiger`. It needs the same `PICO_SDK_PATH`, and `CMAKE_OPTIONS="-DPICOTOOL_FORCE_FETCH_FROM_GIT=1"`.
+- PC emulator: `apps/x86` is a submodule from the repository `GameTiger-console/x86`, so run `git submodule update --init --recursive apps/x86` first. `apps/x86/build.sh` writes `apps/x86/build/x86.tiger`, and `apps/x86/tests/run.sh` runs its tests. It builds the driver for the card, storage and FatFs from its own submodule `sdk`, and the CI of this repository does not test it. Commit its changes in the submodule, push them to its repository, and then commit the new pointer of `apps/x86` here.
 
 ## Tests
 
@@ -35,10 +36,10 @@ c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined -Isrc tests/nes_test.cp
 
 ```sh
 D="-DFF_USE_MKFS=1 -DSAVE_AREA_SIZE=65536 -DGAME_SAVE_AREA_SIZE=1114112 -DROM_AREA_SIZE=5111808"
-cc -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/ff.c -o /tmp/ff.o
-cc -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/ffunicode.c -o /tmp/ffunicode.o
-sh -c "c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined $D -Itests/host -Isrc -Iassets -Ithird_party \
-    tests/romlist_test.cpp src/drivers/sdcard.cpp src/engine/storage.cpp /tmp/ff.o /tmp/ffunicode.o -o /tmp/romlist_test" && /tmp/romlist_test
+cc -O1 -g -DFF_USE_MKFS=1 -c ../sdk/third_party/fatfs/ff.c -o /tmp/ff.o
+cc -O1 -g -DFF_USE_MKFS=1 -c ../sdk/third_party/fatfs/ffunicode.c -o /tmp/ffunicode.o
+sh -c "c++ -std=c++17 -O1 -g -Wall -fsanitize=address,undefined $D -Itests/host -Isrc -Iassets -Ithird_party -I../sdk/src -I../sdk/assets -I../sdk/third_party \
+    tests/romlist_test.cpp ../sdk/src/drivers/sdcard.cpp ../sdk/src/engine/storage.cpp /tmp/ff.o /tmp/ffunicode.o -o /tmp/romlist_test" && /tmp/romlist_test
 ```
 
 `tests/host` replaces drivers and SDK headers. Several tests include `.cpp` files of the firmware directly, so names of `static` functions and macros must not clash between those files.
@@ -87,7 +88,8 @@ Pushing an annotated tag such as `v0.7.0` (message "GameTiger v0.7.0") makes `.g
 
 Do not edit these by hand:
 
-- `firmware/assets/generated`: `tools/sprite.py` and `tools/font.py`
+- `firmware/assets/generated`: `tools/sprite.py`
+- `sdk/assets/generated/fonts.h`: `sdk/tools/font.py`, in the submodule
 - `assets/models` and `assets/sprites/menu`: `tools/models.py`, then `tools/render_models.py` in Blender
 - `python/*.pic`: `tools/pictures.py`
 - `firmware/third_party/micropython`: `tools/micropython.sh`. Run it after adding any `MP_QSTR_` name in `firmware/src/python`.
@@ -101,7 +103,7 @@ Do not edit these by hand:
 
 **Python games** run in `PythonScreen`, which passes the events of `Game` (pause, end screen, high scores) on to the script. The module `gametiger` is in `firmware/src/python/modgametiger.c`. Python has its own stack, as the usual one has only a few KB.
 
-**Separate programs** such as Doom replace the firmware while they run. Both sides start each other by restarting the chip with a note in a watchdog register: `engine/applink.h`, `drivers/program.cpp`.
+**Separate programs** such as Doom replace the firmware while they run. Both sides start each other by restarting the chip with a note in a watchdog register: `sdk/src/engine/applink.h`, `drivers/program.cpp`.
 
 ### Flash
 

@@ -8,6 +8,8 @@ trap 'rm -rf "$BUILD"' EXIT
 FLAGS="-std=c++17 -O1 -g -Wall -fsanitize=address,undefined -fno-sanitize-recover=all"
 ENGINE="src/engine/assets.cpp src/engine/effects.cpp src/engine/font.cpp src/engine/framebuffer.cpp src/engine/image.cpp src/engine/sound.cpp src/engine/text.cpp src/engine/theme.cpp"
 SAVES="-DSAVE_AREA_SIZE=65536 -DGAME_SAVE_AREA_SIZE=1114112"
+# What the firmware shares with the separate programs, see ../sdk
+SDK="-I../sdk/src -I../sdk/assets -I../sdk/third_party"
 
 # Waits for the given processes, and fails if any of them did
 wait_all() {
@@ -26,37 +28,37 @@ start() {
     PIDS="$PIDS $!"
 }
 
-${CXX:-c++} $FLAGS -DSAVE_AREA_SIZE=65536 -Isrc \
+${CXX:-c++} $FLAGS -DSAVE_AREA_SIZE=65536 -Isrc $SDK \
     tests/savedata_test.cpp src/engine/savedata.cpp -o "$BUILD/savedata_test" &
 PIDS="$!"
-${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc \
+${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc $SDK \
     tests/gamesave_test.cpp src/engine/gamesave.cpp -o "$BUILD/gamesave_test" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS -Itests/host -Isrc -Iassets \
+${CXX:-c++} $FLAGS -Itests/host -Isrc -Iassets $SDK \
     tests/games_test.cpp $ENGINE src/engine/game.cpp -o "$BUILD/games_test" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc -Iassets -Ithird_party \
+${CXX:-c++} $FLAGS $SAVES -Itests/host -Isrc -Iassets -Ithird_party $SDK \
     tests/screens_test.cpp $ENGINE src/engine/batterysave.cpp src/engine/gamesave.cpp src/screens/aboutscreen.cpp src/screens/gameboyscreen.cpp src/screens/menuscreen.cpp \
     -o "$BUILD/screens_test" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS -Isrc tests/nes_test.cpp src/nes/*.cpp -o "$BUILD/nes_test" &
+${CXX:-c++} $FLAGS -Isrc $SDK tests/nes_test.cpp src/nes/*.cpp -o "$BUILD/nes_test" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS -Itests/host -Isrc tests/sound_test.cpp src/engine/sound.cpp -o "$BUILD/sound_test" &
+${CXX:-c++} $FLAGS -Itests/host -Isrc $SDK tests/sound_test.cpp src/engine/sound.cpp -o "$BUILD/sound_test" &
 PIDS="$PIDS $!"
 for file in ff ffunicode; do
-    ${CC:-cc} -O1 -g -DFF_USE_MKFS=1 -c third_party/fatfs/$file.c -o "$BUILD/$file.o" &
+    ${CC:-cc} -O1 -g -DFF_USE_MKFS=1 -c ../sdk/third_party/fatfs/$file.c -o "$BUILD/$file.o" &
     PIDS="$PIDS $!"
 done
-${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Itests/host -Isrc -Ithird_party -c tests/storage_test.cpp -o "$BUILD/storage_test.o" &
+${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Itests/host -Isrc -Ithird_party $SDK -c tests/storage_test.cpp -o "$BUILD/storage_test.o" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -DGAMETIGER_VERSION='"v1.2.3"' -Itests/host -Isrc -Iassets -Ithird_party \
+${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -DGAMETIGER_VERSION='"v1.2.3"' -Itests/host -Isrc -Iassets -Ithird_party $SDK \
     -c tests/usb_test.cpp -o "$BUILD/usb_test.o" &
 PIDS="$PIDS $!"
 # All in one file, so that it needs only one compiler run
-${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party \
+${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party $SDK \
     -c tests/romlist_test.cpp -o "$BUILD/romlist_test.o" &
 PIDS="$PIDS $!"
-${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party \
+${CXX:-c++} $FLAGS $SAVES -DROM_AREA_SIZE=5111808 -DFF_USE_MKFS=1 -Itests/host -Isrc -Iassets -Ithird_party $SDK \
     -c tests/python_test.cpp -o "$BUILD/python_test.o" &
 PIDS="$PIDS $!"
 # Without the sanitizers, as it searches the whole stack for objects
@@ -67,7 +69,7 @@ for part in 0 1 2 3; do
     PIDS="$PIDS $!"
 done
 for file in drivers/sdcard engine/storage; do
-    ${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Isrc -Ithird_party -c src/$file.cpp -o "$BUILD/$(basename $file).o" &
+    ${CXX:-c++} $FLAGS -DFF_USE_MKFS=1 -Isrc $SDK -c ../sdk/src/$file.cpp -o "$BUILD/$(basename $file).o" &
     PIDS="$PIDS $!"
 done
 wait_all $PIDS

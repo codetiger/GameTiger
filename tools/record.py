@@ -110,7 +110,7 @@ def recordVideo(path, start, end, fps, output):
     with tempfile.TemporaryDirectory() as folder:
         raw, program = Path(folder) / "frames.raw", Path(folder) / "video_frames"
         source = ROOT_DIR / "firmware" / "src"
-        run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-I", source, ROOT_DIR / "tools" / "video_frames.cpp", source / "engine" / "video.cpp", "-o", program])
+        run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-I", source, "-I", ROOT_DIR / "sdk" / "src", ROOT_DIR / "tools" / "video_frames.cpp", source / "engine" / "video.cpp", "-o", program])
         run([program, path, raw, start, end, fps])
         saveGif(readFrames(raw), output, fps)
 

@@ -22,7 +22,7 @@ uint32_t nextCharacter(std::string_view &text) {
     return count == 0 ? 0xfffd : character;
 }
 
-// Has to match the characters in tools/font.py. Returns -1 if there is none.
+// Has to match the characters in sdk/tools/font.py. Returns -1 if there is none.
 static int findGlyph(uint32_t character) {
     static const uint16_t extras[] = {0x152, 0x153, 0x2013, 0x2014, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022, 0x2026, 0x20ac};
     if(character >= 0x20 && character <= 0x7e)
