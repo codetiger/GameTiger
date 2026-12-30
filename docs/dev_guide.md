@@ -16,9 +16,9 @@ brew install git cmake
 brew install --cask gcc-arm-embedded
 ```
 
-Clone the main repo, with its submodules. The firmware needs only `sdk`, the [GameTiger SDK](https://github.com/GameTiger-console/sdk) with the board, the drivers and the engine, which it shares with the separate programs. `--recurse-submodules` also brings the programs in `apps`, and `git submodule update --init sdk` in a clone brings only the SDK.
+Clone the firmware repo with its `sdk` submodule ([GameTiger SDK](https://github.com/GameTiger-console/sdk), which has the board, drivers, and engine shared with the separate programs):
 ```bash
-git clone --recurse-submodules https://github.com/codetiger/GameTiger
+git clone --recurse-submodules https://github.com/GameTiger-console/firmware GameTiger
 ```
 
 Clone version 2.3.1 of *pico-sdk*, the version the firmware is tested with. The GameTiger board definition is part of this repo, so the standard SDK works.
@@ -46,14 +46,20 @@ The SDK also needs *picotool* 2.3.0 or later. If none is installed, it downloads
 
 When changing the SDK version, delete the *build* folder first.
 
-Once the compilation is successful, a firmware file called *GameTiger.uf2* is generated in the *build* folder.
-Power on the console by holding the *boot* button and copy *GameTiger.uf2* to the device.
+Once the compilation is successful, `GameTiger.uf2` (lite: only home screen, *Settings*, and *About*, loading `.tiger` programs from the card) is generated in `build`. To also build `GameTiger-full.uf2` with the latest releases of the programs in `apps.json` bundled into flash, pass `-DGAMETIGER_APPS=ON` (or a path to a custom `apps.json`) to CMake:
 
-Prebuilt firmware is available on the [releases page](https://github.com/codetiger/GameTiger/releases).
+```bash
+cmake -S firmware -B build -DGAMETIGER_APPS=ON
+cmake --build build -j4
+```
+
+Power on the console by holding the *boot* button and copy `GameTiger.uf2` or `GameTiger-full.uf2` to the device.
+
+Prebuilt firmware is available on the [releases page](https://github.com/GameTiger-console/firmware/releases).
 
 ## Running the tests
 
-They build the home screen, the settings and the USB storage for a computer, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change. The SDK and each program have their own, in `sdk/tests/run.sh` and `apps/<name>/tests/run.sh`, which play every game.
+They build the home screen, flash-bundled and SD card programs, settings, and USB storage for a computer, and find crashes, hangs, and access outside of arrays. They also run on GitHub for each change. The SDK and each program repository have their own `tests/run.sh`.
 
 ```bash
 firmware/tests/run.sh
@@ -75,7 +81,7 @@ npm ci
 # The firmware, without sound
 QUIET=1 npx tsx firmware.ts ../../build/GameTiger.uf2 ../../build/GameTiger.elf out "1:splash,1.1:+A,1.2:-A,1.6:home" 50
 # Doom, with both cores, the flash cache and the speed of the display
-D=../../apps/doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_tiny.bin $D/out/src/doom_tiny.elf out "0.6:+S,0.7:-S,0.9:menu" 50
+D=../../../doom/build; TIGER=$D/doom.tiger npx tsx program.ts $D/out/src/doom_tiny.bin $D/out/src/doom_tiny.elf out "0.6:+S,0.7:-S,0.9:menu" 50
 python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
 ```
 
@@ -99,7 +105,7 @@ scripts/setup.sh && scripts/build.sh
 The scripts need the packages in `tools/requirements.txt`.
 
 ```bash
-python tools/qemu/card.py card.img game.gb apps/gb-emu/build/gameboy.tiger             # Makes a card, or adds files to it
+python tools/qemu/card.py card.img game.gb ../gb-emu/build/gameboy.tiger               # Makes a card, or adds files to it
 python tools/qemu/console.py --card card.img --flash flash.bin                          # The console in a window
 python tools/qemu/console.py --card card.img --script "4:menu,4.2:A,6:list" --out out   # Pictures, without a window
 python tools/qemu/test.py                                                               # Compares the screens with tools/qemu/pictures
@@ -107,7 +113,7 @@ python tools/qemu/test.py                                                       
 
 In the window, the keys are the arrows, X for A, Z for B, Return for Start and Backspace for Select. The file for `--flash` keeps the settings, scores and saves.
 
-`test.py` takes less than a minute. It puts the programs built in `apps/*/build` on its cards, skips those that were not built, and opens the menu, a Python script, a Game Boy and a NES game, Media, Doom and a disk of a PC. It checks the pictures, the frame rate, a sound, saved progress, and going back to the firmware and on with the last game. The pictures are not part of the repository: run `test.py --update` once with a firmware that works, and again after a change of the screens. Look at the new ones, as later runs compare with them. With `--out folder`, it saves what the display showed when a test failed.
+`test.py` takes less than a minute. It fetches the latest releases listed in `apps.json` (use `--program file.tiger` to substitute a local build), skips any that are missing, and tests the menu, Python, Game Boy, NES, Media, Doom, PC Emulator, and a flash-bundled firmware (`bundle`). It checks the pictures, the frame rate, a sound, saved progress, and going back to the firmware and on with the last game. The pictures are not part of the repository: run `test.py --update` once with a firmware that works, and again after a change of the screens. Look at the new ones, as later runs compare with them. With `--out folder`, it saves what the display showed when a test failed.
 
 QEMU does not copy how long the chip takes: slow code runs faster there than on the console. Use `tools/emulator` to measure time.
 
@@ -119,11 +125,10 @@ QEMU does not copy how long the chip takes: slow code runs faster there than on 
 | `firmware/assets/generated` | Sprite headers, written by the scripts in `tools` |
 | `firmware/tests` | Tests that run on a computer |
 | `sdk` | Submodule from the [GameTiger SDK](https://github.com/GameTiger-console/sdk): board definition for the Pico SDK, drivers, the engine of screens, the format of separate programs and the tools to make them |
-| `apps` | Separate programs that the firmware starts, as submodules: [Python](https://github.com/GameTiger-console/micropython), the [Game Boy](https://github.com/GameTiger-console/gb-emu) and [NES](https://github.com/GameTiger-console/nes-emu) emulators, [Media](https://github.com/GameTiger-console/media), [Doom](https://github.com/GameTiger-console/doom) and the [PC emulator](https://github.com/GameTiger-console/x86) |
-| `tools` | Scripts for sprites, icons and recordings, the emulated chip, and the console in QEMU |
+| `apps.json` | List of program repositories bundled into `GameTiger-full.uf2` by `tools/bundle.py` |
+| `tools` | Bundler (`bundle.py`), scripts for sprites, icons and menu recording, the emulated chip, and the console in QEMU |
 | `docs` | These guides, and the pictures of the README |
-| `assets` | Source images and [Tiled](https://www.mapeditor.org) maps |
-| `hardware` | PCB and case designs |
+| `assets` | Firmware 3D icon/logo models (`assets/models`) and menu sprites (`assets/sprites`) |
 
 ## Adding a game
 
@@ -140,15 +145,13 @@ python tools/sprite.py             # all sheets, or name the ones you need
 
 ### Icons and logos
 
-`tools/models.py` builds them from cubes and writes OBJ files to `assets/models`. `tools/render_models.py` renders those with Blender, all with the same camera, tones and black outline. The menu needs each icon in 48x48 and in 96x96 (`-large`):
+`tools/models.py` builds the firmware's icons and logos (`settings`, `about`, `tiger`, `wordmark`) from cubes using `sdk/tools/objmodel.py` and writes OBJ files to `assets/models`. `sdk/tools/render_models.py` renders those with Blender, all with the same camera, tones, and black outline:
 
 ```bash
-python tools/models.py python
-blender -b -P tools/render_models.py -- --output assets/sprites/menu python
-python tools/sprite.py
+tools/render_icons.sh
 ```
 
-The models of Doom and the PC emulator are here as well, but their icons belong to their repositories, in `assets/icon.png` and `assets/icon-large.png`. Render them to another folder and copy them there.
+Each separate program repository has its own `assets/models`, `tools/models.py`, and `tools/render_icons.sh` to generate its `assets/icon.png` and `assets/icon-large.png`.
 
 An OBJ file can also be changed in Blender, but `models.py` overwrites it when it runs for that model.
 
@@ -160,19 +163,9 @@ The older font *alphanumfont.h* has no generator script and is maintained by han
 
 ### Recordings for the README
 
-`tools/record.py` records the menus, the games, Doom and two videos as GIF files in `docs/images`. Run it after changing how they look:
+`tools/record.py` records `docs/images/menu.gif` from the firmware in `build` on the [emulated chip](#checking-on-an-emulated-chip) (pass `--firmware build/GameTiger-full.uf2` to include the bundled programs). Build the firmware first and run `npm ci` in `tools/emulator`.
 
-```bash
-python tools/record.py --videos folder    # All of them. Doom takes several minutes.
-python tools/record.py menu 2048          # Only some
-python tools/record.py apps/micropython/games/catch.py --from 2 --to 8 --output /tmp
-```
-
-It needs `tools/requirements.txt`, and SDL2 for the simulator of [Python](https://github.com/GameTiger-console/micropython) in `apps/micropython`, which runs the games. The computer players in its `tools/players` press the keys: each file replaces the last line of the game with the same name. Which part of a game to record is in `GAMES` in the script.
-
-The menus come from the firmware in the folder `build`, which runs on an [emulated chip](#checking-on-an-emulated-chip). So build it first, and run `npm ci` in `tools/emulator`. Doom runs there as well, from `apps/doom/build`, and shows its own demo.
-
-The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` of `apps/media` unpacks them with the decoder of Media.
+The GIFs of Python games and videos are recorded by `tools/record.py` in the [Python](https://github.com/GameTiger-console/micropython) and [Media](https://github.com/GameTiger-console/media) repositories.
 
 `windows-95.gif` is not made by this script, as it needs an installed Windows. It shows the [PC emulator](https://github.com/GameTiger-console/x86#windows-95) on a computer, drawn as on the display of the console. The waiting times are cut, and the name and product ID of the owner are covered.
 
@@ -210,16 +203,20 @@ Everything but the home screen and the settings is a program that runs without t
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`sdk/src/drivers/program.cpp`), which sets up everything on its own.
 - A program finds its files on the card itself. The PC emulator lists the images of disks in `x86/disks`. It starts itself again with the same note to come back to its list.
 - To end, the program restarts the chip with another note, and the home screen opens with the program selected. Switching the console off and on always leads to the menu.
-- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next program replaces it: the PC emulator keeps parts of its memory there, and the programs made with the engine their games. They must not write anywhere else.
+- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to `appSlotEnd` minus one 64 KB block (0x106d0000 on a lite firmware, or earlier when programs are bundled behind the slot), is also free while it runs, but the next program replaces it: the PC emulator keeps parts of its memory there, and the programs made with the engine keep their games there. They must not write anywhere else.
 
-`sdk/tools/pack.py` makes such a file from the binary of a program and its `app.json`, with the name, text, color, keys and icons, and `sdk/linker/pico_flash_region.ld` links a program to the slot. The SDK's README describes `app.json`.
+### Bundling programs in flash
 
-Each program has a repository of its own, which is a submodule in `apps`. [Doom](https://github.com/GameTiger-console/doom) is under the GPL-2.0, the others are MIT. They do not need the firmware: each has the GameTiger SDK as a submodule of its own, at the version it was tested with. To build one, with the same `PICO_SDK_PATH` as the firmware:
+`tools/bundle.py` packs the `.tiger` files listed in `apps.json` into a UF2 (`GameTiger-full.uf2`) so they work without an SD card. It places as many as fit into the free flash after the firmware (before `0x1017f000`), places the rest at the end of the slot (shrinking `slotEnd` on 64 KB boundaries), and writes the `AppBundle` table (`sdk/src/engine/applink.h`) at `0x1017f000`. The lite build (`GameTiger.uf2`) writes an empty table there. A `.tiger` file with the same name in `apps/` on the SD card overrides the bundled flash copy.
+
+`sdk/tools/pack.py` makes a `.tiger` file from the binary of a program and its `app.json`, with the name, text, color, keys and icons, and `sdk/linker/pico_flash_region.ld` links a program to the slot. The SDK's README describes `app.json`.
+
+Each program has its own repository under `GameTiger-console`: [micropython](https://github.com/GameTiger-console/micropython), [gb-emu](https://github.com/GameTiger-console/gb-emu), [nes-emu](https://github.com/GameTiger-console/nes-emu), [media](https://github.com/GameTiger-console/media), [doom](https://github.com/GameTiger-console/doom) (GPL-2.0), and [x86](https://github.com/GameTiger-console/x86). They do not need the firmware: each has the GameTiger SDK as its own `sdk` submodule. To build one, with the same `PICO_SDK_PATH` as the firmware:
 
 ```bash
-git submodule update --init --recursive apps/gb-emu
-apps/gb-emu/build.sh       # Writes apps/gb-emu/build/gameboy.tiger
-apps/gb-emu/tests/run.sh   # Its tests, on the computer
+git clone --recurse-submodules https://github.com/GameTiger-console/gb-emu
+gb-emu/build.sh       # Writes gb-emu/build/gameboy.tiger
+gb-emu/tests/run.sh   # Its tests, on the computer
 ```
 
 Their repositories test them for each change, and a tag there publishes the `.tiger` file as a release. A change of the SDK reaches them only when their submodule `sdk` moves to it.
