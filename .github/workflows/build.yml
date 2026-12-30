@@ -17,7 +17,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
-      # Only the SDK: the firmware does not need the programs in apps
       - name: Fetch the GameTiger SDK
         run: git submodule update --init sdk
       - name: Install toolchain
@@ -37,6 +36,8 @@ jobs:
           cmake --build build -j"$(nproc)"
       - name: Check memory budget
         run: firmware/tests/memory.sh build/GameTiger.elf
+      - name: Check the tools
+        run: python3 -m py_compile tools/*.py tools/qemu/*.py
       - uses: actions/upload-artifact@v7
         with:
           name: GameTiger
@@ -50,6 +51,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: GameTiger
@@ -60,3 +62,12 @@ jobs:
         run: |
           gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --generate-notes --verify-tag
           gh release upload "$GITHUB_REF_NAME" GameTiger.uf2 --clobber
+      # With the latest releases of the programs in apps.json, in the flash
+      - name: Attach the firmware with all programs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/bundle.py GameTiger.uf2 --apps apps.json --output GameTiger-full.uf2
+          gh release upload "$GITHUB_REF_NAME" GameTiger-full.uf2 --clobber

@@ -69,11 +69,11 @@ The recording was made with the same emulator on a computer, and is much faster 
 ## Getting started
 
 ### Install the firmware
-1. Download `GameTiger.uf2` from the [latest release](https://github.com/codetiger/GameTiger/releases/latest).
+1. Download `GameTiger-full.uf2` (includes all programs below in flash, so no card is needed for them) or `GameTiger.uf2` (lite: only the home screen, *Settings* and *About*, loading `.tiger` programs from the card) from the [latest release](https://github.com/GameTiger-console/firmware/releases/latest).
 2. Connect the console to your computer by USB, and switch it on while holding the *Boot* button. It appears as a drive.
 3. Copy the file to that drive. The console then starts by itself.
 
-Updates work in the same way, and keep your settings and high scores.
+Updates work in the same way, and keep your settings and high scores. With `GameTiger-full.uf2`, copying a newer `.tiger` file to `apps` on the card overrides the bundled copy.
 
 ### Prepare a microSD card
 The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as exFAT, so format those as FAT32 first. Then create these folders:
@@ -160,7 +160,7 @@ Video of the current version, V3:
 [![Video of GameTiger V3](https://img.youtube.com/vi/j1MeKHOfR0Q/0.jpg)](https://youtu.be/j1MeKHOfR0Q)
 
 ## For developers
-The firmware is written in C++ with the Pico SDK. It has the home screen and the settings, and starts the programs from the card. The programs share the drivers and the engine of the [GameTiger SDK](https://github.com/GameTiger-console/sdk), and each has its own repository, a submodule in `apps`. The [Developer's Guide](docs/dev_guide.md) explains how to build and test it, and how its parts work.
+The firmware is written in C++ with the Pico SDK. It has the home screen, *Settings* and *About*, and starts `.tiger` programs from the flash or the card. The programs share the drivers and the engine of the [GameTiger SDK](https://github.com/GameTiger-console/sdk), and each lives in its own repository under `GameTiger-console`. `apps.json` and `tools/bundle.py` assemble `GameTiger-full.uf2` from their releases. The [Developer's Guide](docs/dev_guide.md) explains how to build and test it, and how its parts work.
 
 ### To do
 * Add more games
@@ -176,7 +176,7 @@ The firmware is written in C++ with the Pico SDK. It has the home screen and the
 Videos of the earlier versions: [V2](https://youtu.be/e6qAUd7l6A4) and [V1](https://youtu.be/edIZAm9zVC8).
 
 ## License
-The project is open source under the [MIT license](LICENSE). Doom in `apps/doom`, a submodule from [its own repository](https://github.com/GameTiger-console/doom), is under the GPL-2.0 instead. The other programs are MIT, as the firmware. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md) and in each program's repository.
+The firmware is open source under the [MIT license](LICENSE). [Doom](https://github.com/GameTiger-console/doom) is under the GPL-2.0 instead; the other programs are MIT, like the firmware. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md) and in each program's repository.
 
 ## References
 * [Hardware Design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)

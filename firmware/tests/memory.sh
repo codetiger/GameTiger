@@ -6,8 +6,9 @@ set -e
 # The frame buffer (150 KB) and the home screen with its programs must fit into the heap.
 # The programs on the card check their own heap, with sdk/tools/memory.sh.
 MIN_HEAP=$((220 * 1024))
-# High scores of old firmware are here, and are taken over at the first start
-MAX_FLASH=$((1536 * 1024))
+# High scores of old firmware are at 1.5 MB, and are taken over at the first start. The
+# last 4 KB in front of them list the programs that the firmware brings, see tools/bundle.py.
+MAX_FLASH=$((1536 * 1024 - 4096))
 
 address() {
     value=$(arm-none-eabi-nm "$1" | awk -v name="$2" '$3 == name { print $1 }')

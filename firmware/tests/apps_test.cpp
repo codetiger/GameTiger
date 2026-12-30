@@ -311,12 +311,91 @@ static void testApps() {
     }
 }
 
+// A firmware that brings programs in the flash shows them without a card
+static void testBundle() {
+    const int slotBlocks = 60;
+    const uint32_t slotEnd = APP_ADDRESS + slotBlocks * ROM_BLOCK_SIZE;
+    const std::vector<uint8_t> python = makeApp(150000, "Python", 0x4c66d8), media = makeApp(70000, "Media", 0x8a4cd0);
+    std::vector<uint8_t> old = media;
+    old[4] = 2; // The version
+    memcpy(firmwareFlash + 0x80000, python.data(), python.size());
+    memcpy(romFlash + slotBlocks * ROM_BLOCK_SIZE, media.data(), media.size());
+    memcpy(romFlash + slotBlocks * ROM_BLOCK_SIZE + 0x20000, old.data(), old.size());
+    appBundle = {APP_BUNDLE_MAGIC, 5, slotEnd, 0, {
+        {0x10080000, (uint32_t)python.size()},
+        {slotEnd, (uint32_t)media.size()},
+        {slotEnd + 0x20000, (uint32_t)old.size()}, // Does not fit this firmware
+        {APP_ADDRESS, (uint32_t)media.size()}, // Not in the slot
+        {APP_BUNDLE_ADDRESS - 100, (uint32_t)media.size()}, // Not in the free part of the firmware's area
+    }};
+    card.type = CARD_NONE;
+    testSettings = Settings();
+    openedScreen = -1;
+    MenuScreen menu(onOpen, NULL, 0);
+    const char *names[] = {"Settings", "Media", "Python", "About"};
+    CHECK(menu.itemCount == 4 && menu.appCount == 2);
+    for (int i = 0; i < 4; i++) {
+        menu.select(i);
+        CHECK(strcmp(selectedName(menu), names[i]) == 0);
+    }
+    selectApp(menu, "Python");
+    const MenuApp &app = menu.apps[menu.items[menu.selected].app];
+    CHECK(app.status == RomCopy::READY && app.flash != NULL && strcmp(app.text, "A test of Python") == 0 && menu.largeApp == menu.items[menu.selected].app);
+    showMenu(menu, "bundle");
+
+    // Copies it from the flash, up to the slot's end
+    const std::vector<uint8_t> behind(romFlash + slotBlocks * ROM_BLOCK_SIZE, romFlash + ROM_AREA_SIZE);
+    menu.keyPressed(KEY_A);
+    CHECK(waitForCopy(menu) > 0 && openedScreen == APPSCREEN && testSettings.lastApp == app.id);
+    CHECK(RomCopy::getRomSize() == 150000 && memcmp(RomCopy::getRom(), python.data(), 150000) == 0);
+    CHECK(memcmp(romFlash + slotBlocks * ROM_BLOCK_SIZE, behind.data(), behind.size()) == 0);
+    {
+        AppScreen screen(onReturn, NULL, 0, 1);
+        CHECK(screen.isIntact && strcmp(screen.title, "Python") == 0);
+    }
+    // Again without a copy, and Start goes on with it
+    {
+        MenuScreen again(onOpen, NULL, findScreen(APPSCREEN));
+        CHECK(strcmp(selectedName(again), "Python") == 0 && again.hasLastApp());
+        again.keyPressed(KEY_START);
+        CHECK(again.copy == NULL && openedOption == APP_OPTION_CONTINUE);
+    }
+
+    // A program on the card replaces the one with the same name, and the others join
+    formatCard();
+    CHECK(f_mkdir("/apps") == FR_OK);
+    const std::vector<uint8_t> newer = makeApp(80000, "Media", 0x123456);
+    writeFile("/apps/media.tiger", newer);
+    writeFile("/apps/doom.tiger", makeApp(100000, "Doom", 0xc83a1c));
+    writeFile("/apps/python.tiger", std::vector<uint8_t>(1000, 'a')); // Does not replace a working one
+    {
+        MenuScreen again(onOpen, NULL, findScreen(APPSCREEN));
+        const char *withCard[] = {"Settings", "Doom", "Media", "Python", "python", "About"};
+        CHECK(again.itemCount == 6);
+        for (int i = 0; i < 6; i++) {
+            again.select(i);
+            CHECK(strcmp(selectedName(again), withCard[i]) == 0);
+        }
+        selectApp(again, "Media");
+        CHECK(again.apps[again.items[again.selected].app].flash == NULL && again.apps[again.items[again.selected].app].accent == 0x123456);
+        selectApp(again, "Python");
+        CHECK(again.apps[again.items[again.selected].app].flash != NULL);
+    }
+    appBundle = {};
+    card.type = CARD_NONE;
+    {
+        MenuScreen again(onOpen, NULL, findScreen(APPSCREEN));
+        CHECK(again.appCount == 0);
+    }
+}
+
 // Usage: apps_test [folder for screenshots]
 int main(int argc, char **argv) {
     if(!freopen("/dev/null", "w", stdout))
         return 1;
     folder = argc > 1 ? argv[1] : "";
     testApps();
+    testBundle();
     fprintf(stderr, "Programs on the home screen passed\n");
     return 0;
 }

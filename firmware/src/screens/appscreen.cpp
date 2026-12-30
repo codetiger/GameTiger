@@ -30,7 +30,7 @@ void AppScreen::draw(Display *display) {
     if(!this->isIntact) {
         drawPanel(display, Rect2(20, 82, DISPLAY_WIDTH - 40, 80), 10, false);
         drawText(display, normalFont, "The file is damaged.", middle, 98, THEME_TEXT, Align::CENTER);
-        drawText(display, normalFont, "Copy it to the SD card again.", middle, 122, THEME_TEXT, Align::CENTER);
+        drawText(display, normalFont, "Copy it or the firmware again.", middle, 122, THEME_TEXT, Align::CENTER);
         drawKeyHints(display, {{"B", "Back"}});
         return;
     }

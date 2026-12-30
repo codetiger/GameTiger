@@ -1,0 +1,10 @@
+{
+    "apps": [
+        {"repo": "https://github.com/GameTiger-console/micropython"},
+        {"repo": "https://github.com/GameTiger-console/gb-emu"},
+        {"repo": "https://github.com/GameTiger-console/nes-emu"},
+        {"repo": "https://github.com/GameTiger-console/media"},
+        {"repo": "https://github.com/GameTiger-console/doom"},
+        {"repo": "https://github.com/GameTiger-console/x86"}
+    ]
+}

@@ -33,9 +33,10 @@ StorageStatus openStorage() { return STORAGE_NO_CARD; }
 
 // Replace screens/menuapps.cpp and the copy of engine/romstore.cpp, which need a card
 const RomFormat appFormat = {};
-MenuApp *findApps(int, int &count) { count = 0; return NULL; }
+MenuApp *findApps(int, int &count, bool) { count = 0; return NULL; }
 bool readLargeIcon(const MenuApp &, uint8_t *) { return false; }
 RomCopy::Status RomCopy::open(const RomEntry &) { abort(); }
+RomCopy::Status RomCopy::openFlash(const uint8_t *, uint32_t, uint32_t) { abort(); }
 RomCopy::Status RomCopy::step() { abort(); }
 void RomCopy::close() {}
 

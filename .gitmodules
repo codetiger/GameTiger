@@ -1,28 +1,4 @@
-[submodule "apps/doom"]
-	path = apps/doom
-	url = https://github.com/GameTiger-console/doom.git
-	branch = main
-[submodule "apps/x86"]
-	path = apps/x86
-	url = https://github.com/GameTiger-console/x86.git
-	branch = main
 [submodule "sdk"]
 	path = sdk
 	url = https://github.com/GameTiger-console/sdk.git
-	branch = main
-[submodule "apps/micropython"]
-	path = apps/micropython
-	url = https://github.com/GameTiger-console/micropython.git
-	branch = main
-[submodule "apps/gb-emu"]
-	path = apps/gb-emu
-	url = https://github.com/GameTiger-console/gb-emu.git
-	branch = main
-[submodule "apps/nes-emu"]
-	path = apps/nes-emu
-	url = https://github.com/GameTiger-console/nes-emu.git
-	branch = main
-[submodule "apps/media"]
-	path = apps/media
-	url = https://github.com/GameTiger-console/media.git
 	branch = main

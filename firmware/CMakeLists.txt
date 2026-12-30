@@ -57,3 +57,28 @@ pico_enable_stdio_usb(${PROJECT_NAME} 1)
 pico_enable_stdio_uart(${PROJECT_NAME} 0)
 
 pico_add_extra_outputs(${PROJECT_NAME})
+
+# The usual firmware brings no programs: its UF2 file also writes the empty table of
+# programs in the flash, see tools/bundle.py.
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(BUNDLE ${CMAKE_CURRENT_LIST_DIR}/../tools/bundle.py)
+add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+    COMMAND ${Python3_EXECUTABLE} ${BUNDLE} $<TARGET_FILE_DIR:${PROJECT_NAME}>/${PROJECT_NAME}.uf2
+    VERBATIM)
+
+# With -DGAMETIGER_APPS=apps.json (or ON for the apps.json of this repository), the build
+# also writes GameTiger-full.uf2, with these programs in the flash. It fetches their
+# latest releases each time.
+set(GAMETIGER_APPS "" CACHE STRING "apps.json with the programs for GameTiger-full.uf2")
+if(GAMETIGER_APPS)
+    if(GAMETIGER_APPS STREQUAL "ON")
+        set(APPS_FILE ${CMAKE_CURRENT_LIST_DIR}/../apps.json)
+    else()
+        get_filename_component(APPS_FILE "${GAMETIGER_APPS}" ABSOLUTE BASE_DIR ${CMAKE_CURRENT_LIST_DIR}/..)
+    endif()
+    add_custom_target(${PROJECT_NAME}_full ALL
+        COMMAND ${Python3_EXECUTABLE} ${BUNDLE} $<TARGET_FILE_DIR:${PROJECT_NAME}>/${PROJECT_NAME}.uf2
+            --apps ${APPS_FILE} --output $<TARGET_FILE_DIR:${PROJECT_NAME}>/${PROJECT_NAME}-full.uf2
+        DEPENDS ${PROJECT_NAME}
+        VERBATIM)
+endif()

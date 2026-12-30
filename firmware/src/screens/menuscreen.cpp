@@ -43,11 +43,11 @@ MenuScreen::~MenuScreen() {
     delete[] this->apps;
 }
 
-// The entries of the registry, and the programs on the card in the place of APPSCREEN, by name
+// The entries of the registry, and the programs in the place of APPSCREEN, by name
 void MenuScreen::addItems() {
     const int appScreen = findScreen(APPSCREEN);
-    if(appScreen >= 0 && appScreen < homeScreenCount && openStorage() == STORAGE_READY)
-        this->apps = findApps(std::min((int)MAX_MENU_APPS, (int)(getFreeMemory() / 2 / sizeof(MenuApp))), this->appCount);
+    if(appScreen >= 0 && appScreen < homeScreenCount)
+        this->apps = findApps(std::min((int)MAX_MENU_APPS, (int)(getFreeMemory() / 2 / sizeof(MenuApp))), this->appCount, openStorage() == STORAGE_READY);
     for (int i = 0; i < homeScreenCount && i < MAX_HOME_SCREENS; i++) {
         if(i != appScreen) {
             this->items[this->itemCount++] = {(int8_t)i, -1};
@@ -83,7 +83,7 @@ int MenuScreen::findLastApp() const {
     return -1;
 }
 
-// Whether the program that was started last is still on the card
+// Whether the program that was started last is still there
 bool MenuScreen::hasLastApp() const {
     const int last = this->findLastApp();
     return last >= 0 && this->apps[this->items[last].app].status == RomCopy::READY;
@@ -102,7 +102,7 @@ void MenuScreen::startApp(int index, bool isContinued) {
     saveSettings(settings);
     this->appOption = isContinued ? APP_OPTION_CONTINUE : 1;
     this->copy = new RomCopy(appFormat);
-    this->handleCopy(this->copy->open(app.file));
+    this->handleCopy(app.flash != NULL ? this->copy->openFlash(app.flash, app.flashSize, app.id) : this->copy->open(app.file));
 }
 
 void MenuScreen::handleCopy(RomCopy::Status status) {
