@@ -98,8 +98,8 @@ for (const ch of mcu.dma.channels) {
   };
 }
 let reset = false; const wd: any = mcu.peripherals[0x40058]; wd.onWatchdogTrigger = () => { reset = true; };
-wd.scratchData[0] = 0x47545354; wd.scratchData[1] = parseInt(process.env.VOLUME || '256'); wd.scratchData[2] = parseInt(process.env.DISK || '0');
-// CARD=file is an image of a card, which is not changed. CARD_OUT=file stores it with the changes. DISK is the note about the chosen file, see applink.h.
+wd.scratchData[0] = 0x47545354; wd.scratchData[1] = parseInt(process.env.VOLUME || '256'); wd.scratchData[2] = 0;
+// CARD=file is an image of a card, which is not changed. CARD_OUT=file stores it with the changes.
 const card = process.env.CARD ? fs.readFileSync(process.env.CARD) : null;
 const [sdInit, sdCount, sdRead, sdWrite] = ['_Z6sdInitv', '_Z16sdGetSectorCountv', '_Z6sdReadmPhm', '_Z7sdWritemPKhm'].map(name => card && name in sym ? sym[name] & ~1 : -1);
 core0.reset(); core0.VTOR = process.env.FIRMWARE ? 0x10000100 : 0x10000000 + BASE + 0x100;

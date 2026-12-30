@@ -26,11 +26,8 @@ private:
     bool cardProblem = false; // The message is about the card, not about one game
     char title[sizeof(RomEntry::title)]; // Of the chosen game
     RomCopy *copy = NULL;
-    uint32_t fileId = 0; // Of the chosen file, for the program that opens it
     CardGame *game = NULL;
 
-    // Whether there is only one file, which starts without a list
-    bool isSingle() const { return this->kind.format->fileName != NULL; }
     static bool isBuiltIn(const RomEntry &entry);
     static uint32_t getTitleId(const RomEntry &entry);
     void openList();
@@ -47,7 +44,6 @@ private:
     void handleCopy(RomCopy::Status status);
     void play(const char *savePath);
     void playFile(const RomEntry &entry);
-    void copyProgram(const RomEntry &entry);
     void showProblem(RomCopy::Status status);
     void drawList(Display *display);
     void drawDetails(Display *display);

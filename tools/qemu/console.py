@@ -11,7 +11,7 @@ The keys in the window are the arrows, X for A, Z for B, Return for Start and Ba
 
 --flash keeps the settings, scores and saves in this file. It is created if there is none.
 --sound file.wav records the sound. --qemu, or the variable GAMETIGER_QEMU, is the emulator, if
-it is not in gametiger-qemu next to this repository. See docs/dev_guide.md for how to build it.
+it is not in emulator next to this repository. See docs/dev_guide.md for how to build it.
 """
 import argparse
 import io
@@ -31,7 +31,7 @@ import card as cards
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent
 FIRMWARE = ROOT_DIR / "build" / "GameTiger.uf2"
-QEMU = ROOT_DIR.parent / "gametiger-qemu" / "build" / "qemu-system-arm"
+QEMU = ROOT_DIR.parent / "emulator" / "build" / "qemu-system-arm"
 KEYS = {"U": "up", "D": "down", "L": "left", "R": "right", "A": "x", "B": "z", "S": "ret", "E": "backspace"}
 FLASH_SIZE = 8 << 20
 # Of the only object that counts frames: Battery::instance()::battery takes a sample on each one

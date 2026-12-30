@@ -34,8 +34,6 @@ static bool isGame(const RomFormat &format, const FILINFO &info) {
     // macOS adds a hidden file that starts with a dot for each file
     if(info.fattrib & (AM_DIR | AM_HID) || info.fname[0] == '.')
         return false;
-    if(format.fileName != NULL)
-        return strcasecmp(info.fname, format.fileName) == 0;
     const char *dot = strrchr(info.fname, '.');
     for (const char *const *extension = format.extensions; dot != NULL && *extension != NULL; extension++)
         if(strcasecmp(dot, *extension) == 0)
@@ -202,13 +200,11 @@ RomCopy::Status RomCopy::open(const RomEntry &entry) {
     return COPYING;
 }
 
-RomCopy::Status RomCopy::openFile(const RomFormat &format, const RomEntry &entry, FIL &file, uint32_t *id) {
+RomCopy::Status RomCopy::openFile(const RomFormat &format, const RomEntry &entry, FIL &file) {
     FILINFO info;
     char path[GAME_PATH_SIZE];
     if(!openGame(format, entry, file, info, path))
         return READ_ERROR;
-    if(id != NULL)
-        *id = crc32((const uint8_t*)path, strlen(path));
     uint32_t size = 0;
     Status status = format.check(file, size);
     if(status == COPYING)

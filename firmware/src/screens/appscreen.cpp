@@ -1,5 +1,6 @@
 #include "screens/appscreen.h"
 
+#include <stdio.h>
 #include <string.h>
 #include <algorithm>
 #include <string_view>
@@ -7,16 +8,20 @@
 #include "drivers/checksum.h"
 #include "drivers/keyboard.h"
 #include "drivers/program.h"
+#include "engine/romstore.h"
 #include "engine/sound.h"
 #include "engine/theme.h"
 
 #define LINE_HEIGHT 21
 #define MAX_LINES 8
 
-AppScreen::AppScreen(ScreenEnum id, const char *title, ReturnCallback rcb, HighScoreCallback hscb, uint8_t option, const uint8_t *program, uint32_t size, uint32_t fileId)
-    : CardGame(id, rcb, hscb, option), title(title), header((const AppHeader*)program), fileId(fileId) {
+AppScreen::AppScreen(ReturnCallback rcb, HighScoreCallback hscb, uint32_t highscore, uint8_t option)
+    : Screen(APPSCREEN, rcb, hscb, option), header((const AppHeader*)RomCopy::getRom()) {
     // A damaged program could do anything, also to the saves
-    this->isIntact = fastCrc32(program + APP_HEADER_SIZE, size - APP_HEADER_SIZE) == this->header->checksum;
+    const uint32_t size = RomCopy::getRomSize();
+    this->isIntact = this->header->magic == APP_MAGIC && this->header->version == APP_VERSION && size == this->header->size &&
+        size >= APP_HEADER_SIZE && fastCrc32(RomCopy::getRom() + APP_HEADER_SIZE, size - APP_HEADER_SIZE) == this->header->checksum;
+    snprintf(this->title, sizeof(this->title), "%.*s", this->isIntact ? (int)strnlen(this->header->name, sizeof(this->header->name)) : 0, this->header->name);
 }
 
 void AppScreen::draw(Display *display) {
@@ -45,5 +50,5 @@ void AppScreen::keyPressed(uint8_t key) {
     if(key == KEY_B || key == KEY_SELECT)
         this->returnCallBack(this->screenId, this->option);
     else if((key == KEY_A || key == KEY_START) && this->isIntact)
-        startProgram(getGain(), this->fileId);
+        startProgram(getGain(), 0);
 }

@@ -13,7 +13,7 @@ private:
 
     // A title, followed by lines of text
     // Lines of up to 304 pixels keep the larger font. THIRD_PARTY.md has the licenses.
-    static constexpr int SECTIONS = 10, LINES = 5;
+    static constexpr int SECTIONS = 9, LINES = 5;
     static constexpr const char *aboutText[SECTIONS][LINES] = {
         {"GameTiger", "Open source handheld game console"},
         {"Design and code", "Harishankar Narayanan"},
@@ -22,7 +22,6 @@ private:
         {"Game Boy", "Walnut-CGB by Mr. Paul"},
         {"Software", "Raspberry Pi Pico SDK, TinyUSB", "MicroPython by Damien P. George", "FatFs by ChaN"},
         {"Art and fonts", "Ninja Frog: Pixel Frog", "Nunito, Press Start 2P"},
-        {"Doom", "rp2040-doom by Graham Sanderson", "Doom by id Software"},
         {"Open source", "MIT License", "github.com/codetiger/GameTiger"},
         {"Thank You", "Remember that you are not alone", "There are others going through the same thing", "By Adam Levine"},
     };

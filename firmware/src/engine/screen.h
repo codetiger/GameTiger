@@ -6,7 +6,8 @@
 #include "drivers/display.h"
 
 // The numbers index the high scores saved in flash, so never change them. 2 and 4 to 8
-// belonged to games of older firmware, whose scores can still be there.
+// belonged to games of older firmware, whose scores can still be there. Doom and the PC
+// emulator are now programs on the card, which all use APPSCREEN.
 enum ScreenEnum {
     SPLASHSCREEN = 0,
     MENUSCREEN = 1,
@@ -24,6 +25,7 @@ enum ScreenEnum {
     NINJAFROGSCREEN,
     VIDEOSCREEN,
     X86SCREEN,
+    APPSCREEN,
 };
 
 using ReturnCallback = void (*)(int8_t menu, uint8_t option);

@@ -2,6 +2,7 @@
 
 #include "python/scripts.h"
 #include "screens/aboutscreen.h"
+#include "screens/appscreen.h"
 #include "screens/cardgame.h"
 #include "screens/pythonscreen.h"
 #include "screens/romlistscreen.h"
@@ -24,11 +25,11 @@ static Screen *createScript(ReturnCallback rcb, HighScoreCallback hscb, uint32_t
 
 const ScreenInfo screenRegistry[] = {
     {PYTHONSCREEN, "Python", "Play or create", 9, createCardList<pythonGames>, 0, {}, false, 0x4c66d8},
-    {DOOMSCREEN, "Doom", "From SD card", 10, createCardList<doomGames>, 0, {}, false, 0xc83a1c},
-    {X86SCREEN, "PC Emulator", "Disks from SD card", 13, createCardList<x86Disks>, 0, {}, false, 0x416ba6},
     {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createCardList<gameBoyGames>, 0, {}, false, 0x5a9c34},
-    {NESSCREEN, "NES", "From SD card", 11, createCardList<nesGames>, 0, {}, false, 0xc0304c},
-    {VIDEOSCREEN, "Videos", "From SD card", 12, createCardList<videoFiles>, 0, {}, false, 0x8a4cd0},
+    {NESSCREEN, "NES", "From SD card", 10, createCardList<nesGames>, 0, {}, false, 0xc0304c},
+    {VIDEOSCREEN, "Videos", "From SD card", 11, createCardList<videoFiles>, 0, {}, false, 0x8a4cd0},
+    // The programs on the card take this place, each with its own name and icon
+    {APPSCREEN, "Programs", "From SD card", 0, create<AppScreen>, 0, {}},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, create<SettingsScreen>, 0, {}, false, 0xc8801c},
     {ABOUTSCREEN, "About", "Who made this", 8, create<AboutScreen>, 0, {}, false, 0x2c6cd8},
     // Built-in games. The levels of scripts are the ones in their first lines.
@@ -41,7 +42,8 @@ const ScreenInfo screenRegistry[] = {
 };
 
 const uint8_t screenCount = sizeof(screenRegistry) / sizeof(screenRegistry[0]);
-const uint8_t homeScreenCount = 8;
+const uint8_t homeScreenCount = 7;
+static_assert(7 <= MAX_HOME_SCREENS);
 
 int8_t findScreen(uint8_t screenId) {
     for (uint8_t i = 0; i < screenCount; i++)

@@ -26,7 +26,8 @@ from console import FIRMWARE, ROOT_DIR, Console
 PICTURES = Path(__file__).resolve().parent / "pictures"
 FRAME_RATE = 59.7
 NES_PITCH = 440.4 * 59.73 / 60.1 # The console is a bit slower than a NES
-HOME = ["python", "doom", "pc", "gameboy", "nes", "videos", "settings", "about"]
+HOME = ["python", "gameboy", "nes", "videos", "settings", "about"]
+APPS = HOME.index("settings") # Where the programs on the card are, sorted by name
 
 class Failure(Exception):
     pass
@@ -94,9 +95,10 @@ class Run:
             time.sleep(.1)
         raise Failure("The display does not come to rest")
 
-    def goTo(self, entry):
-        self.expect("home-python", 15)
-        for name in HOME[1:HOME.index(entry) + 1]:
+    def goTo(self, entry, apps=()):
+        self.expect("home-python-apps" if apps else "home-python", 15, updateAfter=3) # One more dot with a program
+        home = HOME[:APPS] + sorted(apps) + HOME[APPS:]
+        for name in home[1:home.index(entry) + 1]:
             self.console.press("R")
         self.expect(f"home-{entry}")
 
@@ -203,7 +205,7 @@ def testPython(args):
         run.checkFrameRate()
         time.sleep(1.5) # The console saves once per second
         run.console.restart()
-        run.expect("home-python-played", 15) # Now with a hint for the last game
+        run.expect("home-python-played", 15, updateAfter=3) # Now with a hint for the last game. The splash screen also rests.
         run.console.press("A")
         run.expect("python-list")
         run.console.press("A")
@@ -242,8 +244,8 @@ def testNes(args):
 def testDoom(args):
     """Its pictures are not ours, so this only checks that it runs, and comes back"""
     with Run("doom", args, [(args.doom, "apps/doom.tiger")]) as run:
-        run.goTo("doom")
-        run.console.press("A")
+        run.goTo("doom", ["doom"]) # With its own name and icon
+        run.console.press("A") # Copies it
         run.expect("doom-keys")
         for _ in range(2): # The second time without copying it
             run.console.press("A")
@@ -263,13 +265,13 @@ def testDoom(args):
 def testPc(args):
     files = [(args.pc, "apps/x86.tiger"), (makeDisk(), "x86/disks/Test.img")]
     with Run("pc", args, files, 1 << 30) as run:
-        run.goTo("pc")
-        run.console.press("A")
-        run.expect("pc-list")
+        run.goTo("pc", ["pc"])
         run.console.press("A")
         run.expect("pc-keys")
+        run.console.press("A") # The emulator lists the disks itself
+        run.expect("pc-list", 15)
         run.console.press("A")
-        run.expect("pc-disk", 45, updateAfter=20)
+        run.expect("pc-disk", 60, updateAfter=35)
 
 TESTS = {"menu": testMenu, "python": testPython, "gameboy": testGameBoy, "nes": testNes, "doom": testDoom, "pc": testPc}
 

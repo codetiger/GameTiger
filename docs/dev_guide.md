@@ -81,20 +81,19 @@ python3 sheet.py out/sheet.png out/*.ppm   # Pictures side by side
 
 The script is a list of `seconds:action`. `+A` and `-A` press and release a key: U, D, L and R for the directions, A, B, S for Start and E for Select. Other words save a picture with this name. The last number is the time limit in seconds. For the firmware, `TIME=_ZN12PythonScreen4drawEP7Display` measures how long this function takes, and `NOTE=0x47545245` starts as if a separate program had just ended. The emulated chip cannot calculate checksums with its DMA, so the firmware shows separate programs as damaged there.
 
-`program.ts` also takes `CARD=file`, and `DISK=0x...` with the CRC-32 of the path of a file that the program should open. `CARD_OUT=file` stores the card with its changes.
+`program.ts` also takes `CARD=file`, an image of a card, and `CARD_OUT=file` stores the card with its changes.
 
 `CARD=file` gives the firmware an image of a microSD card. Without it there is none, and the speeds are estimates. One second of Doom takes about 12 seconds.
 
 ### Running the firmware in QEMU
 
-`tools/qemu` runs the firmware at its real speed, with the display, sound, keys, microSD card, Doom and the PC emulator. It needs a [version of QEMU with the console](https://github.com/codetiger/gametiger-qemu/tree/gametiger), in the folder `gametiger-qemu` next to this repository. To build it, with Ninja, pkg-config, GLib and Pixman installed (`brew install ninja pkgconf glib pixman`):
+`tools/qemu` runs the firmware at its real speed, with the display, sound, keys, microSD card, Doom and the PC emulator. It needs the [emulator of the console](https://github.com/GameTiger-console/emulator), which is QEMU with patches, in the folder `emulator` next to this repository. To build it, with Ninja, pkg-config, GLib and Pixman installed (`brew install ninja pkgconf glib pixman`):
 
 ```bash
 cd ..
-git clone --depth 1 -b gametiger https://github.com/codetiger/gametiger-qemu
-mkdir gametiger-qemu/build && cd gametiger-qemu/build
-../configure --target-list=arm-softmmu --disable-docs
-ninja qemu-system-arm
+git clone https://github.com/GameTiger-console/emulator
+cd emulator
+scripts/setup.sh && scripts/build.sh
 ```
 
 The scripts need the packages in `tools/requirements.txt`.
@@ -157,10 +156,12 @@ python tools/pictures.py python/ninja_frog.pictures
 `tools/models.py` builds them from cubes and writes OBJ files to `assets/models`. `tools/render_models.py` renders those with Blender, all with the same camera, tones and black outline. The menu needs each icon in 48x48 and in 96x96 (`-large`):
 
 ```bash
-python tools/models.py doom
-blender -b -P tools/render_models.py -- --output assets/sprites/menu doom
+python tools/models.py python
+blender -b -P tools/render_models.py -- --output assets/sprites/menu python
 python tools/sprite.py
 ```
+
+The models of Doom and the PC emulator are here as well, but their icons belong to their repositories, in `assets/icon.png` and `assets/icon-large.png`. Render them to another folder and copy them there.
 
 An OBJ file can also be changed in Blender, but `models.py` overwrites it when it runs for that model.
 
@@ -235,15 +236,17 @@ The converter keeps to `--rate`, 800 KB per second by default. It also follows h
 
 ### Separate programs
 
-A program that needs the whole console runs without the firmware. [Doom](https://github.com/GameTiger-console/doom) is the first one. Copy `doom.tiger` to the folder `apps` on the card, and choose *Doom* in the menu. It starts without a list, as the `fileName` of its `RomFormat` in `firmware/src/screens/doomgames.cpp` says which file it is. Another program needs an entry there and in `registry.cpp`.
+A program that needs the whole console runs without the firmware, such as [Doom](https://github.com/GameTiger-console/doom) and the [PC emulator](https://github.com/GameTiger-console/x86). The firmware knows none of them: each `.tiger` file in the folder `apps`, or at the top of the card, appears on the home screen with its own name, text, color and icon, after *Videos* and sorted by name. A file that cannot start appears with its file name and a question mark, and A tells why.
 
-- The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `sdk/src/engine/applink.h`, with a checksum and the text for the page that shows the keys. The vector table follows.
+- The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `sdk/src/engine/applink.h`, with a checksum, its name and the text for the page that shows the keys. The vector table follows. The entry for the home screen, an `AppInfo` with both icons, comes after the part that is copied, so that it does not take space in the slot.
+- `firmware/src/screens/menuapps.cpp` reads the files when the home screen opens. It keeps the small icons of up to 16 programs in memory, and reads the large one of the selected program from the card.
+- Choosing it copies the program to the slot, unless it is still there, and `AppScreen` shows its keys. `APPSCREEN` in `registry.cpp` is the place of all programs on the home screen, and `Settings::lastTitle` says which one was played last.
 - To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
-- A program can open files from the card. The [PC emulator](https://github.com/GameTiger-console/x86) has its own entry in the menu, which lists the images of disks in `x86/disks`. Another register then has the CRC-32 of the path of the chosen one. In `CardGameKind`, `program` says where the program itself is.
-- To end, the program restarts the chip in the same way, and the menu opens. Switching the console off and on always leads to the menu.
+- A program finds its files on the card itself. The PC emulator lists the images of disks in `x86/disks`. It starts itself again with the same note to come back to its list.
+- To end, the program restarts the chip with another note, and the home screen opens with the program selected. Switching the console off and on always leads to the menu.
 - The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
 
-`sdk/tools/pack.py` makes such a file from the binary of a program, and `sdk/linker/pico_flash_region.ld` links a program to the slot.
+`sdk/tools/pack.py` makes such a file from the binary of a program and its `app.json`, with the name, text, color, keys and icons, and `sdk/linker/pico_flash_region.ld` links a program to the slot. The SDK's README describes `app.json`.
 
 Both programs have a repository of their own, which is a submodule here: [Doom](https://github.com/GameTiger-console/doom), under the GPL-2.0, in `apps/doom`, and the [PC emulator](https://github.com/GameTiger-console/x86) in `apps/x86`. They do not need the firmware: each has the GameTiger SDK as a submodule of its own, at the version it was tested with. To build them, with the same `PICO_SDK_PATH` as the firmware:
 

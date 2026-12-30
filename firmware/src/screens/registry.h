@@ -31,6 +31,7 @@ struct ScreenInfo {
 // are in the list of Python games.
 extern const ScreenInfo screenRegistry[];
 extern const uint8_t screenCount, homeScreenCount;
+#define MAX_HOME_SCREENS 8 // At least homeScreenCount
 
 // Returns the position of a screen in the registry, or -1 if it is not there
 int8_t findScreen(uint8_t screenId);

@@ -74,7 +74,8 @@ The user opens *Settings → USB storage* on the console, or puts the card into 
 |---|---|
 | `python` | `.py` scripts, and `.game` files packed by `tools/pictures.py` |
 | `roms` | `.gb`, `.gbc`, `.nes` |
-| `apps` | `doom.tiger` and `x86.tiger`, which the firmware finds by these names |
+| `apps` | `.tiger` programs such as `doom.tiger` and `x86.tiger`. Each appears on the home screen with its own name and icon. |
+| `x86/disks` | `.img` and `.iso` images for the PC emulator, which lists them itself |
 | `videos` | `.gtv` videos, converted by `tools/video.py` |
 | `saves` | Written by the console. Do not change. |
 
@@ -97,13 +98,13 @@ Do not edit these by hand:
 
 ## Architecture
 
-`main.cpp` runs one `Screen` at a time, at the 59.7 frames per second of the Game Boy: `update`, keys, `draw`, send the changed lines. `screens/registry.cpp` lists all screens. The first `homeScreenCount` entries are the home screen, and the rest are built-in Python games that appear in the list below *Python*.
+`main.cpp` runs one `Screen` at a time, at the 59.7 frames per second of the Game Boy: `update`, keys, `draw`, send the changed lines. `screens/registry.cpp` lists all screens. The first `homeScreenCount` entries are the home screen, and the rest are built-in Python games that appear in the list below *Python*. On the home screen (`screens/menuscreen.cpp`), the entry of `APPSCREEN` is replaced by the `.tiger` programs on the card, each with the name and icons from its file (`screens/menuapps.cpp`).
 
-**Games from the card** share one path. A `CardGameKind` (`screens/cardgame.h`, one each in `pythongames.cpp`, `gameboygames.cpp`, `nesgames.cpp`, `doomgames.cpp`) describes a kind of file. `RomListScreen` lists the files, `RomCopy` (`engine/romstore.cpp`) copies the chosen one to a single slot in the flash, and the kind creates the `CardGame` that runs from there. Built-in Python games skip the copy, as their scripts are part of the firmware (`python/scripts.S`). Videos skip it as well: their kind has `createFromFile`, and `VideoScreen` reads the file while it plays.
+**Games from the card** share one path. A `CardGameKind` (`screens/cardgame.h`, one each in `pythongames.cpp`, `gameboygames.cpp`, `nesgames.cpp`, `videofiles.cpp`) describes a kind of file. `RomListScreen` lists the files, `RomCopy` (`engine/romstore.cpp`) copies the chosen one to a single slot in the flash, and the kind creates the `CardGame` that runs from there. Built-in Python games skip the copy, as their scripts are part of the firmware (`python/scripts.S`). Videos skip it as well: their kind has `createFromFile`, and `VideoScreen` reads the file while it plays.
 
 **Python games** run in `PythonScreen`, which passes the events of `Game` (pause, end screen, high scores) on to the script. The module `gametiger` is in `firmware/src/python/modgametiger.c`. Python has its own stack, as the usual one has only a few KB.
 
-**Separate programs** such as Doom replace the firmware while they run. Both sides start each other by restarting the chip with a note in a watchdog register: `sdk/src/engine/applink.h`, `drivers/program.cpp`.
+**Separate programs** such as Doom replace the firmware while they run. The firmware does not know them: the home screen copies the chosen `.tiger` file to the slot, and `AppScreen` shows its keys. Both sides start each other by restarting the chip with a note in a watchdog register: `sdk/src/engine/applink.h`, `drivers/program.cpp`.
 
 ### Flash
 
@@ -130,7 +131,7 @@ Do not edit these by hand:
 
 ## The console in QEMU
 
-`python tools/qemu/test.py` uses the real firmware in `build` like a player, and compares its screens with `tools/qemu/pictures`, in less than a minute. Run it after changes of screens, storage, drivers or separate programs. The pictures are only on this computer, ignored by git. `--update` stores new ones: look at them. `console.py` shows a window or runs a script, and `card.py` makes images of cards. It needs `gametiger-qemu` next to this repository, see `docs/dev_guide.md`. Timing there is not that of the chip.
+`python tools/qemu/test.py` uses the real firmware in `build` like a player, and compares its screens with `tools/qemu/pictures`, in less than a minute. Run it after changes of screens, storage, drivers or separate programs. The pictures are only on this computer, ignored by git. `--update` stores new ones: look at them. `console.py` shows a window or runs a script, and `card.py` makes images of cards. It needs `emulator` (the repository `GameTiger-console/emulator`, built) next to this repository, see `docs/dev_guide.md`. Timing there is not that of the chip.
 
 ## Conventions
 

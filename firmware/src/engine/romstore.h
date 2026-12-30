@@ -38,9 +38,8 @@ public:
     ~RomCopy() { this->close(); }
     // Returns READY if the flash already has this game, or COPYING
     Status open(const RomEntry &entry);
-    // Opens a file that is not copied. Returns READY or what is wrong with it. The id
-    // is the CRC-32 of its path.
-    static Status openFile(const RomFormat &format, const RomEntry &entry, FIL &file, uint32_t *id = NULL);
+    // Opens a file that is not copied. Returns READY or what is wrong with it.
+    static Status openFile(const RomFormat &format, const RomEntry &entry, FIL &file);
     // Copies the next part. Takes up to about 0.2 seconds.
     Status step();
     // Where the save of the game belongs, valid after open
@@ -76,8 +75,6 @@ struct RomFormat {
     // A line at the start of the file can have this text, followed by the names of the
     // levels with commas between them. NULL if these games have no levels.
     const char *levelMark;
-    // Only the file with this name, in any case. NULL for all with the extensions.
-    const char *fileName = NULL;
 };
 
 #endif

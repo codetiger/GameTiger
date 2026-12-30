@@ -58,13 +58,22 @@ bool storeCardSave(const char *, const uint8_t *, uint32_t, const uint8_t *) { r
 bool keepOldCardSave(const char *) { abort(); }
 StorageStatus openStorage() { return STORAGE_NO_CARD; }
 
+// Replace screens/menuapps.cpp and the copy of engine/romstore.cpp, which need a card.
+// romlist_test.cpp has the programs on the home screen.
+const RomFormat appFormat = {};
+MenuApp *findApps(int, int &count) { count = 0; return NULL; }
+bool readLargeIcon(const MenuApp &, uint8_t *) { return false; }
+RomCopy::Status RomCopy::open(const RomEntry &) { abort(); }
+RomCopy::Status RomCopy::step() { abort(); }
+void RomCopy::close() {}
+
 // Replaces screens/registry.cpp, with the real home screen
 static Screen *createNothing(ReturnCallback, HighScoreCallback, uint32_t, uint8_t) { return NULL; }
 const ScreenInfo screenRegistry[] = {
     {PYTHONSCREEN, "Python", "Play or create", 9, createNothing, 0, {}},
-    {DOOMSCREEN, "Doom", "", 10, NULL, 0, {}},
+    {VIDEOSCREEN, "Videos", "", 11, NULL, 0, {}},
     {GAMEBOYSCREEN, "Game Boy", "From SD card", 1, createNothing, 0, {}},
-    {NESSCREEN, "NES", "", 11, NULL, 0, {}},
+    {NESSCREEN, "NES", "", 10, NULL, 0, {}},
     {SETTINGSSCREEN, "Settings", "Sound, USB", 7, createNothing, 0, {}},
     {ABOUTSCREEN, "About", "Who made this", 8, createNothing, 0, {}},
     {GARDENSNAKESCREEN, "Snake", "", 0, createNothing, 0, {}},

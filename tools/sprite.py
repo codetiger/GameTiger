@@ -174,10 +174,8 @@ menuSpriteList = [
     ("menu/settings.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/about.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/python.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/doom.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/nes.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/video.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/pc.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
 ]
 
 # The same models, drawn for the home screen
