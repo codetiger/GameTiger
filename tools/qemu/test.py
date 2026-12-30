@@ -4,8 +4,8 @@ Usage: test.py [name ...] [--out folder]     (default: all tests at the same tim
        test.py --update                      Saves what it shows as the new pictures. Look at them!
                                              Needed once, as they are not in the repository.
 
-It tests the firmware in the folder build, with cards that it makes itself. The tests of Doom and
-the PC emulator only run if these were built. Needs QEMU for the console, see docs/dev_guide.md.
+It tests the firmware in the folder build, with cards that it makes itself. The test of each
+program on the card only runs if it was built, with build.sh in its folder in apps. Needs QEMU for the console, see docs/dev_guide.md.
 With --out, it saves the display of failed tests, and their sounds.
 """
 import argparse
@@ -26,8 +26,16 @@ from console import FIRMWARE, ROOT_DIR, Console
 PICTURES = Path(__file__).resolve().parent / "pictures"
 FRAME_RATE = 59.7
 NES_PITCH = 440.4 * 59.73 / 60.1 # The console is a bit slower than a NES
-HOME = ["python", "gameboy", "nes", "videos", "settings", "about"]
-APPS = HOME.index("settings") # Where the programs on the card are, sorted by name
+HOME = ["settings", "about"] # Behind the programs on the card, which are sorted by name
+# name: (folder in apps, file, .elf file for the frame rate, name on the home screen)
+PROGRAMS = {
+    "python": ("micropython", "python.tiger", "gametiger_python.elf", "Python"),
+    "gameboy": ("gb-emu", "gameboy.tiger", "gametiger_gameboy.elf", "Game Boy"),
+    "nes": ("nes-emu", "nes.tiger", "gametiger_nes.elf", "NES"),
+    "media": ("media", "media.tiger", "gametiger_media.elf", "Media"),
+    "doom": ("doom", "doom.tiger", None, "Doom"),
+    "pc": ("x86", "x86.tiger", None, "PC Emulator"),
+}
 
 class Failure(Exception):
     pass
@@ -35,11 +43,13 @@ class Failure(Exception):
 class Run:
     """One console with its own card and flash"""
 
-    def __init__(self, name, args, files=(), size=64 << 20, hasSound=False):
+    def __init__(self, name, args, programs=(), files=(), size=64 << 20, hasSound=False):
         self.name, self.args = name, args
+        self.home = sorted(programs, key=lambda program: PROGRAMS[program][3].lower()) + HOME
         self.folder = Path(tempfile.mkdtemp(prefix="gametiger"))
         image = self.folder / "card.img"
         card.create(image, size)
+        files = [(getattr(args, program), "apps/" + PROGRAMS[program][1]) for program in programs] + list(files)
         for file, path in files:
             source = file
             if isinstance(file, bytes):
@@ -95,18 +105,19 @@ class Run:
             time.sleep(.1)
         raise Failure("The display does not come to rest")
 
-    def goTo(self, entry, apps=()):
-        self.expect("home-python-apps" if apps else "home-python", 15, updateAfter=3) # One more dot with a program
-        home = HOME[:APPS] + sorted(apps) + HOME[APPS:]
-        for name in home[1:home.index(entry) + 1]:
+    def goTo(self, entry):
+        """From the start to an entry of the home screen, which begins with the first program"""
+        self.expect(f"home-{self.name}", 15, updateAfter=3) # The splash screen also rests
+        for _ in range(self.home.index(entry)):
             self.console.press("R")
-        self.expect(f"home-{entry}")
+        if self.home.index(entry) > 0:
+            self.expect(f"home-{self.name}-{entry}")
 
     def leave(self, seconds=2.5):
         self.console.press("E", seconds)
 
-    def checkFrameRate(self):
-        rate = self.console.getFrameRate()
+    def checkFrameRate(self, program=None):
+        rate = self.console.getFrameRate(elf=getattr(self.args, program).parent / PROGRAMS[program][2] if program else None)
         if abs(rate - FRAME_RATE) > 1.5:
             raise Failure(f"{rate:.1f} instead of {FRAME_RATE} frames per second")
 
@@ -164,7 +175,7 @@ def makeDisk():
     return (code + text).ljust(510, b"\0") + b"\x55\xaa" + bytes((4 << 20) - 512) # Small ones are floppy disks
 
 def readGameBoyTest():
-    source = (ROOT_DIR / "firmware" / "tests" / "gbgames" / "colortest.h").read_text()
+    source = (ROOT_DIR / "apps" / "gb-emu" / "tests" / "gbgames" / "colortest.h").read_text() # From the tests of the emulator
     return bytes(int(value, 16) for value in re.findall(r"0x([0-9a-f]{2})\b", source.split("{", 1)[1]))
 
 def getPitch(path, seconds):
@@ -179,22 +190,22 @@ def getPitch(path, seconds):
     return np.argmax(spectrum[20 * seconds:]) / seconds + 20
 
 def testMenu(args):
-    with Run("menu", args) as run:
-        for i, name in enumerate(HOME):
+    with Run("menu", args, [name for name in ("python", "gameboy", "nes", "media") if getattr(args, name).exists()]) as run:
+        for i, name in enumerate(run.home):
             if i > 0:
                 run.console.press("R")
-            run.expect(f"home-{name}", 15)
+            run.expect(f"home-menu-{name}", 15, updateAfter=3 if i == 0 else 0) # The splash screen also rests
         run.console.press("R")
-        run.expect("home-python")
+        run.expect(f"home-menu-{run.home[0]}")
         run.checkFrameRate()
         run.checkMovement("R")
 
 def testPython(args):
     script = Path(__file__).resolve().parent / "check.py"
-    with Run("python", args, [(script, "python/1 Check.py")]) as run:
+    with Run("python", args, ["python"], [(script, "python/1 Check.py")]) as run:
         run.goTo("python")
-        run.console.press("A")
-        run.expect("python-list")
+        run.console.press("A") # Starts at once, as it has no keys to show
+        run.expect("python-list", 15)
         run.console.press("A")
         run.expect("python-game")
         for name, key in (("up", "U"), ("a", "A")):
@@ -202,49 +213,65 @@ def testPython(args):
             run.expect(f"python-{name}")
             run.console.setKey(key, False)
         run.expect("python-game")
-        run.checkFrameRate()
+        run.checkFrameRate("python")
         time.sleep(1.5) # The console saves once per second
         run.console.restart()
         run.expect("home-python-played", 15, updateAfter=3) # Now with a hint for the last game. The splash screen also rests.
         run.console.press("A")
-        run.expect("python-list")
+        run.expect("python-list", 15)
         run.console.press("A")
         run.expect("python-second") # The card has kept the progress
+        run.console.restart()
+        run.expect("home-python-played", 15, updateAfter=3)
+        run.console.press("S") # Goes on with the last game, without the list
+        run.expect("python-third", 15)
 
 def testGameBoy(args):
-    with Run("gameboy", args, [(readGameBoyTest(), "roms/colors.gbc")]) as run:
+    with Run("gameboy", args, ["gameboy"], [(readGameBoyTest(), "roms/colors.gbc")]) as run:
         run.goTo("gameboy")
         run.console.press("A")
-        run.expect("gameboy-list")
+        run.expect("gameboy-list", 15)
         run.console.press("A")
         run.expect("gameboy-colors")
-        run.checkFrameRate()
+        run.checkFrameRate("gameboy")
         run.leave()
         run.expect("gameboy-list")
+        run.console.press("B") # Back to the firmware
+        run.expect("home-gameboy-played", 15)
 
 def testNes(args):
     sound = None
-    with Run("nes", args, [(makeNesGame(), "roms/tone.nes")], hasSound=True) as run:
+    with Run("nes", args, ["nes"], [(makeNesGame(), "roms/tone.nes")], hasSound=True) as run:
         run.goTo("nes")
         run.console.press("A")
-        run.expect("nes-list")
+        run.expect("nes-list", 15)
         run.console.press("A")
         run.expect("nes-picture")
-        run.checkFrameRate()
+        run.checkFrameRate("nes")
         sound = run.sound
         time.sleep(1)
         run.console.send("stop") # Writes no more sound
         pitch = getPitch(sound, 2)
         run.console.send("cont")
-        if abs(pitch - NES_PITCH) > 6: # The firmware changes it a little, see nesscreen.cpp
+        if abs(pitch - NES_PITCH) > 6: # The program changes it a little, see nesscreen.cpp
             raise Failure(f"Plays a tone of {pitch:.0f} instead of {NES_PITCH:.0f} Hz")
         run.leave()
         run.expect("nes-list")
+        run.console.press("B") # Back to the firmware
+        run.expect("home-nes-played", 15)
+
+def testMedia(args):
+    with Run("media", args, ["media"]) as run:
+        run.goTo("media")
+        run.console.press("A")
+        run.expect("media-empty", 15) # No videos on the card
+        run.console.press("B") # Back to the firmware
+        run.expect("home-media-played", 15)
 
 def testDoom(args):
     """Its pictures are not ours, so this only checks that it runs, and comes back"""
-    with Run("doom", args, [(args.doom, "apps/doom.tiger")]) as run:
-        run.goTo("doom", ["doom"]) # With its own name and icon
+    with Run("doom", args, ["doom"]) as run:
+        run.goTo("doom") # With its own name and icon
         run.console.press("A") # Copies it
         run.expect("doom-keys")
         for _ in range(2): # The second time without copying it
@@ -263,9 +290,8 @@ def testDoom(args):
             run.expect("doom-keys")
 
 def testPc(args):
-    files = [(args.pc, "apps/x86.tiger"), (makeDisk(), "x86/disks/Test.img")]
-    with Run("pc", args, files, 1 << 30) as run:
-        run.goTo("pc", ["pc"])
+    with Run("pc", args, ["pc"], [(makeDisk(), "x86/disks/Test.img")], 1 << 30) as run:
+        run.goTo("pc")
         run.console.press("A")
         run.expect("pc-keys")
         run.console.press("A") # The emulator lists the disks itself
@@ -273,14 +299,14 @@ def testPc(args):
         run.console.press("A")
         run.expect("pc-disk", 60, updateAfter=35)
 
-TESTS = {"menu": testMenu, "python": testPython, "gameboy": testGameBoy, "nes": testNes, "doom": testDoom, "pc": testPc}
+TESTS = {"menu": testMenu, "python": testPython, "gameboy": testGameBoy, "nes": testNes, "media": testMedia, "doom": testDoom, "pc": testPc}
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("names", nargs="*", metavar="name", help=", ".join(TESTS))
     parser.add_argument("--firmware", type=Path, default=FIRMWARE)
-    parser.add_argument("--doom", type=Path, default=ROOT_DIR / "apps" / "doom" / "build" / "doom.tiger")
-    parser.add_argument("--pc", type=Path, default=ROOT_DIR / "apps" / "x86" / "build" / "x86.tiger")
+    for name, (folder, file, _, _) in PROGRAMS.items():
+        parser.add_argument(f"--{name}", type=Path, default=ROOT_DIR / "apps" / folder / "build" / file, help=f"{file}, from apps/{folder}/build.sh")
     parser.add_argument("--qemu")
     parser.add_argument("--out", type=Path)
     parser.add_argument("--update", action="store_true")
@@ -289,7 +315,7 @@ def main():
         if name not in TESTS:
             parser.error(f"There is no test {name}")
     names = args.names or list(TESTS)
-    for name, program in (("doom", args.doom), ("pc", args.pc)):
+    for name, program in ((name, getattr(args, name)) for name in PROGRAMS):
         if name in names and not program.exists():
             if args.names:
                 parser.error(f"There is no {program}")

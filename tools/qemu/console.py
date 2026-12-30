@@ -162,9 +162,10 @@ class Console:
                 return False, current
             time.sleep(.05)
 
-    def getFrameRate(self, seconds=3):
-        """Of the firmware, so not in Doom or the PC emulator. Needs its .elf file."""
-        elf = self.firmware.with_suffix(".elf")
+    def getFrameRate(self, seconds=3, elf=None):
+        """Of the firmware, or of a program made with its engine, such as the Game Boy
+        emulator, from its .elf file. Not of Doom or the PC emulator."""
+        elf = elf or self.firmware.with_suffix(".elf")
         symbols = subprocess.run(["arm-none-eabi-nm", elf], capture_output=True, text=True, check=True).stdout
         address = next(int(line.split()[0], 16) for line in symbols.splitlines() if line.endswith(" " + FRAME_COUNTER))
         def read():

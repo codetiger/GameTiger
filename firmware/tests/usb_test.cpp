@@ -15,13 +15,13 @@
 #define private public
 #define protected public
 #include "../src/drivers/usbstorage.cpp"
-#include "../src/engine/assets.cpp"
-#include "../src/engine/font.cpp"
-#include "../src/engine/framebuffer.cpp"
-#include "../src/engine/image.cpp"
-#include "../src/engine/sound.cpp"
-#include "../src/engine/text.cpp"
-#include "../src/engine/theme.cpp"
+#include "engine/assets.cpp"
+#include "engine/font.cpp"
+#include "engine/framebuffer.cpp"
+#include "engine/image.cpp"
+#include "engine/sound.cpp"
+#include "engine/text.cpp"
+#include "engine/theme.cpp"
 #include "../src/screens/settingsscreen.cpp"
 #include "../src/screens/usbscreen.cpp"
 #undef private

@@ -16,12 +16,12 @@
 </p>
 
 ## Features
-* Six built-in games, which need no microSD card
-* Your own [games in Python](docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
-* Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use
-* [Doom](https://github.com/GameTiger-console/doom), as a separate program from the card
+* Programs from the microSD card, each with its own icon on the home screen. Drop a `.tiger` file on the card, and it appears.
+* [Python](https://github.com/GameTiger-console/micropython) with six games, and your own [games in Python](https://github.com/GameTiger-console/micropython/blob/main/docs/python_api.md), with sound, music, effects, physics, pictures and saved progress
+* Game Boy, Game Boy Color and NES games from the microSD card, with saves that other emulators can use: the [Game Boy](https://github.com/GameTiger-console/gb-emu) and [NES](https://github.com/GameTiger-console/nes-emu) emulators
+* [Doom](https://github.com/GameTiger-console/doom)
 * A [PC emulator](https://github.com/GameTiger-console/x86) with an i686 processor and 512 MB of memory, for systems such as MS-DOS, Windows 95 and Alpine Linux, with a keyboard and a mouse on the screen
-* Videos in color and full screen with sound, straight from the card
+* Videos in color and full screen with sound, straight from the card, with [Media](https://github.com/GameTiger-console/media)
 * The card appears as a drive on your computer over USB
 * A simulator to write and try Python games without the console
 
@@ -30,7 +30,7 @@
 </p>
 
 ## Games
-All of them are written in Python, and you can change them.
+They come with [Python](https://github.com/GameTiger-console/micropython), and are written in it, so you can change them.
 
 |   |   |
 |---|---|
@@ -42,7 +42,7 @@ All of them are written in Python, and you can change them.
 | ![Ninja Frog](/docs/images/ninja-frog.gif) | ![Tic Tac Toe](/docs/images/tic-tac-toe.gif) |
 
 ## Doom and videos
-[Doom](https://github.com/GameTiger-console/doom) runs as a program of its own, here with its built-in demo. The [video player](#videos) shows any video after a conversion.
+[Doom](https://github.com/GameTiger-console/doom) runs here with its built-in demo. [Media](#videos) shows any video after a conversion.
 
 | Doom | Bad Apple!! | Big Buck Bunny |
 |---|---|---|
@@ -82,11 +82,22 @@ The card has to be formatted as FAT32 or FAT16. Cards over 32 GB usually come as
 |---|---|
 | `python` | Python games: `.py`, or `.game` with pictures |
 | `roms` | Game Boy and NES games: `.gb`, `.gbc`, `.nes` |
-| `apps` | Separate programs, which appear on the home screen with their own icons: `doom.tiger` for [Doom](https://github.com/GameTiger-console/doom) and `x86.tiger` for the [PC emulator](https://github.com/GameTiger-console/x86), from the latest releases of [Doom](https://github.com/GameTiger-console/doom/releases/latest) and [the PC emulator](https://github.com/GameTiger-console/x86/releases/latest) |
+| `apps` | Programs, which appear on the home screen with their own icons. Take the `.tiger` files that you want from the latest releases below. |
 | `videos` | Videos: `.gtv`, see [below](#videos) |
 | `x86/disks` | Disks and CDs of PCs: `.img` and `.iso`, such as MS-DOS, Windows 95 or Alpine Linux, for the [PC emulator](https://github.com/GameTiger-console/x86) |
 
-The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
+The programs:
+
+| File | Program | Release |
+|---|---|---|
+| `python.tiger` | Python, with six games | [micropython](https://github.com/GameTiger-console/micropython/releases/latest) |
+| `gameboy.tiger` | Game Boy and Game Boy Color games from `roms` | [gb-emu](https://github.com/GameTiger-console/gb-emu/releases/latest) |
+| `nes.tiger` | NES games from `roms` | [nes-emu](https://github.com/GameTiger-console/nes-emu/releases/latest) |
+| `media.tiger` | Media: videos from `videos`, and later photos and audio | [media](https://github.com/GameTiger-console/media/releases/latest) |
+| `doom.tiger` | Doom, with the shareware episode | [doom](https://github.com/GameTiger-console/doom/releases/latest) |
+| `x86.tiger` | PC emulator, with disks from `x86/disks` | [x86](https://github.com/GameTiger-console/x86/releases/latest) |
+
+Without any of them, the home screen has only *Settings* and *About*. The console creates the folder `saves` on its own. To copy files without taking the card out, choose *USB storage* in the settings. No Game Boy or NES games are included.
 
 ### Controls
 
@@ -95,19 +106,19 @@ The console creates the folder `saves` on its own. To copy files without taking 
 | Arrows | Move | Depends on the game | Arrows |
 | A | Open | Depends on the game | A |
 | B | Back | Depends on the game | B |
-| Start | Play the last game, on the home screen | Pause | Start |
+| Start | Play the last game of the last program, on the home screen | Pause | Start |
 | Select | | Leave the game | Select. Hold it to leave the game |
 
 Doom has [its own keys](https://github.com/GameTiger-console/doom#playing).
 
 ### Videos
-The console plays its own video format. `tools/video.py` converts any file that [ffmpeg](https://ffmpeg.org) can read, and also needs `numpy`:
+[Media](https://github.com/GameTiger-console/media) plays its own video format. Its `tools/video.py` converts any file that [ffmpeg](https://ffmpeg.org) can read, and also needs `numpy`:
 
 ```bash
-python tools/video.py movie.mp4      # writes movie.gtv
+python tools/video.py movie.mp4      # in the repository of Media, writes movie.gtv
 ```
 
-Copy the result to the folder `videos` on the card, and choose *Videos* in the menu. Black bars fill the rest of the screen if the shape is different, or use `--fill` to cut off the sides. A minute takes up to 48 MB, and much less for drawings and calm scenes.
+Copy the result to the folder `videos` on the card, and choose *Media* on the home screen. Black bars fill the rest of the screen if the shape is different, or use `--fill` to cut off the sides. A minute takes up to 48 MB, and much less for drawings and calm scenes.
 
 A or Start pauses, Left and Right move by 10 seconds, and B or Select goes back.
 
@@ -116,10 +127,10 @@ A or Start pauses, Left and Right move by 10 seconds, and B or Select goes back.
 * Game Boy games can have up to 4 MB, and most but not all [types of NES cartridges](docs/dev_guide.md#nes-games) work.
 
 ## Write your own game
-A game is a single Python file on the microSD card. Start with [Writing a game in Python](docs/python_api.md), and try it in the simulator:
+A game is a single Python file on the microSD card. Start with [Writing a game in Python](https://github.com/GameTiger-console/micropython/blob/main/docs/python_api.md), and try it in the simulator of the [Python repository](https://github.com/GameTiger-console/micropython):
 
 ```bash
-tools/simulator.sh python/catch.py
+tools/simulator.sh games/catch.py
 ```
 
 ## Hardware
@@ -149,7 +160,7 @@ Video of the current version, V3:
 [![Video of GameTiger V3](https://img.youtube.com/vi/j1MeKHOfR0Q/0.jpg)](https://youtu.be/j1MeKHOfR0Q)
 
 ## For developers
-The firmware is written in C++ with the Pico SDK, and runs the games with MicroPython at 60 frames per second. The [Developer's Guide](docs/dev_guide.md) explains how to build and test it, and how its parts work.
+The firmware is written in C++ with the Pico SDK. It has the home screen and the settings, and starts the programs from the card. The programs share the drivers and the engine of the [GameTiger SDK](https://github.com/GameTiger-console/sdk), and each has its own repository, a submodule in `apps`. The [Developer's Guide](docs/dev_guide.md) explains how to build and test it, and how its parts work.
 
 ### To do
 * Add more games
@@ -165,7 +176,7 @@ The firmware is written in C++ with the Pico SDK, and runs the games with MicroP
 Videos of the earlier versions: [V2](https://youtu.be/e6qAUd7l6A4) and [V1](https://youtu.be/edIZAm9zVC8).
 
 ## License
-The project is open source under the [MIT license](LICENSE). Doom in `apps/doom`, a submodule from [its own repository](https://github.com/GameTiger-console/doom), is under the GPL-2.0 instead. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md).
+The project is open source under the [MIT license](LICENSE). Doom in `apps/doom`, a submodule from [its own repository](https://github.com/GameTiger-console/doom), is under the GPL-2.0 instead. The other programs are MIT, as the firmware. Third-party components keep their own licenses, listed in [THIRD_PARTY.md](THIRD_PARTY.md) and in each program's repository.
 
 ## References
 * [Hardware Design with RP2040](https://datasheets.raspberrypi.com/rp2040/hardware-design-with-rp2040.pdf)

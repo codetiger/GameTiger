@@ -46,6 +46,11 @@ void AppScreen::draw(Display *display) {
     drawKeyHints(display, {{"A", "Start"}, {"B", "Back"}});
 }
 
+void AppScreen::update(uint16_t deltaTimeMS) {
+    if(this->isIntact && (this->option == APP_OPTION_CONTINUE || this->header->keys[0] == 0))
+        startProgram(getGain(), this->option == APP_OPTION_CONTINUE ? APP_CONTINUE : 0);
+}
+
 void AppScreen::keyPressed(uint8_t key) {
     if(key == KEY_B || key == KEY_SELECT)
         this->returnCallBack(this->screenId, this->option);

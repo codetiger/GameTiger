@@ -37,11 +37,6 @@ roms/
 # Local secrets
 wifipass.h
 
-# Saves of the simulator
-python/*.sav
-python/*.dat
-# Packed by tools/pictures.py
-python/*.game
 
 # Tool that runs the firmware on an emulated chip
 tools/emulator/bootrom.ts

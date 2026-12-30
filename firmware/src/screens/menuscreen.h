@@ -2,6 +2,7 @@
 
 #include "engine/romstore.h"
 #include "engine/screen.h"
+#include "screens/appscreen.h"
 #include "screens/menuapps.h"
 #include "screens/registry.h"
 
@@ -23,6 +24,7 @@ private:
     uint8_t *largeIcon = NULL; // Of the app with this number
     int largeApp = -1;
     RomCopy *copy = NULL; // Of the app that is about to start
+    uint8_t appOption = 1; // For its AppScreen
 
     uint8_t selected = 0;
     int position; // Of the row, in 1/256 icons. Moves towards the selected one.
@@ -32,8 +34,8 @@ private:
     void addItems();
     void select(int index);
     int findLastApp() const;
-    bool hasLastGame() const;
-    void startApp(int index);
+    bool hasLastApp() const;
+    void startApp(int index, bool isContinued);
     void handleCopy(RomCopy::Status status);
     int getOffset(int from, int to) const;
     void drawIcon(Display *display, const Item &item, int x, int size, int alpha);

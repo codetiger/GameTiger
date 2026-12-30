@@ -5,7 +5,7 @@
 #include <algorithm>
 
 #include "drivers/keyboard.h"
-#include "engine/assets.h"
+#include "screens/menuassets.h"
 #include "engine/common.h"
 #include "engine/image.h"
 #include "engine/savedata.h"
@@ -74,38 +74,33 @@ void MenuScreen::select(int index) {
     this->largeApp = readLargeIcon(this->apps[app], this->largeIcon) ? app : -1;
 }
 
-// The entry of the program that was played last, or -1
+// The entry of the program that was started last, or -1
 int MenuScreen::findLastApp() const {
     const Settings &settings = getSettings();
-    for (int i = 0; settings.lastGame == APPSCREEN && i < this->itemCount; i++)
-        if(this->items[i].app >= 0 && this->apps[this->items[i].app].id == settings.lastTitle)
+    for (int i = 0; settings.lastApp != 0 && i < this->itemCount; i++)
+        if(this->items[i].app >= 0 && this->apps[this->items[i].app].id == settings.lastApp)
             return i;
     return -1;
 }
 
-// Whether the game that was played last is still part of this firmware, or on the card
-bool MenuScreen::hasLastGame() const {
-    const uint8_t lastGame = getSettings().lastGame;
-    if(lastGame == APPSCREEN) {
-        const int last = this->findLastApp();
-        return last >= 0 && this->apps[this->items[last].app].status == RomCopy::READY;
-    }
-    const int8_t index = findScreen(lastGame);
-    return index >= 0 && screenRegistry[index].create != NULL;
+// Whether the program that was started last is still on the card
+bool MenuScreen::hasLastApp() const {
+    const int last = this->findLastApp();
+    return last >= 0 && this->apps[this->items[last].app].status == RomCopy::READY;
 }
 
-// Copies the program to the flash, unless it is already there, and then opens the screen with its keys
-void MenuScreen::startApp(int index) {
+// Copies the program to the flash, unless it is already there, and then opens the screen
+// with its keys. Or starts it at once to go on with its last game.
+void MenuScreen::startApp(int index, bool isContinued) {
     const MenuApp &app = this->apps[this->items[index].app];
     if(app.status != RomCopy::READY) {
         this->problem = app.status;
         return;
     }
     Settings settings = getSettings();
-    settings.lastGame = APPSCREEN;
-    settings.lastOption = 1;
-    settings.lastTitle = app.id;
+    settings.lastApp = app.id;
     saveSettings(settings);
+    this->appOption = isContinued ? APP_OPTION_CONTINUE : 1;
     this->copy = new RomCopy(appFormat);
     this->handleCopy(this->copy->open(app.file));
 }
@@ -116,7 +111,7 @@ void MenuScreen::handleCopy(RomCopy::Status status) {
     delete this->copy;
     this->copy = NULL;
     if(status == RomCopy::READY)
-        this->returnCallBack(APPSCREEN, 1);
+        this->returnCallBack(APPSCREEN, this->appOption);
     else
         this->problem = status;
 }
@@ -219,7 +214,7 @@ void MenuScreen::draw(Display *display) {
         drawKeyHints(display, {{"A", "OK"}});
     } else if(this->problem != RomCopy::READY)
         this->drawProblem(display);
-    else if(this->hasLastGame())
+    else if(this->hasLastApp())
         drawKeyHints(display, {{"A", "Open"}, {"Start", "Play the last game"}});
     else
         drawKeyHints(display, {{"A", "Open"}});
@@ -269,7 +264,7 @@ void MenuScreen::keyPressed(uint8_t key) {
         const Item &item = this->items[this->selected];
         if(item.app >= 0) {
             playSound(SOUND_SELECT);
-            this->startApp(this->selected);
+            this->startApp(this->selected, false);
             return;
         }
         const ScreenInfo &info = screenRegistry[item.screen];
@@ -277,13 +272,10 @@ void MenuScreen::keyPressed(uint8_t key) {
         playSound(this->showsMissing ? SOUND_CLICK : SOUND_SELECT);
         if(!this->showsMissing)
             this->returnCallBack(info.id, 1);
-    } else if(key == KEY_START && this->hasLastGame()) {
+    } else if(key == KEY_START && this->hasLastApp()) {
         playSound(SOUND_SELECT);
         const int last = this->findLastApp();
-        if(last >= 0) {
-            this->select(last);
-            this->startApp(last);
-        } else
-            this->returnCallBack(getSettings().lastGame, getSettings().lastOption);
+        this->select(last);
+        this->startApp(last, true);
     }
 }

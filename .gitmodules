@@ -10,3 +10,19 @@
 	path = sdk
 	url = https://github.com/GameTiger-console/sdk.git
 	branch = main
+[submodule "apps/micropython"]
+	path = apps/micropython
+	url = https://github.com/GameTiger-console/micropython.git
+	branch = main
+[submodule "apps/gb-emu"]
+	path = apps/gb-emu
+	url = https://github.com/GameTiger-console/gb-emu.git
+	branch = main
+[submodule "apps/nes-emu"]
+	path = apps/nes-emu
+	url = https://github.com/GameTiger-console/nes-emu.git
+	branch = main
+[submodule "apps/media"]
+	path = apps/media
+	url = https://github.com/GameTiger-console/media.git
+	branch = main

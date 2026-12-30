@@ -16,7 +16,7 @@ brew install git cmake
 brew install --cask gcc-arm-embedded
 ```
 
-Clone the main repo, with its submodules. The firmware needs only `sdk`, the [GameTiger SDK](https://github.com/GameTiger-console/sdk) with the board, the driver for the card and the fonts, which it shares with the separate programs. `--recurse-submodules` also brings Doom and the PC emulator, and `git submodule update --init sdk` in a clone brings only the SDK.
+Clone the main repo, with its submodules. The firmware needs only `sdk`, the [GameTiger SDK](https://github.com/GameTiger-console/sdk) with the board, the drivers and the engine, which it shares with the separate programs. `--recurse-submodules` also brings the programs in `apps`, and `git submodule update --init sdk` in a clone brings only the SDK.
 ```bash
 git clone --recurse-submodules https://github.com/codetiger/GameTiger
 ```
@@ -53,7 +53,7 @@ Prebuilt firmware is available on the [releases page](https://github.com/codetig
 
 ## Running the tests
 
-They build the games, the engine and the screens for a computer, play every game, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change.
+They build the home screen, the settings and the USB storage for a computer, and find crashes, hangs and access outside of arrays. They also run on GitHub for each change. The SDK and each program have their own, in `sdk/tests/run.sh` and `apps/<name>/tests/run.sh`, which play every game.
 
 ```bash
 firmware/tests/run.sh
@@ -99,7 +99,7 @@ scripts/setup.sh && scripts/build.sh
 The scripts need the packages in `tools/requirements.txt`.
 
 ```bash
-python tools/qemu/card.py card.img game.gb python/catch.py apps/doom/build/doom.tiger   # Makes a card, or adds files to it
+python tools/qemu/card.py card.img game.gb apps/gb-emu/build/gameboy.tiger             # Makes a card, or adds files to it
 python tools/qemu/console.py --card card.img --flash flash.bin                          # The console in a window
 python tools/qemu/console.py --card card.img --script "4:menu,4.2:A,6:list" --out out   # Pictures, without a window
 python tools/qemu/test.py                                                               # Compares the screens with tools/qemu/pictures
@@ -107,7 +107,7 @@ python tools/qemu/test.py                                                       
 
 In the window, the keys are the arrows, X for A, Z for B, Return for Start and Backspace for Select. The file for `--flash` keeps the settings, scores and saves.
 
-`test.py` takes less than a minute. It opens the menu, a Python script, a Game Boy and a NES game, Doom and a disk of a PC, and checks the pictures, the frame rate, a sound and saved progress. The pictures are not part of the repository: run `test.py --update` once with a firmware that works, and again after a change of the screens. Look at the new ones, as later runs compare with them. With `--out folder`, it saves what the display showed when a test failed.
+`test.py` takes less than a minute. It puts the programs built in `apps/*/build` on its cards, skips those that were not built, and opens the menu, a Python script, a Game Boy and a NES game, Media, Doom and a disk of a PC. It checks the pictures, the frame rate, a sound, saved progress, and going back to the firmware and on with the last game. The pictures are not part of the repository: run `test.py --update` once with a firmware that works, and again after a change of the screens. Look at the new ones, as later runs compare with them. With `--out folder`, it saves what the display showed when a test failed.
 
 QEMU does not copy how long the chip takes: slow code runs faster there than on the console. Use `tools/emulator` to measure time.
 
@@ -115,31 +115,19 @@ QEMU does not copy how long the chip takes: slow code runs faster there than on 
 
 | Folder | Contents |
 |---|---|
-| `firmware/src` | Drivers, engine and screens |
+| `firmware/src` | The home screen, settings, *About*, USB storage and `main.cpp` |
 | `firmware/assets/generated` | Sprite headers, written by the scripts in `tools` |
-| `firmware/third_party` | External code |
-| `firmware/simulator` | Runs Python games in a window on a computer |
 | `firmware/tests` | Tests that run on a computer |
-| `python` | Games in Python, including the ones that are built in |
-| `sdk` | Submodule from the [GameTiger SDK](https://github.com/GameTiger-console/sdk): board definition for the Pico SDK, pins, the format of separate programs, the driver for the card with FatFs, and the fonts |
-| `apps` | Separate programs that the firmware starts, Doom and the PC emulator, as submodules |
-| `tools` | Scripts for sprites, fonts, pictures, videos and recordings, the emulated chip, and the console in QEMU |
+| `sdk` | Submodule from the [GameTiger SDK](https://github.com/GameTiger-console/sdk): board definition for the Pico SDK, drivers, the engine of screens, the format of separate programs and the tools to make them |
+| `apps` | Separate programs that the firmware starts, as submodules: [Python](https://github.com/GameTiger-console/micropython), the [Game Boy](https://github.com/GameTiger-console/gb-emu) and [NES](https://github.com/GameTiger-console/nes-emu) emulators, [Media](https://github.com/GameTiger-console/media), [Doom](https://github.com/GameTiger-console/doom) and the [PC emulator](https://github.com/GameTiger-console/x86) |
+| `tools` | Scripts for sprites, icons and recordings, the emulated chip, and the console in QEMU |
 | `docs` | These guides, and the pictures of the README |
 | `assets` | Source images and [Tiled](https://www.mapeditor.org) maps |
 | `hardware` | PCB and case designs |
 
 ## Adding a game
 
-All games are written in Python, see [Writing a game in Python](python_api.md). A game runs from the microSD card without any change to the firmware. To build one into the console:
-
-1. Add the script to the folder `python`, and to `firmware/src/python/scripts.S` and `scripts.h`, and to `OBJECT_DEPENDS` in `firmware/CMakeLists.txt`. If it has [pictures](python_api.md#pictures), add its `.pic` file there as well.
-2. Add an id at the end of `ScreenEnum` in `firmware/src/engine/screen.h`.
-3. Add an entry with the id, name, icon index and levels at the end of `firmware/src/screens/registry.cpp`. The game then appears in the list below *Python*, in alphabetical order. During development, it can use the icon of another game.
-4. Add the icon as a function in `tools/models.py`, which builds it from cubes. Then write its OBJ file and render it, see [below](#icons-and-logos), and list it at the end of `menuSpriteList` in `tools/sprite.py`. The sheets have space for 16 icons. For more, increase the sizes of `menuSprite` and `largeSprite` in `SHEETS`.
-5. Add its rules and a player to `firmware/tests/python_test.cpp`.
-6. For a GIF in the README, add a computer player to `tools/players` and an entry to `GAMES` in `tools/record.py`, see [below](#recordings-for-the-readme).
-
-Built-in games run from the flash and need no card. Their high score and what they store with `save_data` are kept in the flash. Each game that uses `save_data` takes one of its 8 slots.
+Games are written in Python, see [Writing a game in Python](https://github.com/GameTiger-console/micropython/blob/main/docs/python_api.md). A game runs from the microSD card without any change. To build one into [Python](https://github.com/GameTiger-console/micropython), see *Adding a built-in game* in its README.
 
 ## Regenerating sprites
 
@@ -148,7 +136,6 @@ The headers with sprites are generated from the source images. After changing th
 ```bash
 pip install -r tools/requirements.txt
 python tools/sprite.py             # all sheets, or name the ones you need
-python tools/pictures.py python/ninja_frog.pictures
 ```
 
 ### Icons and logos
@@ -178,22 +165,22 @@ The older font *alphanumfont.h* has no generator script and is maintained by han
 ```bash
 python tools/record.py --videos folder    # All of them. Doom takes several minutes.
 python tools/record.py menu 2048          # Only some
-python tools/record.py python/catch.py --from 2 --to 8 --output /tmp
+python tools/record.py apps/micropython/games/catch.py --from 2 --to 8 --output /tmp
 ```
 
-It needs `tools/requirements.txt`, and SDL2 for the [simulator](python_api.md), which runs the games. The computer players in `tools/players` press the keys: each file replaces the last line of the game with the same name. Which part of a game to record is in `GAMES` in the script.
+It needs `tools/requirements.txt`, and SDL2 for the simulator of [Python](https://github.com/GameTiger-console/micropython) in `apps/micropython`, which runs the games. The computer players in its `tools/players` press the keys: each file replaces the last line of the game with the same name. Which part of a game to record is in `GAMES` in the script.
 
 The menus come from the firmware in the folder `build`, which runs on an [emulated chip](#checking-on-an-emulated-chip). So build it first, and run `npm ci` in `tools/emulator`. Doom runs there as well, from `apps/doom/build`, and shows its own demo.
 
-The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` unpacks them with the decoder of the firmware.
+The videos are not part of the repository. `--videos` is a folder with `bad_apple.gtv` and `big_buck_bunny.gtv`, and without it they are skipped. `tools/video_frames.cpp` of `apps/media` unpacks them with the decoder of Media.
 
 `windows-95.gif` is not made by this script, as it needs an installed Windows. It shows the [PC emulator](https://github.com/GameTiger-console/x86#windows-95) on a computer, drawn as on the display of the console. The waiting times are cut, and the name and product ID of the owner are covered.
 
 ## Saved data
 
-Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `firmware/CMakeLists.txt`). To save a new setting, add a field with a default at the end of `Settings` in `firmware/src/engine/savedata.h`. Never remove or reorder fields. `SaveData` must keep `Settings` last.
+Settings and high scores are kept in the last 64 KB of the flash, which the build reserves (`SAVE_AREA_SIZE` in `sdk/gametiger.cmake`). Firmware and programs share them. To save a new setting, add a field with a default at the end of `Settings` in `sdk/src/engine/savedata.h`, and move the `sdk` of the firmware and of all programs to that version. Never remove or reorder fields. `SaveData` must keep `Settings` last.
 
-Saves of Game Boy and NES games are on the microSD card, see below. The flash has space for 8 of them in front of that area (`GAME_SAVE_AREA_SIZE`), with up to 64 KB each. It is only used if the card fails during a game, and by firmware before saves were on the card. When such a game starts the next time, its save moves to the card. The code is in `firmware/src/engine/gamesave.cpp`.
+Saves of Game Boy and NES games are on the microSD card, see below. The flash has space for 8 of them in front of that area (`GAME_SAVE_AREA_SIZE`), with up to 64 KB each. It is only used if the card fails during a game, and by firmware before saves were on the card. When such a game starts the next time, its save moves to the card. The code is in `sdk/src/engine/gamesave.cpp`.
 
 ## microSD card
 
@@ -205,64 +192,34 @@ The wires to the card cannot use the built-in SPI, so `sdbus.pio` drives them wi
 
 *USB storage* in the settings shows the card as a drive on a connected computer, to copy games or to format it. Eject the drive there before leaving the screen. While it is open, the console reconnects its USB with one more interface (`firmware/src/drivers/usbstorage.cpp`). The log and `picotool` keep working.
 
-### Game Boy games
+### Programs made with the engine
 
-Copy `.gb` and `.gbc` files to a folder called `roms` on the card, or to its top folder. In the menu, choose *Game Boy*. The console copies the chosen game to a part of the flash (`ROM_AREA_SIZE`), as it cannot run games from the card. Only the last game is kept there, and starting it again needs no copy. Games of up to 4 MB fit. They have no sound yet.
+[Python](https://github.com/GameTiger-console/micropython), the [Game Boy](https://github.com/GameTiger-console/gb-emu) and [NES](https://github.com/GameTiger-console/nes-emu) emulators and [Media](https://github.com/GameTiger-console/media) are separate programs as below, built from the engine of the SDK: `gametiger_app()` in `sdk/gametiger.cmake` links them to the slot, and `sdk/src/engine/appmain.cpp` is their main loop. Each has its own `registry.cpp`, with its first screen, usually a list of games from the card, and the icons of that list. Leaving that screen returns to the firmware. How each one works is in its README.
 
-Saves are in the folder `saves`, as `.sav` files with the name of the game. Other emulators can use them too, and you can replace them with your own. Games with the same file name except for `.gb` and `.gbc` share a save. The console saves about a second after a game has changed its save memory, and when you leave the game by holding Select. Each save is first written to the hidden file `.journal`, so that a power cut does not damage it (`firmware/src/engine/cardsave.cpp`). If a save from the flash replaces a different one on the card, that one is kept as `.sav.old`.
+Games from the card share one path. A `CardGameKind` (`sdk/src/screens/cardgame.h`) describes a kind of file, `RomListScreen` lists the files, `RomCopy` (`sdk/src/engine/romstore.cpp`) copies the chosen one to the flash behind the program's own code, and the kind creates the `CardGame` that runs from there. Saves of emulated games are in the folder `saves` of the card, and in the flash if the card fails (`sdk/src/engine/cardsave.cpp`, `gamesave.cpp`).
 
-The list is in `firmware/src/screens/romlistscreen.cpp`, and finding and copying games in `firmware/src/engine/romstore.cpp`. What is special about Game Boy files is in `firmware/src/screens/gameboygames.cpp`. To add another kind of game, write a similar file and add it to `registry.cpp`.
-
-### NES games
-
-Copy `.nes` files to the same folder, and choose *NES* in the menu. They have sound, and their saves end with `.nes.sav`. Hold Select to leave a game.
-
-The cartridge types (*mappers*) 0, 1, 2, 3, 4, 7, 11, 28, 34, 66, 71 and 206 work, which most games use. The console shows a message for all others. Games for the slower European consoles run too fast, and some of them do not start.
-
-The emulator is in `firmware/src/nes`, and does not use any other part of the firmware. It draws whole lines, with the scrolling and colors that were set when the line starts. So effects in the middle of a line are missing. To add a cartridge type, add it to `cartridge.cpp`: to the list `supported`, to `nesStartCartridge` and to `nesWriteCartridge`.
-
-Its busiest functions run from the RAM. They share that memory with the ones of the Game Boy emulator, as only one of both runs at a time (`firmware/src/engine/overlay.h`). The larger one sets how much memory this takes, so `firmware/tests/memory.sh` can fail after `NES_CODE` gets larger than the code for the Game Boy.
-
-### Videos
-
-`tools/video.py` converts videos to `.gtv` files, and *Videos* in the menu plays them from the folder `videos`. They are too large for the flash, so `firmware/src/screens/videoscreen.cpp` reads them while they play. `firmware/src/engine/video.h` describes the format:
-
-- Each packet has a picture and its part of the sound, as plain samples.
-- A picture has blocks of 4x4 pixels, which are the same as before, or have one, two or four colors. The console draws them straight into the frame buffer, in about 3 ms.
-- Every two seconds there is a key picture, which does not need the ones before it. Left and Right go to one of those.
-- The sound sets the pace. Input with 30 pictures per second runs 0.5 % slower, so that each picture takes exactly two frames of the display. With 24 or 25, some take two frames and others three.
-
-The converter keeps to `--rate`, 800 KB per second by default. It also follows how full the buffer of the console is, so that a picture never comes too late. If a slow card cannot keep up, convert with a lower rate. While paused, the buffer holds the pixels under the bar, as there is no other memory for them.
+*Start* on the home screen starts the last program with the note `APP_CONTINUE`, and the program then opens its last game, from `Settings::lastGame`. The firmware remembers the program in `Settings::lastApp`.
 
 ### Separate programs
 
-A program that needs the whole console runs without the firmware, such as [Doom](https://github.com/GameTiger-console/doom) and the [PC emulator](https://github.com/GameTiger-console/x86). The firmware knows none of them: each `.tiger` file in the folder `apps`, or at the top of the card, appears on the home screen with its own name, text, color and icon, after *Videos* and sorted by name. A file that cannot start appears with its file name and a question mark, and A tells why.
+Everything but the home screen and the settings is a program that runs without the firmware. The firmware knows none of them: each `.tiger` file in the folder `apps`, or at the top of the card, appears on the home screen with its own name, text, color and icon, sorted by name and before *Settings*. A file that cannot start appears with its file name and a question mark, and A tells why.
 
 - The program is linked to 0x10200000, the slot for games from the card, and can have up to 4992 KB. Its first 256 bytes are the header in `sdk/src/engine/applink.h`, with a checksum, its name and the text for the page that shows the keys. The vector table follows. The entry for the home screen, an `AppInfo` with both icons, comes after the part that is copied, so that it does not take space in the slot.
 - `firmware/src/screens/menuapps.cpp` reads the files when the home screen opens. It keeps the small icons of up to 16 programs in memory, and reads the large one of the selected program from the card.
-- Choosing it copies the program to the slot, unless it is still there, and `AppScreen` shows its keys. `APPSCREEN` in `registry.cpp` is the place of all programs on the home screen, and `Settings::lastTitle` says which one was played last.
-- To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`firmware/src/drivers/program.cpp`), which sets up everything on its own.
+- Choosing it copies the program to the slot, unless it is still there, and `AppScreen` shows its keys, or starts it at once if `app.json` has none. `APPSCREEN` in `registry.cpp` is the place of all programs on the home screen, and `Settings::lastApp` says which one was played last.
+- To start it, the firmware leaves a note in a register of the watchdog and restarts the chip. The first line of `main` finds the note and jumps to the program (`sdk/src/drivers/program.cpp`), which sets up everything on its own.
 - A program finds its files on the card itself. The PC emulator lists the images of disks in `x86/disks`. It starts itself again with the same note to come back to its list.
 - To end, the program restarts the chip with another note, and the home screen opens with the program selected. Switching the console off and on always leads to the menu.
-- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next game replaces it: the PC emulator keeps parts of its memory there. They must not write anywhere else.
+- The flash from 0x101c0000 to 0x10200000 is for the saves of these programs. The space after a program, up to 0x106d0000, is also free while it runs, but the next program replaces it: the PC emulator keeps parts of its memory there, and the programs made with the engine their games. They must not write anywhere else.
 
 `sdk/tools/pack.py` makes such a file from the binary of a program and its `app.json`, with the name, text, color, keys and icons, and `sdk/linker/pico_flash_region.ld` links a program to the slot. The SDK's README describes `app.json`.
 
-Both programs have a repository of their own, which is a submodule here: [Doom](https://github.com/GameTiger-console/doom), under the GPL-2.0, in `apps/doom`, and the [PC emulator](https://github.com/GameTiger-console/x86) in `apps/x86`. They do not need the firmware: each has the GameTiger SDK as a submodule of its own, at the version it was tested with. To build them, with the same `PICO_SDK_PATH` as the firmware:
+Each program has a repository of its own, which is a submodule in `apps`. [Doom](https://github.com/GameTiger-console/doom) is under the GPL-2.0, the others are MIT. They do not need the firmware: each has the GameTiger SDK as a submodule of its own, at the version it was tested with. To build one, with the same `PICO_SDK_PATH` as the firmware:
 
 ```bash
-git submodule update --init --recursive apps/doom apps/x86
-apps/doom/build.sh       # Writes apps/doom/build/doom.tiger
-apps/x86/build.sh        # Writes apps/x86/build/x86.tiger
-apps/x86/tests/run.sh    # The tests of the PC emulator, on the computer
+git submodule update --init --recursive apps/gb-emu
+apps/gb-emu/build.sh       # Writes apps/gb-emu/build/gameboy.tiger
+apps/gb-emu/tests/run.sh   # Its tests, on the computer
 ```
 
-Their repositories test them for each change, and a tag there publishes `doom.tiger` or `x86.tiger` as a release. A change of the SDK reaches them only when their submodule `sdk` moves to it.
-
-### Python games
-
-[Writing a game in Python](python_api.md) describes these for players and game authors. They use the same list and copy as Game Boy games, so the script is read from the flash and does not take memory.
-
-`firmware/src/screens/pythonscreen.cpp` runs the game. It derives from `Game`, and passes each event on to the script. Python gets up to 56 KB from the heap for its stack, state and data, and gives it back at the end. The files in `firmware/src/python` start MicroPython and define the module `gametiger`. A script is read in parts, as reading it at once would take several times its size in memory. After adding a name (`MP_QSTR_...`) there, run `tools/micropython.sh`.
-
-`firmware/simulator` builds the same files for a computer, with a window, its keyboard and plain files in place of the hardware. `tools/simulator.sh` builds and starts it. What only the list of games needs is in `pythongames.cpp`, so that the simulator does not need the SD card.
+Their repositories test them for each change, and a tag there publishes the `.tiger` file as a release. A change of the SDK reaches them only when their submodule `sdk` moves to it.

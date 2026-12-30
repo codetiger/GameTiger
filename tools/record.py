@@ -3,11 +3,11 @@
 Usage: record.py [name ...]    (default: all of them)
        record.py python/game.py [--from 0] [--to 10] [--level 1] [--seed 1]
 
-The games run in the simulator, see tools/simulator.sh. A computer player from
-tools/players presses the keys. A game without one only runs by itself. The menus
+The games run in the simulator of apps/micropython, see its tools/simulator.sh. A computer
+player from its tools/players presses the keys. A game without one only runs by itself. The menus
 come from the real firmware in the folder build, on the emulated chip in tools/emulator.
 So does Doom, from apps/doom/build, which plays its own demo. The videos are not part of the
-repository: --videos is the folder with the files that tools/video.py made.
+repository: --videos is the folder with the files that tools/video.py of apps/media made.
 """
 import argparse
 import os
@@ -22,7 +22,9 @@ from pathlib import Path
 from PIL import Image
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
-PLAYER_DIR = ROOT_DIR / "tools" / "players"
+PYTHON_DIR = ROOT_DIR / "apps" / "micropython"
+PLAYER_DIR = PYTHON_DIR / "tools" / "players"
+MEDIA_DIR = ROOT_DIR / "apps" / "media"
 EMULATOR_DIR = ROOT_DIR / "tools" / "emulator"
 SIZE = (320, 240)
 FPS = 25 # GIF files count in 1/100 seconds, and tools/emulator has the same number
@@ -71,7 +73,7 @@ def recordGame(script, level, start, end, seed, output):
         folder = Path(folder)
         text = script.read_text()
         player = PLAYER_DIR / script.name
-        if player.exists() and script.parent == ROOT_DIR / "python":
+        if player.exists() and script.parent == PYTHON_DIR / "games":
             text, count = re.subn(r"\nrun\(\w+\)\s*$", lambda _: "\n" + player.read_text(), text)
             if count != 1:
                 sys.exit(f"{script} has to end with run(...)")
@@ -80,7 +82,7 @@ def recordGame(script, level, start, end, seed, output):
         if pictures.exists():
             shutil.copy(pictures, folder)
         raw = folder / "frames.raw"
-        run([ROOT_DIR / "firmware/simulator/build/simulator", folder / script.name, "--level", level, "--seed", seed,
+        run([PYTHON_DIR / "simulator" / "build" / "simulator", folder / script.name, "--level", level, "--seed", seed,
              "--record", raw, start, end, FPS])
         saveGif(readFrames(raw), output)
 
@@ -109,8 +111,9 @@ def recordDoom(output):
 def recordVideo(path, start, end, fps, output):
     with tempfile.TemporaryDirectory() as folder:
         raw, program = Path(folder) / "frames.raw", Path(folder) / "video_frames"
-        source = ROOT_DIR / "firmware" / "src"
-        run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-I", source, "-I", ROOT_DIR / "sdk" / "src", ROOT_DIR / "tools" / "video_frames.cpp", source / "engine" / "video.cpp", "-o", program])
+        source = MEDIA_DIR / "src"
+        run([os.environ.get("CXX", "c++"), "-std=c++17", "-O2", "-I", source, "-I", MEDIA_DIR / "sdk" / "src",
+             MEDIA_DIR / "tools" / "video_frames.cpp", source / "engine" / "video.cpp", "-o", program])
         run([program, path, raw, start, end, fps])
         saveGif(readFrames(raw), output, fps)
 
@@ -137,7 +140,7 @@ def main():
             parser.error(f"--videos has to be the folder with {VIDEOS[name][0]}")
     args.output.mkdir(parents=True, exist_ok=True)
     if any(name not in OTHERS for name in names):
-        run([ROOT_DIR / "tools" / "simulator.sh", "--build"])
+        run([PYTHON_DIR / "tools" / "simulator.sh", "--build"])
 
     def record(name):
         if name == "menu":
@@ -149,7 +152,7 @@ def main():
             recordVideo(args.videos / file, *options, args.output / (name + ".gif"))
         elif name in GAMES:
             script, *options = GAMES[name]
-            recordGame(ROOT_DIR / "python" / script, *options, args.output / (name + ".gif"))
+            recordGame(PYTHON_DIR / "games" / script, *options, args.output / (name + ".gif"))
         else:
             script = Path(name).resolve()
             recordGame(script, args.level, args.start, args.end, args.seed, args.output / (script.stem + ".gif"))

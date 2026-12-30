@@ -164,18 +164,8 @@ logoSpriteList = [
 ]
 
 menuSpriteList = [
-    ("menu/snake.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/gameboy.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/g2048.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/tetris.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/mine.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/ttt.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/ninjafrog.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/settings.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
     ("menu/about.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/python.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/nes.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
-    ("menu/video.png", "menuItemFrames", 48, 48, 0, 0, 0, 0, 0),
 ]
 
 # The same models, drawn for the home screen
@@ -184,8 +174,8 @@ largeSpriteList = [(props[0].replace(".png", "-large.png"), "largeItemFrames", 9
 # name: (images, sheet width, sheet height)
 SHEETS = {
     "logoSprite": (logoSpriteList, 236, 194),
-    "menuSprite": (menuSpriteList, 192, 192),
-    "largeSprite": (largeSpriteList, 384, 384),
+    "menuSprite": (menuSpriteList, 96, 48),
+    "largeSprite": (largeSpriteList, 192, 96),
 }
 
 

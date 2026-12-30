@@ -20,8 +20,7 @@
 #include "screens/registry.h"
 #include "screens/splashscreen.h"
 
-// Frame time of the Game Boy, 59.7 frames per second. The emulator runs one of
-// its frames per loop, so this also sets its speed.
+// 59.7 frames per second, as in the programs on the card
 #define FRAME_TIME_US 16742
 
 Screen *screen;
@@ -42,11 +41,7 @@ void checkScreenSwitch() {
     if(!shouldSwitchScreen)
         return;
 
-    // A screen passes its own id to leave it. Built-in games go back to their list.
-    if(newScreenId == screen->screenId && findScreen(newScreenId) >= homeScreenCount) {
-        newScreenId = PYTHONSCREEN;
-        newOption = 1;
-    }
+    // A screen passes its own id to leave it
     int8_t index = findScreen(newScreenId);
     bool isOpened = newScreenId != screen->screenId && index >= 0 && screenRegistry[index].create != NULL;
     // Delete the old screen first, as there may not be enough memory for both

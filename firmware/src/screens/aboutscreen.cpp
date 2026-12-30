@@ -1,7 +1,7 @@
 #include "screens/aboutscreen.h"
 
 #include "drivers/keyboard.h"
-#include "engine/assets.h"
+#include "screens/menuassets.h"
 #include "engine/common.h"
 #include "engine/theme.h"
 #include "generated/logoSprite.h"
